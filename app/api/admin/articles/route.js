@@ -1,4 +1,5 @@
 import { requireAdmin, mapArticleRow } from "../../../../lib/supabase/server";
+import { validateArticle, toDatabaseRow } from "../../../../lib/articles";
 
 function mapCategoryTitle(rows) {
     const titles = new Map(rows.map((row) => [row.slug, row.title]));
@@ -8,51 +9,6 @@ function mapCategoryTitle(rows) {
     });
 }
 
-export function validateArticle(body) {
-    if (!body || typeof body !== "object" || Array.isArray(body)) return "Données d’article invalides.";
-    if (typeof body.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(body.slug)) return "Identifiant d’article invalide.";
-    if (typeof body.categoryKey !== "string" || !/^[a-z0-9-]+$/.test(body.categoryKey)) return "Rubrique invalide.";
-    for (const [field, max] of [["title", 160], ["deck", 500], ["type", 80], ["image", 2048], ["alt", 180]]) {
-        if (typeof body[field] !== "string" || !body[field].trim() || body[field].length > max) {
-            return `Le champ ${field} est manquant ou trop long.`;
-        }
-    }
-    let image;
-    try {
-        image = new URL(body.image);
-    } catch {
-        return "L’adresse de l’image est invalide.";
-    }
-    if (image.protocol !== "https:") return "L’image doit utiliser HTTPS.";
-    if (!Array.isArray(body.sections) || !body.sections.length ||
-        body.sections.some((section) => !section || typeof section.titre !== "string" ||
-            !section.titre.trim() || !Array.isArray(section.paragraphes) ||
-            !section.paragraphes.length ||
-            section.paragraphes.some((paragraph) => typeof paragraph !== "string" || !paragraph.trim()))) {
-        return "Ajoute au moins une partie et un paragraphe valide.";
-    }
-    return null;
-}
-
-export function toDatabaseRow(body, categoryTitle) {
-    return {
-        slug: body.slug,
-        category_key: body.categoryKey,
-        category: categoryTitle,
-        type: body.type.trim(),
-        title: body.title.trim(),
-        deck: body.deck.trim(),
-        image_url: body.image.trim(),
-        image_alt: body.alt.trim(),
-        sections: body.sections,
-        is_published: true,
-        is_featured: body.isFeatured ?? true,
-        sort_order: body.sortOrder ?? 0,
-        published_at: body.dateISO || new Date().toISOString(),
-        updated_at: new Date().toISOString()
-    };
-}
-
 export async function GET() {
     const auth = await requireAdmin();
     if (auth.error) return auth.error;
@@ -60,6 +16,7 @@ export async function GET() {
     const [{ data: articles, error: articleError }, { data: categories, error: categoryError }] =
         await Promise.all([
             auth.supabase.from("articles").select("*")
+                .order("is_published", { ascending: true })
                 .order("is_featured", { ascending: false })
                 .order("sort_order")
                 .order("published_at", { ascending: false }),

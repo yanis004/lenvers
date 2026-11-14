@@ -90,6 +90,27 @@
         body.append(sectionElement);
     });
 
+    // Article préparé à partir d'une actualité : on crédite la source.
+    let sourceHref = null;
+    try {
+        const parsed = article.sourceUrl ? new URL(article.sourceUrl) : null;
+        if (parsed && (parsed.protocol === "https:" || parsed.protocol === "http:")) sourceHref = parsed.href;
+    } catch { /* lien invalide : pas de crédit cliquable */ }
+    if (sourceHref) {
+        const credit = document.createElement("p");
+        credit.className = "article-source";
+        credit.append(article.generatedBy
+            ? "Article rédigé avec l’aide d’une IA puis relu par la rédaction, à partir d’une information de "
+            : "Source : ");
+        const link = document.createElement("a");
+        link.href = sourceHref;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = article.sourceName || new URL(sourceHref).hostname;
+        credit.append(link, ".");
+        body.append(credit);
+    }
+
     const wordCount = body.textContent.trim().split(/\s+/).filter(Boolean).length;
     const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
     document.getElementById("article-reading-time").textContent = `${readingMinutes} min de lecture`;

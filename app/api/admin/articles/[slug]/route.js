@@ -1,4 +1,4 @@
-import { validateArticle } from "../route";
+import { validateArticle } from "../../../../../lib/articles";
 import { requireAdmin, mapArticleRow } from "../../../../../lib/supabase/server";
 
 export async function PATCH(request, { params }) {
@@ -32,7 +32,7 @@ export async function PATCH(request, { params }) {
 
     const { data: existing, error: existingError } = await auth.supabase
         .from("articles")
-        .select("category_key")
+        .select("category_key,is_published")
         .eq("slug", slug)
         .maybeSingle();
     if (existingError) {
@@ -45,11 +45,19 @@ export async function PATCH(request, { params }) {
     // la rubrique que si l'article change réellement de rubrique.
     const categoryChanged = existing.category_key !== body.categoryKey;
 
+    // Publication d'un brouillon : la date de publication devient « maintenant ».
+    const publishing = body.isPublished === true && !existing.is_published;
+    const publication = body.isPublished === undefined ? {} : {
+        is_published: body.isPublished,
+        ...(publishing ? { published_at: new Date().toISOString() } : {})
+    };
+
     const { data, error } = await auth.supabase
         .from("articles")
         .update({
             category_key: body.categoryKey,
             ...(categoryChanged ? { category: category.title } : {}),
+            ...publication,
             type: body.type.trim(),
             title: body.title.trim(),
             deck: body.deck.trim(),

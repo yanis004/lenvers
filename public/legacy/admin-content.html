@@ -30,7 +30,7 @@
         <section class="admin-intro">
             <p class="sur-titre">Espace éditorial</p>
             <h1>Administration</h1>
-            <p>Crée, modifie et retire les articles de la une de L’envers.</p>
+            <p>Crée, modifie, publie et retire les articles de L’envers.</p>
             <p class="admin-storage-note" id="storage-note">
                 Les articles sont enregistrés dans la base Supabase et publiés sur le site.
             </p>
@@ -95,6 +95,43 @@
                 <div class="admin-article-list" id="article-list"></div>
             </section>
         </div>
+
+        <section class="admin-panel admin-generation" aria-labelledby="generation-heading">
+            <h2 id="generation-heading">Génération automatique</h2>
+            <p class="admin-generation-intro">
+                Toutes les heures, le site lit les flux d’actualité ci-dessous et fait rédiger par OpenAI un article
+                original à partir d’une nouvelle actualité. Chaque article arrive en <strong>brouillon</strong> dans la
+                liste ci-dessus : relis-le, corrige-le si besoin, puis publie-le.
+            </p>
+            <div class="admin-generation-actions">
+                <button class="admin-button" id="generate-now" type="button">Générer un article maintenant</button>
+                <p class="admin-status" id="generate-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <h3 class="admin-subheading">Flux suivis</h3>
+            <div class="admin-source-list" id="source-list"></div>
+
+            <form class="admin-form admin-source-form" id="source-form">
+                <div class="admin-field">
+                    <label for="source-name-input">Nom du média</label>
+                    <input id="source-name-input" type="text" maxlength="120" placeholder="Ex. Franceinfo" required>
+                </div>
+                <div class="admin-field">
+                    <label for="source-url-input">Adresse du flux RSS</label>
+                    <input id="source-url-input" type="url" placeholder="https://…/rss.xml" required>
+                    <small>L’adresse doit être un flux RSS ou Atom en HTTPS.</small>
+                </div>
+                <div class="admin-field">
+                    <label for="source-category-input">Rubrique des articles générés</label>
+                    <select id="source-category-input" required>
+                        <option value="">Choisir une rubrique</option>
+                    </select>
+                </div>
+                <div class="admin-form-actions">
+                    <button class="admin-button is-secondary" id="add-source" type="submit">Ajouter le flux</button>
+                </div>
+            </form>
+        </section>
     </main>
 
     <script src="data.js"></script>

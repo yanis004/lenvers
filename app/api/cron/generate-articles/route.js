@@ -1,0 +1,48 @@
+import { timingSafeEqual } from "node:crypto";
+import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
+import { generateDraftArticles } from "../../../../lib/news/generate";
+
+// Appelée par la tâche planifiée (Netlify Scheduled Function ou Vercel Cron).
+// Protégée par CRON_SECRET, envoyé dans l'en-tête « Authorization: Bearer … ».
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+function isAuthorized(request) {
+    const secret = process.env.CRON_SECRET;
+    if (!secret) return false;
+    const header = request.headers.get("authorization") || "";
+    const provided = Buffer.from(header.replace(/^Bearer\s+/i, ""));
+    const expected = Buffer.from(secret);
+    return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
+
+async function handle(request) {
+    if (!process.env.CRON_SECRET) {
+        return Response.json({ error: "CRON_SECRET n’est pas configuré sur le serveur." }, { status: 503 });
+    }
+    if (!isAuthorized(request)) {
+        return Response.json({ error: "Accès refusé." }, { status: 401 });
+    }
+
+    const limit = Math.min(5, Math.max(1, Number.parseInt(process.env.ARTICLES_PER_RUN || "1", 10) || 1));
+    try {
+        const report = await generateDraftArticles({
+            supabase: createServiceSupabaseClient(),
+            limit,
+            timeBudgetMs: 55000
+        });
+        return Response.json(report);
+    } catch (error) {
+        console.error("La génération planifiée d’articles a échoué.", error);
+        if (error?.code === "CONFIG") {
+            return Response.json({ error: error.message }, { status: 503 });
+        }
+        if (error?.code === "PGRST205") {
+            return Response.json({ error: "Tables manquantes : applique la migration supabase/migrations/202611140001_ai_articles.sql." }, { status: 503 });
+        }
+        return Response.json({ error: "La génération d’articles a échoué." }, { status: 500 });
+    }
+}
+
+export const GET = handle;
+export const POST = handle;

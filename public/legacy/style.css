@@ -2822,6 +2822,162 @@ footer#newsletter {
     text-align: center;
 }
 
+/* Mode sombre : les cartes de l'admin prennent un fond sombre (texte clair). */
+:root[data-theme="dark"] .admin-article,
+:root[data-theme="dark"] .admin-source,
+:root[data-theme="dark"] .admin-empty {
+    background: var(--blue);
+}
+
+/* Crédit de la source d'un article préparé à partir d'une actualité */
+.article-source {
+    margin-top: 2.2em;
+    padding-top: 1em;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-style: italic;
+}
+
+.article-source a {
+    color: var(--wine);
+    text-decoration: underline;
+}
+
+/* Brouillons (notamment générés par IA) */
+.admin-article.is-draft {
+    border-left: 3px solid #d68910;
+}
+
+.admin-draft-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #d68910;
+    color: #fff;
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    vertical-align: 1px;
+}
+
+.admin-article-source {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+.admin-article-actions .publish-article {
+    border-color: #1a5f2a;
+    background: #1a5f2a;
+    color: #fff;
+}
+
+.admin-article-actions .publish-article:hover {
+    border-color: #144a21;
+    background: #144a21;
+    color: #fff;
+}
+
+/* Génération automatique : flux suivis */
+.admin-generation {
+    margin-top: clamp(20px, 3vw, 34px);
+}
+
+.admin-generation-intro {
+    max-width: 70ch;
+    margin-bottom: 18px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.admin-generation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 26px;
+}
+
+.admin-generation-actions .admin-status {
+    flex: 1 1 260px;
+    margin: 0;
+}
+
+.admin-subheading {
+    margin-bottom: 12px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.admin-source-list {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.admin-source {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 15px;
+    border: 1px solid var(--line);
+    background: var(--white);
+}
+
+.admin-source h3 {
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.94rem;
+    font-weight: 700;
+    text-transform: none;
+}
+
+.admin-source.is-paused {
+    opacity: 0.65;
+}
+
+.admin-source-url,
+.admin-source-state {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    overflow-wrap: anywhere;
+}
+
+.admin-source-state.is-error {
+    color: #b73535;
+}
+
+.admin-source-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 14px;
+}
+
+.admin-source-form .admin-form-actions {
+    margin: 0;
+}
+
+@media (max-width: 850px) {
+    .admin-source-form {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-source {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 850px) {
     .admin-layout {
         grid-template-columns: 1fr;
