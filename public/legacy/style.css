@@ -578,12 +578,17 @@ body.is-scrolled .main-header {
 }
 
 .menu-panel {
+    --menu-pad: clamp(24px, 4vw, 56px);
     position: fixed;
     z-index: 60;
     inset: 0;
     display: flex;
+    /* Le contenu grandit avec la liste (et non limité à la hauteur de l'écran) :
+       sinon l'en-tête collé disparaît quand la liste dépasse l'écran. */
+    align-items: flex-start;
     overflow-y: auto;
-    padding: clamp(24px, 4vw, 56px) var(--page-gutter);
+    overscroll-behavior: contain;
+    padding: var(--menu-pad) var(--page-gutter);
     background: var(--menu-bg);
     color: var(--white);
 }
@@ -625,9 +630,9 @@ body.is-scrolled .main-header {
 .menu-panel-inner {
     display: flex;
     width: min(100%, 1120px);
+    min-height: 100%;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
     margin-inline: auto;
 }
 
@@ -636,14 +641,25 @@ body.is-scrolled .main-header {
     margin-inline: auto;
 }
 
+/* L'en-tête du menu (bouton de fermeture) reste dans le flux, collé en haut
+   et au-dessus des rubriques : quand la liste défile, elle passe dessous
+   et ne peut jamais intercepter le clic destiné à la croix. */
 .menu-panel-heading {
-    position: absolute;
-    top: clamp(24px, 4vw, 56px);
-    right: var(--page-gutter);
-    left: var(--page-gutter);
+    position: sticky;
+    top: calc(-1 * var(--menu-pad));
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 12px;
+    margin: calc(-1 * var(--menu-pad)) calc(-1 * var(--page-gutter)) 0;
+    padding: var(--menu-pad) var(--page-gutter) 12px;
+    background: linear-gradient(var(--menu-bg) 78%, transparent);
+    pointer-events: none;
+}
+
+.menu-panel-heading > * {
+    pointer-events: auto;
 }
 
 .menu-panel-heading .sur-titre {
@@ -652,10 +668,15 @@ body.is-scrolled .main-header {
 }
 
 .panel-close {
+    position: relative;
+    z-index: 3;
     display: grid;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
     place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
     border: 1px solid var(--line);
     border-radius: 50%;
     background: transparent;
@@ -675,11 +696,22 @@ body.is-scrolled .main-header {
     color: var(--white);
 }
 
+/* margin-block: auto centre la liste quand il y a la place, sans jamais
+   la faire déborder vers le haut (contrairement à justify-content: center). */
 .menu-links {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px clamp(24px, 5vw, 64px);
-    margin-top: clamp(28px, 6vw, 64px);
+    margin-block: auto;
+    padding-block: clamp(16px, 4vw, 40px);
+}
+
+/* Page figée derrière le menu ouvert. */
+html.menu-open,
+html.menu-open body {
+    overflow: hidden;
 }
 
 .menu-links a {
@@ -3311,7 +3343,7 @@ footer#newsletter {
     }
 
     .menu-panel {
-        padding: 22px var(--page-gutter);
+        --menu-pad: 22px;
     }
 
     .menu-links {
@@ -3662,12 +3694,6 @@ footer#newsletter {
 }
 
 @media (max-width: 430px) {
-    /* La recherche doit rester accessible sur téléphone : on libère la place
-       en masquant le raccourci « S’abonner » (la newsletter reste en bas de page). */
-    .btn-abonner {
-        display: none;
-    }
-
     .fil-cards {
         grid-template-columns: 1fr;
     }
@@ -3753,8 +3779,18 @@ footer#newsletter {
 }
 
 /* Entrée du menu qui n'est pas une rubrique : couleur de marque pour la distinguer */
+/* Liens secondaires (lectures, compte) : plus discrets que les rubriques. */
 .menu-links .menu-link-aside {
+    padding-block: 14px;
     color: var(--menu-accent);
+    font-family: var(--font-body);
+    font-size: clamp(0.82rem, 1.4vw, 0.95rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.menu-links .menu-link-aside::after {
+    bottom: 8px;
 }
 
 /* ==========================================================================
@@ -4398,4 +4434,125 @@ footer#newsletter {
         width: 18px;
         height: 18px;
     }
+}
+/* ── Bouton de thème dans le menu (toujours accessible, y compris sur mobile) ── */
+.menu-panel .menu-theme-toggle {
+    width: auto;
+    min-height: 48px;
+    grid-auto-flow: column;
+    gap: 8px;
+    padding: 0 18px;
+    border-color: rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    color: var(--white);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.menu-panel .menu-theme-toggle:hover,
+.menu-panel .menu-theme-toggle:focus-visible {
+    border-color: var(--menu-accent);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--white);
+}
+
+.menu-theme-toggle svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ── En-tête sur téléphone : menu + logo à gauche, recherche + S'abonner à droite ──
+   Le bouton de thème passe dans le menu pour laisser la place à « S'abonner ». */
+@media (max-width: 430px) {
+    .main-header {
+        min-height: 64px;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+
+    .header-left,
+    .header-right {
+        width: auto;
+        gap: 6px;
+    }
+
+    .menu-btn {
+        width: 40px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    /* Le libellé « Menu » reste lisible par les lecteurs d'écran. */
+    .menu-btn > span:not(.burger-icon) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .logo-container {
+        justify-self: start;
+        padding-inline: 0;
+        text-align: left;
+    }
+
+    .logo-img {
+        height: 28px;
+    }
+
+    .logo-subtitle {
+        display: none;
+    }
+
+    .header-right .theme-toggle {
+        display: none;
+    }
+
+    .header-right .icon-circle {
+        width: 40px;
+        min-height: 40px;
+    }
+
+    .btn-abonner {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        padding-inline: 14px;
+        font-size: 0.62rem;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 340px) {
+    .btn-abonner {
+        padding-inline: 10px;
+        font-size: 0.56rem;
+    }
+
+    .logo-img {
+        height: 24px;
+    }
+}
+
+/* ── Pages de connexion Next.js (/reader-access, /adminlogin) ── */
+.reader-access-switch {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.reader-access-switch .text-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }

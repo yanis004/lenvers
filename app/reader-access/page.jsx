@@ -1,4 +1,9 @@
 import ReaderAccessForm from "./reader-access-form";
+import { getSupabasePublicConfig } from "../../lib/env";
+
+// Rendue à chaque visite : la configuration Supabase est lue sur le serveur au moment
+// de la requête, et non figée pendant le build.
+export const dynamic = "force-dynamic";
 
 export const metadata = {
     title: "Compte lecteur — L’envers",
@@ -6,6 +11,7 @@ export const metadata = {
 };
 
 export default function ReaderAccessPage() {
+    const { url, anonKey } = getSupabasePublicConfig();
     return (
         <div className="admin-page admin-login-page">
             <header className="admin-header">
@@ -17,7 +23,7 @@ export default function ReaderAccessPage() {
                     <p className="sur-titre">Votre espace de lecture</p>
                     <h1 id="reader-heading">Compte lecteur</h1>
                     <p>Crée un compte ou connecte-toi pour retrouver tes articles sauvegardés et tes préférences sur tes appareils.</p>
-                    <ReaderAccessForm />
+                    <ReaderAccessForm supabaseUrl={url} supabaseAnonKey={anonKey} />
                 </section>
             </main>
         </div>

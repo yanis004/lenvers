@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { getSupabasePublicConfig } from "./lib/env";
 
 export async function proxy(request) {
     const { pathname } = request.nextUrl;
@@ -20,8 +21,7 @@ export async function proxy(request) {
         return NextResponse.redirect(new URL("/admin", request.url));
     }
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const { url, anonKey } = getSupabasePublicConfig();
     if (!url || !anonKey) {
         return new NextResponse("Configuration Supabase manquante.", { status: 503 });
     }

@@ -3,10 +3,10 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { useEffect } from "react";
 
-export default function AdminFrame() {
+export default function AdminFrame({ supabaseUrl, supabaseAnonKey }) {
     useEffect(() => {
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        const url = supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
         if (!url || !anonKey) {
             window.location.replace("/adminlogin");
             return undefined;

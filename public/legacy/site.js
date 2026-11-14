@@ -32,6 +32,9 @@
 
     function setPanel(panel, button, isOpen) {
         button.setAttribute("aria-expanded", String(isOpen));
+        if (panel.classList.contains("menu-panel")) {
+            document.documentElement.classList.toggle("menu-open", isOpen);
+        }
 
         const pending = closingDelays.get(panel);
         if (pending) {
@@ -247,7 +250,20 @@
             updateResults();
         });
 
+        // Le panneau s'ouvre juste sous l'en-tête, quelle que soit la position
+        // de défilement (le bandeau du haut disparaît quand on fait défiler).
+        const placeSearchPanel = () => {
+            const header = document.querySelector(".main-header");
+            if (!header) return;
+            const bottom = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+            searchPanel.style.top = `${bottom}px`;
+            searchPanel.style.maxHeight = `calc(100dvh - ${bottom}px)`;
+        };
+        window.addEventListener("resize", () => { if (!searchPanel.hidden) placeSearchPanel(); });
+        window.addEventListener("scroll", () => { if (!searchPanel.hidden) placeSearchPanel(); }, { passive: true });
+
         const openSearch = () => {
+            placeSearchPanel();
             setPanel(searchPanel, searchButton, true);
             if (menuPanel && menuButton) setPanel(menuPanel, menuButton, false);
             input.focus();

@@ -1,4 +1,4 @@
-import "../style.css";
+import "../public/legacy/style.css";
 
 export const metadata = {
     title: "L’envers",

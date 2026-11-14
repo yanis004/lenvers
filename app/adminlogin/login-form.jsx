@@ -3,14 +3,14 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { useEffect, useState } from "react";
 
-export default function LoginForm() {
+export default function LoginForm({ supabaseUrl, supabaseAnonKey }) {
     const [status, setStatus] = useState("");
     const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        const url = supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const anonKey = supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
         if (!url || !anonKey) {
             setStatus("La configuration Supabase est absente. Vérifie les variables NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY.");
@@ -43,8 +43,8 @@ export default function LoginForm() {
         setStatus("Vérification…");
 
         try {
-            const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-            const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+            const url = supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+            const anonKey = supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
             if (!url || !anonKey) throw new Error("Configuration Supabase absente.");
 
             const supabase = createBrowserClient(url, anonKey);
