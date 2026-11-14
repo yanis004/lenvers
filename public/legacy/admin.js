@@ -672,9 +672,138 @@
         }
     });
 
+    // ── Flux RSS de podcast (import automatique des épisodes) ──
+    const podcastFeedForm = document.getElementById("podcast-feed-form");
+    const podcastFeedList = document.getElementById("podcast-feed-list");
+    const podcastFeedStatus = document.getElementById("podcast-feed-status");
+    const podcastFeedName = document.getElementById("podcast-feed-name");
+    const podcastFeedUrl = document.getElementById("podcast-feed-url");
+    const addPodcastFeedButton = document.getElementById("add-podcast-feed");
+    const importPodcastsButton = document.getElementById("import-podcasts");
+    let podcastFeeds = [];
+
+    function renderPodcastFeeds() {
+        podcastFeedList.replaceChildren();
+        if (!podcastFeeds.length) {
+            podcastFeedList.append(Object.assign(document.createElement("p"), {
+                className: "admin-empty", textContent: "Aucun flux de podcast suivi."
+            }));
+            return;
+        }
+        podcastFeeds.forEach((feed) => {
+            const row = document.createElement("article");
+            row.className = "admin-source";
+            row.classList.toggle("is-paused", !feed.is_active);
+            const copy = document.createElement("div");
+            copy.className = "admin-article-copy";
+            const meta = document.createElement("span");
+            meta.className = "admin-article-category";
+            meta.textContent = `Podcast${feed.is_active ? "" : " · en pause"}`;
+            const name = document.createElement("h3");
+            name.textContent = feed.name;
+            const url = document.createElement("p");
+            url.className = "admin-source-url";
+            url.textContent = feed.feed_url;
+            const state = document.createElement("p");
+            state.className = "admin-source-state";
+            if (feed.last_error) {
+                state.classList.add("is-error");
+                state.textContent = `Dernière lecture en erreur : ${feed.last_error}`;
+            } else {
+                state.textContent = feed.last_checked_at ? `Lu le ${relativeDate.format(new Date(feed.last_checked_at))}` : "Pas encore lu.";
+            }
+            copy.append(meta, name, url, state);
+            const actions = document.createElement("div");
+            actions.className = "admin-article-actions";
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.textContent = feed.is_active ? "Mettre en pause" : "Réactiver";
+            toggle.addEventListener("click", async () => {
+                toggle.disabled = true;
+                try {
+                    const updated = await requestJson(`/api/admin/podcast-feeds/${encodeURIComponent(feed.id)}`, {
+                        method: "PATCH", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ isActive: !feed.is_active })
+                    });
+                    feed.is_active = updated.is_active;
+                    renderPodcastFeeds();
+                } catch (error) {
+                    podcastFeedStatus.textContent = error.message;
+                    toggle.disabled = false;
+                }
+            });
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-article";
+            remove.textContent = "Supprimer";
+            remove.addEventListener("click", async () => {
+                if (!window.confirm(`Ne plus suivre « ${feed.name} » ? Les épisodes déjà importés sont conservés.`)) return;
+                try {
+                    await requestJson(`/api/admin/podcast-feeds/${encodeURIComponent(feed.id)}`, { method: "DELETE" });
+                    podcastFeeds = podcastFeeds.filter((other) => other.id !== feed.id);
+                    renderPodcastFeeds();
+                } catch (error) {
+                    podcastFeedStatus.textContent = error.message;
+                }
+            });
+            actions.append(toggle, remove);
+            row.append(copy, actions);
+            podcastFeedList.append(row);
+        });
+    }
+
+    async function loadPodcastFeeds() {
+        try {
+            podcastFeeds = await requestJson("/api/admin/podcast-feeds", { cache: "no-store" });
+            renderPodcastFeeds();
+        } catch (error) {
+            podcastFeedList.replaceChildren(Object.assign(document.createElement("p"), { className: "admin-empty", textContent: error.message }));
+        }
+    }
+
+    podcastFeedForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        addPodcastFeedButton.disabled = true;
+        podcastFeedStatus.textContent = "Lecture du flux et import des épisodes…";
+        try {
+            const created = await requestJson("/api/admin/podcast-feeds", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: podcastFeedName.value.trim(), feedUrl: podcastFeedUrl.value.trim() })
+            });
+            podcastFeeds.push(created);
+            renderPodcastFeeds();
+            podcastFeedForm.reset();
+            podcastFeedStatus.textContent = `Flux ajouté : ${created.imported} épisode(s) importé(s) et publiés sur l’accueil.`;
+            loadMedia();
+        } catch (error) {
+            podcastFeedStatus.textContent = error.message;
+        } finally {
+            addPodcastFeedButton.disabled = false;
+        }
+    });
+
+    importPodcastsButton.addEventListener("click", async () => {
+        importPodcastsButton.disabled = true;
+        podcastFeedStatus.textContent = "Recherche de nouveaux épisodes…";
+        try {
+            const report = await requestJson("/api/admin/podcast-feeds/import", { method: "POST" });
+            const problems = report.failed?.length ? ` Problème : ${report.failed.map((item) => `${item.feed} — ${item.error}`).join(" · ")}` : "";
+            podcastFeedStatus.textContent = report.feeds
+                ? `${report.imported} nouvel(s) épisode(s) importé(s).${problems}`
+                : "Aucun flux de podcast actif. Ajoute d’abord un flux.";
+            loadMedia();
+            loadPodcastFeeds();
+        } catch (error) {
+            podcastFeedStatus.textContent = error.message;
+        } finally {
+            importPodcastsButton.disabled = false;
+        }
+    });
+
     async function initialize() {
         await window.siteDataReady;
         loadMedia();
+        loadPodcastFeeds();
         Object.entries(mediaData).forEach(([key, category]) => {
             const option = document.createElement("option");
             option.value = key;

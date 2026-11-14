@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
 import { generateDraftArticles } from "../../../../lib/news/generate";
+import { importPodcastEpisodes } from "../../../../lib/news/podcasts";
 
 // Appelée par la tâche planifiée (Netlify Scheduled Function ou Vercel Cron).
 // Protégée par CRON_SECRET, envoyé dans l'en-tête « Authorization: Bearer … ».
@@ -24,23 +25,33 @@ async function handle(request) {
         return Response.json({ error: "Accès refusé." }, { status: 401 });
     }
 
+    // 1. Podcasts : nouveaux épisodes des flux suivis (indépendant d'OpenAI).
+    let podcasts = null;
+    try {
+        podcasts = await importPodcastEpisodes(createServiceSupabaseClient());
+    } catch (error) {
+        podcasts = { error: error?.code === "PGRST205" ? "Migration des podcasts non appliquée." : "Import des podcasts impossible." };
+        console.error("Import planifié des podcasts impossible.", error);
+    }
+
+    // 2. Articles : brouillons générés à partir des flux d'actualité.
     const limit = Math.min(5, Math.max(1, Number.parseInt(process.env.ARTICLES_PER_RUN || "1", 10) || 1));
     try {
         const report = await generateDraftArticles({
             supabase: createServiceSupabaseClient(),
             limit,
-            timeBudgetMs: 55000
+            timeBudgetMs: 45000
         });
-        return Response.json(report);
+        return Response.json({ ...report, podcasts });
     } catch (error) {
         console.error("La génération planifiée d’articles a échoué.", error);
         if (error?.code === "CONFIG") {
-            return Response.json({ error: error.message }, { status: 503 });
+            return Response.json({ error: error.message, podcasts }, { status: 503 });
         }
         if (error?.code === "PGRST205") {
-            return Response.json({ error: "Tables manquantes : applique la migration supabase/migrations/202611140001_ai_articles.sql." }, { status: 503 });
+            return Response.json({ error: "Tables manquantes : applique la migration supabase/migrations/202611140001_ai_articles.sql.", podcasts }, { status: 503 });
         }
-        return Response.json({ error: "La génération d’articles a échoué." }, { status: 500 });
+        return Response.json({ error: "La génération d’articles a échoué.", podcasts }, { status: 500 });
     }
 }
 

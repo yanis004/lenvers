@@ -5321,3 +5321,79 @@ button:active:not(:disabled),
 .footer-top .sur-titre {
     color: rgba(255, 255, 255, 0.72);
 }
+
+/* Podcast : pochette, état « bientôt disponible ». */
+.podcast-cover {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 auto;
+    border-radius: 14px;
+    object-fit: cover;
+    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.7);
+}
+
+.podcast-cover[hidden],
+.podcast-player[hidden],
+.play-btn[hidden] {
+    display: none;
+}
+
+.podcast-banner.is-empty .podcast-episodes {
+    display: none;
+}
+
+.podcast-banner.is-empty .podcast-info h2 {
+    max-width: 18ch;
+}
+
+@media (max-width: 560px) {
+    .podcast-cover {
+        width: 58px;
+        height: 58px;
+    }
+}
+
+/* Vidéos : message tant qu'aucune vidéo n'est publiée. */
+.media-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: clamp(28px, 5vw, 56px);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-m);
+    color: var(--muted);
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+/* Admin : formulaire des flux podcast (2 champs + 2 boutons). */
+.admin-podcast-feed-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-podcast-feed-form .admin-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 850px) {
+    .admin-podcast-feed-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    /* Pochette + bouton sur une ligne, titre en dessous. */
+    .podcast-left {
+        flex-wrap: wrap;
+    }
+
+    .podcast-left .podcast-info {
+        flex-basis: 100%;
+    }
+
+    .podcast-right {
+        padding-left: 0;
+    }
+}

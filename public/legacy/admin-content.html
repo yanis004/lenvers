@@ -145,6 +145,30 @@
                 Les vidéos (YouTube ou Vimeo) s’affichent dans la section « Vidéos ». Une section sans contenu est masquée.
             </p>
 
+            <h3 class="admin-subheading">Flux RSS du podcast (import automatique)</h3>
+            <p class="admin-generation-intro">
+                Si ton podcast est hébergé sur une plateforme (Ausha, Acast, Spotify for Podcasters…), colle ici son flux RSS :
+                les épisodes sont importés tout de suite, puis chaque nouvel épisode est ajouté automatiquement toutes les heures.
+                Ce flux sert uniquement aux podcasts.
+            </p>
+            <div class="admin-source-list" id="podcast-feed-list"></div>
+            <form class="admin-form admin-source-form admin-podcast-feed-form" id="podcast-feed-form">
+                <div class="admin-field">
+                    <label for="podcast-feed-name">Nom du podcast</label>
+                    <input id="podcast-feed-name" type="text" maxlength="120" placeholder="Ex. Le podcast de L’envers" required>
+                </div>
+                <div class="admin-field">
+                    <label for="podcast-feed-url">Adresse du flux RSS du podcast</label>
+                    <input id="podcast-feed-url" type="url" placeholder="https://feed.ausha.co/…" required>
+                </div>
+                <div class="admin-form-actions">
+                    <button class="admin-button is-secondary" id="add-podcast-feed" type="submit">Ajouter le flux</button>
+                    <button class="admin-button is-secondary" id="import-podcasts" type="button">Importer les nouveaux épisodes</button>
+                </div>
+            </form>
+            <p class="admin-status" id="podcast-feed-status" role="status" aria-live="polite"></p>
+
+            <h3 class="admin-subheading">Ajouter un épisode ou une vidéo à la main</h3>
             <form class="admin-form admin-media-form" id="media-form">
                 <div class="admin-field">
                     <label for="media-kind-input">Type</label>

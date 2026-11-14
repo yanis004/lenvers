@@ -26,9 +26,14 @@
         const list = document.getElementById("podcast-episodes");
         let active = null;
 
+        const cover = document.getElementById("podcast-cover");
         function load(episode, autoplay) {
             active = episode;
             audio.src = episode.audioUrl;
+            if (cover) {
+                cover.hidden = !episode.imageUrl;
+                if (episode.imageUrl) cover.src = episode.imageUrl;
+            }
             title.textContent = episode.title;
             meta.textContent = `Le podcast${episode.durationLabel ? ` — ${episode.durationLabel}` : ""}`;
             description.textContent = episode.description || "";
@@ -95,8 +100,10 @@
             return li;
         }));
         list.hidden = episodes.length < 2;
+        play.hidden = false;
+        document.getElementById("podcast-player").hidden = false;
+        podcastSection.classList.remove("is-empty");
         load(episodes[0], false);
-        podcastSection.hidden = false;
     }
 
     function setupVideos(videos) {
@@ -153,7 +160,6 @@
             }, { once: true });
             return card;
         }));
-        videosSection.hidden = false;
     }
 
     fetch("/api/media", { cache: "no-store" })
