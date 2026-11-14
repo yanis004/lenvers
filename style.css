@@ -643,7 +643,7 @@ body.is-scrolled .main-header {
     left: var(--page-gutter);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
 }
 
 .menu-panel-heading .sur-titre {
