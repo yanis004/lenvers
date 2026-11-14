@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="Les articles de L’envers que vous avez mis de côté.">
+    <title>Mes lectures — L’envers</title>
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span><span>Menu</span>
+            </button>
+        </div>
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="index.html#newsletter">S’abonner</a>
+        </div>
+    </header>
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading"><p class="sur-titre">Explorer L’envers</p><button class="panel-close" type="button" aria-label="Fermer le menu">×</button></div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <main class="container">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
+            <span class="current">Mes lectures</span>
+        </nav>
+        <div class="section-heading">
+            <div>
+                <p class="sur-titre">Votre sélection</p>
+                <h2 class="section-title-header">Mes lectures</h2>
+            </div>
+            <button class="text-link" id="clear-saved" type="button" hidden>Tout retirer</button>
+        </div>
+        <p class="reader-account-link">Tu changes d’appareil ? <a class="text-link" href="/reader-access?next=%2Flegacy%2Flectures.html">Connecte-toi pour synchroniser tes lectures.</a></p>
+        <p class="saved-count" id="saved-count" aria-live="polite"></p>
+        <div class="home-article-grid" id="saved-articles"></div>
+    </main>
+
+    <footer class="article-footer">
+        <a class="footer-logo" href="index.html"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></a>
+        <a href="index.html#newsletter">La lettre du matin</a>
+        <a href="adminlogin.html">Administration</a>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="lectures.js"></script>
+    <script src="site.js"></script>
+    <script src="mes-lectures.js"></script>
+</body>
+</html>

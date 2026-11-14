@@ -1,0 +1,27 @@
+{
+    // F5 : démarre Next.js (npm run dev) puis ouvre le site dans Chrome.
+    // Le site public est servi depuis public/legacy/ via http://localhost:3000.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "L’envers : démarrer le site (npm run dev)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "npm run dev",
+            "cwd": "${workspaceFolder}",
+            "serverReadyAction": {
+                "pattern": "- Local:\\s+(https?://\\S+)",
+                "uriFormat": "%s",
+                "action": "debugWithChrome",
+                "webRoot": "${workspaceFolder}/public"
+            }
+        },
+        {
+            "name": "Chrome sur localhost:3000 (serveur déjà lancé)",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost:3000",
+            "webRoot": "${workspaceFolder}/public"
+        }
+    ]
+}

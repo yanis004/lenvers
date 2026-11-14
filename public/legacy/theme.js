@@ -1,0 +1,116 @@
+(() => {
+    const STORAGE_KEY = "lenvers.theme";
+
+    function storedTheme() {
+        try {
+            return window.localStorage.getItem(STORAGE_KEY);
+        } catch {
+            return null;
+        }
+    }
+
+    function systemPrefersDark() {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+
+    function resolvedTheme() {
+        return storedTheme() || (systemPrefersDark() ? "dark" : "light");
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === "dark" ? "#10151b" : "#D3E4F1";
+    }
+
+    // Appliqué immédiatement, avant que la page ne s'affiche : pas de flash blanc
+    // quand on arrive en mode sombre.
+    applyTheme(resolvedTheme());
+
+    function showSyncError(message) {
+        let toast = document.querySelector(".toast");
+        if (!toast) {
+            toast = document.createElement("div");
+            toast.className = "toast";
+            toast.setAttribute("role", "status");
+            toast.setAttribute("aria-live", "polite");
+            document.body.append(toast);
+        }
+        toast.textContent = message;
+        toast.classList.add("is-visible");
+        window.clearTimeout(toast.dataset.timer);
+        toast.dataset.timer = String(window.setTimeout(() => toast.classList.remove("is-visible"), 3000));
+    }
+
+    async function syncThemeFromAccount() {
+        const response = await fetch("/api/reader/preferences", { cache: "no-store" });
+        if (response.status === 401) return;
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Chargement des préférences impossible (${response.status}).`);
+        if (result.theme === "light" || result.theme === "dark") {
+            applyTheme(result.theme);
+            try {
+                window.localStorage.setItem(STORAGE_KEY, result.theme);
+            } catch {
+                // La préférence distante reste appliquée à cette page.
+            }
+        }
+    }
+
+    syncThemeFromAccount().catch((error) => {
+        console.error("Impossible de synchroniser le thème du lecteur.", error);
+        if (document.body) showSyncError("Les préférences du compte n’ont pas pu être chargées.");
+    });
+
+    function setupToggle() {
+        const buttons = document.querySelectorAll(".theme-toggle");
+        if (!buttons.length) return;
+
+        const syncButtons = () => {
+            const isDark = document.documentElement.dataset.theme === "dark";
+            buttons.forEach((button) => {
+                button.setAttribute("aria-pressed", String(isDark));
+                button.setAttribute("aria-label", isDark ? "Basculer en mode clair" : "Basculer en mode sombre");
+            });
+        };
+        syncButtons();
+
+        buttons.forEach((button) => {
+            button.addEventListener("click", () => {
+                const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+                applyTheme(next);
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, next);
+                } catch {
+                    // Stockage indisponible : le thème reste valable pour cette page uniquement.
+                }
+                fetch("/api/reader/preferences", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ theme: next })
+                }).then(async (response) => {
+                    if (response.status === 401) return;
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.error || `Enregistrement impossible (${response.status}).`);
+                }).catch((error) => {
+                    console.error("Impossible de synchroniser le thème du lecteur.", error);
+                    showSyncError("Le thème est appliqué ici, mais n’a pas pu être synchronisé avec le compte.");
+                });
+                syncButtons();
+            });
+        });
+
+        // Tant que le visiteur n'a pas choisi lui-même, on suit le réglage du système.
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+            if (storedTheme()) return;
+            applyTheme(event.matches ? "dark" : "light");
+            syncButtons();
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupToggle, { once: true });
+    } else {
+        setupToggle();
+    }
+})();

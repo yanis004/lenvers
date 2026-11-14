@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Administration — L’envers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+    <header class="admin-header">
+        <a class="logo" href="index.html" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+        <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+        </button>
+        <div class="admin-header-actions">
+            <a class="text-link" href="index.html">← Retour au site</a>
+            <button class="text-link admin-logout" id="admin-logout" type="button">Se déconnecter</button>
+        </div>
+    </header>
+
+    <main class="admin-shell container">
+        <section class="admin-intro">
+            <p class="sur-titre">Espace éditorial</p>
+            <h1>Administration</h1>
+            <p>Crée, modifie et retire les articles de la une de L’envers.</p>
+            <p class="admin-storage-note" id="storage-note">
+                Les articles sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas publiés pour les autres visiteurs.
+            </p>
+            <p class="admin-status" id="admin-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="admin-layout">
+            <section class="admin-panel" aria-labelledby="editor-heading">
+                <h2 id="editor-heading">Nouvel article</h2>
+                <form class="admin-form" id="article-form">
+                    <div class="admin-field">
+                        <label for="article-title-input">Titre</label>
+                        <input id="article-title-input" name="title" type="text" maxlength="160" required>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-deck-input">Chapô</label>
+                        <textarea id="article-deck-input" name="deck" rows="3" maxlength="500" required></textarea>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-category-input">Rubrique</label>
+                        <select id="article-category-input" name="category" required>
+                            <option value="">Choisir une rubrique</option>
+                        </select>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-type-input">Type d’article</label>
+                        <input id="article-type-input" name="type" type="text" maxlength="80" placeholder="Enquête, Analyse, Culture…" required>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-image-input">URL de la photo</label>
+                        <input id="article-image-input" name="image" type="url" placeholder="https://…" required>
+                        <small>Colle une adresse d’image en HTTPS.</small>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-alt-input">Description de la photo</label>
+                        <input id="article-alt-input" name="alt" type="text" maxlength="180" required>
+                    </div>
+                    <div class="admin-field">
+                        <label for="article-content-input">Contenu</label>
+                        <textarea id="article-content-input" name="content" rows="12" required></textarea>
+                        <small>Écris un titre de partie en commençant la ligne par « ## ». Sépare les paragraphes par une ligne vide.</small>
+                    </div>
+                    <div class="admin-form-actions">
+                        <button class="admin-button" id="save-article" type="submit">Créer l’article</button>
+                        <button class="admin-button is-secondary" id="cancel-edit" type="button" hidden>Annuler</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="admin-panel" aria-labelledby="articles-heading">
+                <h2 id="articles-heading">Articles</h2>
+                <div class="admin-list-toolbar">
+                    <input id="article-filter" type="search" placeholder="Rechercher un article…" aria-label="Rechercher un article">
+                    <span class="admin-list-count" id="article-count"></span>
+                </div>
+                <div class="admin-article-list" id="article-list"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="data.js"></script>
+    <script type="module" src="admin.js"></script>
+</body>
+</html>

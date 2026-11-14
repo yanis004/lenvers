@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="L’envers, un média indépendant. L’actualité qui retourne la tête.">
+    <title>L’envers — L’actualité qui retourne la tête</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span>
+                <span>Menu</span>
+            </button>
+        </div>
+
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="#newsletter">S’abonner</a>
+        </div>
+    </header>
+
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading">
+                <p class="sur-titre">Explorer L’envers</p>
+                <button class="panel-close" type="button" aria-label="Fermer le menu">×</button>
+            </div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field">
+                <input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list">
+                <button type="submit">Rechercher</button>
+            </div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html" class="active">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <main class="container">
+        <div class="live-ticker">
+            <div class="ticker-left"><span class="dot-red" aria-hidden="true"></span> En ce moment</div>
+        </div>
+
+        <section class="hero-section" aria-labelledby="lead-title">
+            <div class="hero-text">
+                <span class="badge-blue">Dernier article publié</span>
+                <h1 id="lead-title">La France des villes cherche un nouveau souffle</h1>
+                <p>Logement, transports, commerces : notre enquête au cœur d’un pays qui transforme ses habitudes.</p>
+                <a href="article.html?slug=france-villes-nouveau-souffle" class="link-arrow">Lire l’enquête <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+            <div class="hero-img">
+                <img src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&amp;fit=crop&amp;q=85&amp;w=1200" alt="Rue parisienne bordée d’immeubles" fetchpriority="high">
+            </div>
+        </section>
+
+        <section class="fil-matin" aria-labelledby="fil-title">
+            <div class="fil-header">
+                <div class="fil-header-left">
+                    <span class="sur-titre">Votre point de départ</span>
+                    <h2 id="fil-title"><span class="live-indicator" aria-hidden="true"></span>En direct</h2>
+                </div>
+            </div>
+
+            <div class="timeline-container" aria-hidden="true">
+                <div class="timeline-line"></div>
+                <div class="timeline-line-active"></div>
+                <div class="timeline-points">
+                    <span class="point point-filled"></span>
+                    <span class="point"></span>
+                    <span class="point"></span>
+                    <span class="point"></span>
+                </div>
+            </div>
+
+            <div class="fil-cards">
+                <a class="fil-card" data-category-key="politique" href="article.html?slug=budget-a-l-assemblee-les-lignes-commencent-a-bouger">
+                    <span class="fil-card-media">
+                        <img src="https://images.unsplash.com/photo-1529101091764-c3526daf38fe?auto=format&amp;fit=crop&amp;q=85&amp;w=700" alt="" loading="lazy" decoding="async">
+                        <span class="fil-card-shade"></span>
+                        <span class="card-category text-blue">Politique</span>
+                    </span>
+                    <span class="fil-card-copy">
+                        <span class="fil-card-title">Budget : à l’Assemblée, les lignes commencent à bouger</span>
+                        <span class="fil-card-summary">Entre amendements et négociations, les députés cherchent un terrain d’entente. Retour sur les enjeux du débat.</span>
+                        <span class="fil-card-link">Lire <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+                <a class="fil-card" data-category-key="economie" href="article.html?slug=budget-quotidien-reperes">
+                    <span class="fil-card-media">
+                        <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;q=85&amp;w=700" alt="" loading="lazy" decoding="async">
+                        <span class="fil-card-shade"></span>
+                        <span class="card-category text-orange">Économie</span>
+                    </span>
+                    <span class="fil-card-copy">
+                        <span class="fil-card-title">Budget du quotidien : quelques repères pour mieux s’y retrouver</span>
+                        <span class="fil-card-summary">Une méthode simple pour classer ses dépenses et poser les bonnes questions, sans promesse de solution universelle.</span>
+                        <span class="fil-card-link">Lire <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+                <a class="fil-card" data-category-key="international" href="article.html?slug=frontieres-espaces-de-vie">
+                    <span class="fil-card-media">
+                        <img src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&amp;fit=crop&amp;q=85&amp;w=700" alt="" loading="lazy" decoding="async">
+                        <span class="fil-card-shade"></span>
+                        <span class="card-category text-grey">International</span>
+                    </span>
+                    <span class="fil-card-copy">
+                        <span class="fil-card-title">Comprendre les frontières comme des espaces de vie</span>
+                        <span class="fil-card-summary">Une introduction aux échanges, aux habitudes et aux questions qui se dessinent de part et d’autre d’une frontière.</span>
+                        <span class="fil-card-link">Lire <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+                <a class="fil-card" data-category-key="planete" href="article.html?slug=vagues-de-chaleur-l-europe-face-au-defi-de-l-adaptation">
+                    <span class="fil-card-media">
+                        <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&amp;fit=crop&amp;q=85&amp;w=700" alt="" loading="lazy" decoding="async">
+                        <span class="fil-card-shade"></span>
+                        <span class="card-category text-green">Planète</span>
+                    </span>
+                    <span class="fil-card-copy">
+                        <span class="fil-card-title">Vagues de chaleur : l’Europe face au défi de l’adaptation</span>
+                        <span class="fil-card-summary">Comment les villes modifient en urgence leur architecture pour anticiper les étés caniculaires.</span>
+                        <span class="fil-card-link">Lire <span aria-hidden="true">→</span></span>
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <section class="home-articles" aria-labelledby="articles-title">
+            <div class="section-heading">
+                <div>
+                    <span class="sur-titre">À lire et à comprendre</span>
+                    <h2 id="articles-title">À ne pas louper</h2>
+                </div>
+                <a class="text-link" href="rubrique.html?cat=politique">Explorer les rubriques <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="home-article-grid" id="home-articles"></div>
+        </section>
+
+        <section class="podcast-banner" aria-labelledby="podcast-title">
+            <div class="podcast-left">
+                <button class="play-btn podcast-play" type="button" aria-label="À propos du podcast" aria-expanded="false"><span class="triangle" aria-hidden="true"></span></button>
+                <div class="podcast-info">
+                    <span class="sur-titre">Le podcast — 18 min</span>
+                    <h2 id="podcast-title">À quoi ressemblera notre été ?</h2>
+                </div>
+            </div>
+            <p class="podcast-right">Chaque matin, une voix de la rédaction vous aide à comprendre le sujet qui fera la journée.</p>
+            <p class="podcast-note" aria-live="polite" hidden>Lecteur du podcast à connecter à votre plateforme audio.</p>
+        </section>
+
+        <section class="videos-section" aria-labelledby="videos-title">
+            <span class="sur-titre">Le monde en format court</span>
+            <h2 class="section-title-header" id="videos-title">À travers notre œil</h2>
+            <div class="video-grid">
+                <a class="video-card" href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder la vidéo Nature">
+                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Fleur et nature" loading="lazy"></div>
+                    <span class="video-badge">Nature</span>
+                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
+                    <div class="video-content"><p class="video-meta">Vidéo · CC0</p><h3>Le vivant, vu d’un peu plus près</h3><span class="video-action">Regarder la vidéo ↗</span></div>
+                </a>
+                <a class="video-card" href="https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder le court-métrage Big Buck Bunny">
+                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Ciel coloré au crépuscule" loading="lazy"></div>
+                    <span class="video-badge">Animation</span>
+                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
+                    <div class="video-content"><p class="video-meta">Big Buck Bunny · Blender Foundation</p><h3>Et si on regardait le monde autrement ?</h3><span class="video-action">Regarder la vidéo ↗</span></div>
+                </a>
+                <a class="video-card" href="https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder le court-métrage Sintel">
+                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Décor de cinéma" loading="lazy"></div>
+                    <span class="video-badge">Cinéma</span>
+                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
+                    <div class="video-content"><p class="video-meta">Sintel · Blender Foundation</p><h3>Ces images qui restent dans la tête</h3><span class="video-action">Regarder la vidéo ↗</span></div>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer id="newsletter">
+        <section class="footer-top" aria-labelledby="newsletter-title">
+            <div class="footer-top-left">
+                <span class="sur-titre">La lettre du matin</span>
+                <h2 id="newsletter-title">Soyez incollable aujourd'hui</h2>
+            </div>
+            <div class="footer-top-right">
+                <p class="newsletter-desc">L'envers, A 18h, on vous livre l'actu sans vous la mettre à l'envers</p>
+                <form class="newsletter-form" id="newsletter-form" action="#newsletter" method="post">
+                    <label class="visually-hidden" for="newsletter-email">Votre adresse e-mail</label>
+                    <input id="newsletter-email" name="email" type="email" placeholder="votre@email.fr" autocomplete="email" required>
+                    <button type="submit" class="btn-submit">Je m’inscris <span aria-hidden="true">→</span></button>
+                </form>
+                <p class="newsletter-note">Gratuit, sans publicité. Désinscription en un clic.</p>
+                <p class="form-status" id="newsletter-status" aria-live="polite"></p>
+            </div>
+        </section>
+        <div class="footer-bottom">
+            <a class="footer-bottom-left" href="index.html">
+                <span class="footer-logo"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></span>
+                <span class="footer-copyright">© <span id="copyright-year"></span> L’envers · Média indépendant</span>
+            </a>
+            <nav class="footer-nav-bottom" aria-label="Rubriques du pied de page">
+                <a href="rubrique.html?cat=politique">Politique</a>
+                <a href="rubrique.html?cat=international">International</a>
+                <a href="rubrique.html?cat=societe">Société</a>
+                <a href="rubrique.html?cat=economie">Économie</a>
+                <a href="rubrique.html?cat=culture">Culture</a>
+                <a href="rubrique.html?cat=region">Région</a>
+                <a href="rubrique.html?cat=sports">Sports</a>
+                <a href="rubrique.html?cat=planete">Planète</a>
+            </nav>
+            <a class="admin-footer-link" href="adminlogin.html">Administration</a>
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="lectures.js"></script>
+    <script src="site.js"></script>
+    <script src="home.js"></script>
+</body>
+</html>
