@@ -449,15 +449,6 @@
         });
     }
 
-    const podcastButton = document.querySelector(".podcast-play");
-    const podcastNote = document.querySelector(".podcast-note");
-    if (podcastButton && podcastNote) {
-        podcastButton.addEventListener("click", () => {
-            podcastNote.hidden = !podcastNote.hidden;
-            podcastButton.setAttribute("aria-expanded", String(!podcastNote.hidden));
-        });
-    }
-
     // Retour en haut : une seule pastille flottante, créée ici pour toutes les pages.
     const backToTop = document.createElement("button");
     backToTop.type = "button";

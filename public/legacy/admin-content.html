@@ -75,6 +75,11 @@
                         <input id="article-alt-input" name="alt" type="text" maxlength="180" required>
                     </div>
                     <div class="admin-field">
+                        <label for="article-credit-input">Crédit photo <span class="admin-optional">(facultatif)</span></label>
+                        <input id="article-credit-input" name="credit" type="text" maxlength="120" placeholder="Ex. AFP, Franceinfo, Jeanne Martin">
+                        <small>Affiché sous la photo. Obligatoire si l’image provient d’un autre média.</small>
+                    </div>
+                    <div class="admin-field">
                         <label for="article-content-input">Contenu</label>
                         <textarea id="article-content-input" name="content" rows="12" required></textarea>
                         <small>Écris un titre de partie en commençant la ligne par « ## ». Sépare les paragraphes par une ligne vide.</small>
@@ -131,6 +136,59 @@
                     <button class="admin-button is-secondary" id="add-source" type="submit">Ajouter le flux</button>
                 </div>
             </form>
+        </section>
+
+        <section class="admin-panel admin-generation" aria-labelledby="media-heading">
+            <h2 id="media-heading">Podcasts et vidéos</h2>
+            <p class="admin-generation-intro">
+                Le dernier podcast publié apparaît sur la page d’accueil avec son lecteur audio, suivi des épisodes précédents.
+                Les vidéos (YouTube ou Vimeo) s’affichent dans la section « Vidéos ». Une section sans contenu est masquée.
+            </p>
+
+            <form class="admin-form admin-media-form" id="media-form">
+                <div class="admin-field">
+                    <label for="media-kind-input">Type</label>
+                    <select id="media-kind-input">
+                        <option value="podcast">Épisode de podcast</option>
+                        <option value="video">Vidéo</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label for="media-title-input">Titre</label>
+                    <input id="media-title-input" type="text" maxlength="160" required>
+                </div>
+                <div class="admin-field admin-field-wide">
+                    <label for="media-description-input">Description <span class="admin-optional">(facultatif)</span></label>
+                    <textarea id="media-description-input" rows="2" maxlength="600"></textarea>
+                </div>
+                <div class="admin-field" data-media-kind="podcast">
+                    <label for="media-duration-input">Durée <span class="admin-optional">(facultatif)</span></label>
+                    <input id="media-duration-input" type="text" maxlength="20" placeholder="Ex. 18 min">
+                </div>
+                <div class="admin-field" data-media-kind="podcast">
+                    <label for="media-audio-file">Fichier audio</label>
+                    <input id="media-audio-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/webm">
+                    <small>MP3, M4A, AAC, OGG ou WAV, 50 Mo maximum. Ou colle un lien ci-dessous.</small>
+                </div>
+                <div class="admin-field" data-media-kind="podcast">
+                    <label for="media-audio-url">Ou lien direct vers le fichier audio</label>
+                    <input id="media-audio-url" type="url" placeholder="https://…/episode.mp3">
+                </div>
+                <div class="admin-field admin-field-wide" data-media-kind="video" hidden>
+                    <label for="media-video-url">Lien de la vidéo</label>
+                    <input id="media-video-url" type="url" placeholder="https://www.youtube.com/watch?v=… ou https://vimeo.com/…">
+                </div>
+                <div class="admin-field admin-field-wide">
+                    <progress id="media-progress" max="100" value="0" hidden></progress>
+                </div>
+                <div class="admin-form-actions">
+                    <button class="admin-button" id="add-media" type="submit">Publier</button>
+                </div>
+            </form>
+            <p class="admin-status" id="media-status" role="status" aria-live="polite"></p>
+
+            <h3 class="admin-subheading">Publiés et brouillons</h3>
+            <div class="admin-source-list" id="media-list"></div>
         </section>
     </main>
 

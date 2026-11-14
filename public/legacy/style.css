@@ -4556,3 +4556,768 @@ footer#newsletter {
     font-weight: 700;
     cursor: pointer;
 }
+
+/* ── Fil d'info « En ce moment » (titres en continu, mis à jour toutes les 2 min) ── */
+.live-ticker[hidden] {
+    display: none;
+}
+
+.live-ticker .ticker-left {
+    flex: 0 0 auto;
+    padding-right: 14px;
+    border-right: 1px solid var(--line);
+    color: var(--wine);
+}
+
+.live-ticker .dot-red {
+    animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+.ticker-viewport {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    /* Fondu sur les bords pour que les titres apparaissent et disparaissent en douceur. */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.ticker-track {
+    display: flex;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+}
+
+.live-ticker:hover .ticker-track,
+.live-ticker:focus-within .ticker-track {
+    animation-play-state: paused;
+}
+
+@keyframes ticker-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.ticker-item a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 14px 28px 14px 0;
+    color: var(--ink);
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.ticker-item time {
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ticker-source {
+    color: var(--wine);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ticker-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.ticker-item a:hover .ticker-title,
+.ticker-item a:focus-visible .ticker-title {
+    color: var(--wine);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Actualité de moins de 30 minutes : pastille rouge devant l'heure. */
+.ticker-item.is-hot time {
+    color: #c0392b;
+}
+
+.ticker-item.is-hot time::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #ff414b;
+    vertical-align: 1px;
+    content: "";
+}
+
+/* Titre arrivé depuis l'ouverture de la page : bref surlignage. */
+.ticker-item.is-new .ticker-title {
+    animation: ticker-new 3s ease-out 1;
+}
+
+@keyframes ticker-new {
+    0%, 30% { background: rgba(255, 65, 75, 0.18); }
+    100% { background: transparent; }
+}
+
+:root[data-theme="dark"] .ticker-item.is-hot time {
+    color: #ff7a82;
+}
+
+@media (max-width: 560px) {
+    .live-ticker .ticker-left {
+        padding-right: 10px;
+    }
+
+    .ticker-title {
+        font-size: 0.8rem;
+    }
+}
+
+/* Sans animation : le fil se fait défiler au doigt ou à la molette. */
+@media (prefers-reduced-motion: reduce) {
+    .ticker-viewport {
+        overflow-x: auto;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .ticker-track {
+        animation: none;
+    }
+
+    .ticker-item[aria-hidden="true"] {
+        display: none;
+    }
+}
+
+/* ── Podcast : lecteur audio réel (dernier épisode + épisodes précédents) ── */
+.podcast-banner[hidden],
+.videos-section[hidden] {
+    display: none;
+}
+
+.podcast-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    box-shadow: 0 30px 60px -36px rgba(80, 18, 26, 0.65);
+}
+
+.podcast-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+}
+
+.podcast-right {
+    display: grid;
+    flex: 0 1 420px;
+    gap: 16px;
+    max-width: 420px;
+}
+
+.podcast-right p[hidden] {
+    display: none;
+}
+
+.play-btn .pause-bars {
+    display: none;
+    width: 14px;
+    height: 16px;
+    border-right: 4px solid currentColor;
+    border-left: 4px solid currentColor;
+}
+
+.podcast-banner.is-playing .play-btn .triangle {
+    display: none;
+}
+
+.podcast-banner.is-playing .play-btn .pause-bars {
+    display: block;
+}
+
+.podcast-banner.is-playing .play-btn {
+    box-shadow: 0 0 0 0 rgba(211, 228, 241, 0.5);
+    animation: podcast-halo 1.8s ease-out infinite;
+}
+
+@keyframes podcast-halo {
+    from { box-shadow: 0 0 0 0 rgba(211, 228, 241, 0.45); }
+    to { box-shadow: 0 0 0 14px rgba(211, 228, 241, 0); }
+}
+
+.podcast-player {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.podcast-time {
+    min-width: 3.4em;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.podcast-time:last-child {
+    text-align: right;
+}
+
+.podcast-seek {
+    --progress: 0%;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+}
+
+.podcast-seek::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue) var(--progress), rgba(255, 255, 255, 0.25) var(--progress));
+}
+
+.podcast-seek::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.podcast-seek::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--blue);
+}
+
+.podcast-seek::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    appearance: none;
+}
+
+.podcast-seek::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+}
+
+.podcast-seek:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+}
+
+.podcast-episodes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 18px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    list-style: none;
+}
+
+.podcast-episodes[hidden] {
+    display: none;
+}
+
+.podcast-episodes button {
+    display: grid;
+    width: 100%;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--white);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--fast), border-color var(--fast), transform var(--fast) var(--ease);
+}
+
+.podcast-episodes button:hover,
+.podcast-episodes button:focus-visible {
+    border-color: var(--blue);
+    background: rgba(255, 255, 255, 0.12);
+    transform: translateY(-2px);
+}
+
+.podcast-episodes button[aria-current="true"] {
+    border-color: var(--blue);
+    background: rgba(211, 228, 241, 0.16);
+}
+
+.podcast-episode-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.podcast-episode-meta {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+    .podcast-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+    }
+
+    .podcast-right {
+        max-width: none;
+    }
+}
+
+/* ── Vidéos : cartes cliquables, lecture intégrée ── */
+button.video-card {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.video-bg.is-plain {
+    background: linear-gradient(150deg, var(--wine) 0%, var(--wine-dark) 55%, #10151b 100%);
+}
+
+.video-card.is-playing {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    align-self: start;
+}
+
+.video-card.is-playing iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* ── Admin : formulaire des médias ── */
+.admin-optional {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.admin-media-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.admin-media-form .admin-field-wide,
+.admin-media-form .admin-form-actions {
+    grid-column: 1 / -1;
+}
+
+.admin-media-form [hidden] {
+    display: none;
+}
+
+.admin-media-form progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--wine);
+}
+
+@media (max-width: 760px) {
+    .admin-media-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+.figure-credit {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-style: normal;
+    letter-spacing: 0.04em;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REFONTE VISUELLE — même ADN (Anton + Quicksand, bordeaux / bleu, cartes papier),
+   mise en page plus régulière, typographie plus soignée, interactions plus vivantes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Typographie : titres équilibrés, paragraphes sans mots orphelins. */
+h1, h2, h3, .fil-card-title, .rub-card-title {
+    text-wrap: balance;
+}
+
+p, .home-article-desc, .fil-card-summary {
+    text-wrap: pretty;
+}
+
+/* Boutons : légère pression au clic. */
+button,
+.btn-abonner,
+.admin-button,
+.icon-circle,
+.theme-toggle,
+.menu-btn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled),
+.btn-abonner:active,
+.admin-button:active,
+.link-arrow:active {
+    transform: scale(0.97);
+}
+
+.btn-abonner {
+    transition: background var(--fast) ease, box-shadow var(--fast) ease, transform var(--fast) var(--ease);
+}
+
+.btn-abonner:hover {
+    background: var(--wine-dark);
+    box-shadow: 0 10px 22px -12px rgba(85, 26, 32, 0.7);
+}
+
+/* « À la une » : titre fort mais maîtrisé (3 à 4 lignes au lieu de 7). */
+.hero-text h1 {
+    max-width: 13ch;
+    font-size: clamp(2.6rem, 4.8vw, 4.9rem);
+    line-height: 1.02;
+}
+
+.hero-img img {
+    transition: transform 1.2s var(--ease-out);
+}
+
+.hero-section:hover .hero-img img {
+    transform: scale(1.025);
+}
+
+/* « En direct » : cartes plus lisibles. */
+.fil-card-title {
+    font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.fil-card-summary {
+    font-size: 0.86rem;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* « À ne pas louper » : grille régulière, une carte principale puis des cartes
+   identiques (fini les blocs vides et les hauteurs incohérentes). */
+.home-article-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 26px);
+}
+
+.home-article-grid > .home-article-card {
+    grid-column: auto;
+    min-height: 0;
+}
+
+.home-article-grid > .home-article-card .home-article-link {
+    flex-direction: column;
+}
+
+.home-article-grid > .home-article-card img {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.home-article-grid > .home-article-card:first-child {
+    grid-column: span 2;
+}
+
+.home-article-grid > .home-article-card:first-child .home-article-link {
+    flex-direction: row;
+}
+
+.home-article-grid > .home-article-card:first-child img {
+    width: 56%;
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.home-article-copy h3 {
+    font-size: clamp(1.3rem, 1.7vw, 1.65rem);
+    line-height: 1.1;
+}
+
+.home-article-grid > .home-article-card:first-child .home-article-copy h3 {
+    font-size: clamp(1.8rem, 2.6vw, 2.7rem);
+}
+
+.home-article-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.home-article-grid > .home-article-card:first-child .home-article-desc {
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+}
+
+.home-article-card img {
+    transition: transform 900ms var(--ease-out);
+}
+
+.home-article-card:hover img {
+    transform: scale(1.04);
+}
+
+.home-article-card .home-article-link {
+    overflow: hidden;
+}
+
+/* Bouton « Voir plus d'articles ». */
+.home-more {
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(24px, 3vw, 38px);
+}
+
+.home-more[hidden] {
+    display: none;
+}
+
+.home-more button {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 26px;
+    border: 1px solid var(--wine);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--wine);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background var(--fast), color var(--fast), transform var(--fast) var(--ease);
+}
+
+.home-more button:hover,
+.home-more button:focus-visible {
+    background: var(--wine);
+    color: var(--white);
+}
+
+@media (max-width: 1050px) {
+    .home-article-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-article-grid > .home-article-card:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .home-article-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-article-grid > .home-article-card:first-child .home-article-link {
+        flex-direction: column;
+    }
+
+    .home-article-grid > .home-article-card:first-child img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+    }
+
+    .home-article-grid > .home-article-card:first-child .home-article-copy h3 {
+        font-size: clamp(1.6rem, 7vw, 2rem);
+    }
+}
+
+/* Article : colonne de lecture confortable et lettrine éditoriale. */
+.article-body {
+    font-size: clamp(1.02rem, 0.98rem + 0.2vw, 1.12rem);
+}
+
+.article-body p {
+    max-width: 68ch;
+}
+
+.article-body h2 {
+    margin-top: 1.4em;
+    padding-top: 0.6em;
+    border-top: 1px solid var(--line);
+    color: var(--wine);
+}
+
+.article-body section:first-child h2 {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.article-body section:first-child p:first-of-type::first-letter {
+    float: left;
+    margin: 0.08em 0.12em 0 0;
+    color: var(--wine);
+    font-family: var(--font-display);
+    font-size: 3.6em;
+    line-height: 0.8;
+}
+
+/* Titres de section : petit trait bordeaux devant le sur-titre. */
+.section-heading .sur-titre::before,
+.videos-section > .sur-titre::before {
+    display: inline-block;
+    width: 22px;
+    height: 2px;
+    margin-right: 10px;
+    background: var(--wine);
+    vertical-align: middle;
+    content: "";
+}
+
+/* Mode sombre : profondeur des cartes. */
+:root[data-theme="dark"] .home-article-card,
+:root[data-theme="dark"] .related-card,
+:root[data-theme="dark"] .hero-text {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 24px 48px -30px rgba(0, 0, 0, 0.8);
+}
+
+/* Animations réduites : on coupe les zooms et pressions. */
+@media (prefers-reduced-motion: reduce) {
+    .home-article-card:hover img,
+    .hero-section:hover .hero-img img {
+        transform: none;
+    }
+
+    button:active:not(:disabled),
+    .btn-abonner:active,
+    .admin-button:active {
+        transform: none;
+    }
+}
+
+/* « À découvrir aussi » : trois cartes compactes dans la grille à 3 colonnes. */
+.home-article-grid > .related-card {
+    grid-column: auto;
+}
+
+.home-article-grid > .related-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.related-card h3 {
+    font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+}
+
+/* « En direct » sur téléphone : carrousel horizontal à faire glisser du doigt. */
+@media (max-width: 640px) {
+    .fil-cards {
+        display: flex;
+        gap: 12px;
+        margin-inline: calc(-1 * var(--page-gutter));
+        padding: 4px var(--page-gutter) 8px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-padding-inline: var(--page-gutter);
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+    .fil-cards::-webkit-scrollbar {
+        display: none;
+    }
+
+    .fil-cards > .fil-card {
+        flex: 0 0 min(80%, 300px);
+        scroll-snap-align: start;
+    }
+
+    .fil-matin .timeline-container {
+        display: none;
+    }
+}
+
+/* Podcast : accent bleu clair fixe (le bandeau reste bordeaux dans les deux thèmes). */
+.podcast-banner {
+    --podcast-accent: #d3e4f1;
+}
+
+.podcast-banner .play-btn {
+    border-color: var(--podcast-accent);
+    background: var(--podcast-accent);
+    color: #73272d;
+}
+
+.podcast-banner .play-btn:hover {
+    background: #ffffff;
+}
+
+.podcast-banner .podcast-info .sur-titre {
+    color: var(--podcast-accent);
+}
+
+.podcast-seek::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, var(--podcast-accent) var(--progress), rgba(255, 255, 255, 0.25) var(--progress));
+}
+
+.podcast-seek::-moz-range-progress,
+.podcast-episodes button[aria-current="true"],
+.podcast-episodes button:hover {
+    border-color: var(--podcast-accent);
+}
+
+.podcast-seek::-moz-range-progress {
+    background: var(--podcast-accent);
+}
+
+@media (max-width: 760px) {
+    /* En colonne, la base flex ne doit pas devenir une hauteur fixe. */
+    .podcast-right {
+        flex: none;
+    }
+}
+
+/* Pied de page : sur-titre lisible sur le fond bordeaux, dans les deux thèmes. */
+.footer-top .sur-titre {
+    color: rgba(255, 255, 255, 0.72);
+}

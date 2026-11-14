@@ -32,7 +32,15 @@
 
     const category = mediaData[article.categoryKey];
     const figureCaption = document.getElementById("article-image-caption");
-    if (figureCaption) figureCaption.textContent = article.alt || "";
+    if (figureCaption) {
+        figureCaption.replaceChildren(article.alt || "");
+        if (article.imageCredit) {
+            const credit = document.createElement("span");
+            credit.className = "figure-credit";
+            credit.textContent = `Photo : ${article.imageCredit}`;
+            figureCaption.append(credit);
+        }
+    }
     const takeaway = document.getElementById("article-takeaway");
     if (takeaway) {
         takeaway.textContent = article.desc || "";

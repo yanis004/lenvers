@@ -79,13 +79,16 @@
     </nav>
 
     <main class="container">
-        <div class="live-ticker">
+        <section class="live-ticker" id="live-ticker" aria-label="Fil d’info en continu" hidden>
             <div class="ticker-left"><span class="dot-red" aria-hidden="true"></span> En ce moment</div>
-        </div>
+            <div class="ticker-viewport">
+                <ul class="ticker-track" id="ticker-track"></ul>
+            </div>
+        </section>
 
         <section class="hero-section" aria-labelledby="lead-title">
             <div class="hero-text">
-                <span class="badge-blue">Dernier article publié</span>
+                <span class="badge-blue">À la une</span>
                 <h1 id="lead-title">La France des villes cherche un nouveau souffle</h1>
                 <p>Logement, transports, commerces : notre enquête au cœur d’un pays qui transforme ses habitudes.</p>
                 <a href="article.html?slug=france-villes-nouveau-souffle" class="link-arrow">Lire l’enquête <span class="arrow" aria-hidden="true">→</span></a>
@@ -177,41 +180,34 @@
             <div class="home-article-grid" id="home-articles"></div>
         </section>
 
-        <section class="podcast-banner" aria-labelledby="podcast-title">
-            <div class="podcast-left">
-                <button class="play-btn podcast-play" type="button" aria-label="À propos du podcast" aria-expanded="false"><span class="triangle" aria-hidden="true"></span></button>
-                <div class="podcast-info">
-                    <span class="sur-titre">Le podcast — 18 min</span>
-                    <h2 id="podcast-title">À quoi ressemblera notre été ?</h2>
+        <!-- Podcast : dernier épisode publié depuis l’administration (masqué s’il n’y en a pas). -->
+        <section class="podcast-banner" id="podcast-section" aria-labelledby="podcast-title" hidden>
+            <div class="podcast-main">
+                <div class="podcast-left">
+                    <button class="play-btn podcast-play" id="podcast-play" type="button" aria-label="Écouter l’épisode"><span class="triangle" aria-hidden="true"></span><span class="pause-bars" aria-hidden="true"></span></button>
+                    <div class="podcast-info">
+                        <span class="sur-titre" id="podcast-meta">Le podcast</span>
+                        <h2 id="podcast-title"></h2>
+                    </div>
+                </div>
+                <div class="podcast-right">
+                    <p id="podcast-description"></p>
+                    <div class="podcast-player">
+                        <span class="podcast-time" id="podcast-current">0:00</span>
+                        <input class="podcast-seek" id="podcast-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Position de lecture">
+                        <span class="podcast-time" id="podcast-duration">--:--</span>
+                    </div>
                 </div>
             </div>
-            <p class="podcast-right">Chaque matin, une voix de la rédaction vous aide à comprendre le sujet qui fera la journée.</p>
-            <p class="podcast-note" aria-live="polite" hidden>Lecteur du podcast à connecter à votre plateforme audio.</p>
+            <ol class="podcast-episodes" id="podcast-episodes" aria-label="Épisodes précédents"></ol>
+            <audio id="podcast-audio" preload="metadata"></audio>
         </section>
 
-        <section class="videos-section" aria-labelledby="videos-title">
+        <!-- Vidéos YouTube / Vimeo publiées depuis l’administration (masquées s’il n’y en a pas). -->
+        <section class="videos-section" id="videos-section" aria-labelledby="videos-title" hidden>
             <span class="sur-titre">Le monde en format court</span>
             <h2 class="section-title-header" id="videos-title">À travers notre œil</h2>
-            <div class="video-grid">
-                <a class="video-card" href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder la vidéo Nature">
-                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Fleur et nature" loading="lazy"></div>
-                    <span class="video-badge">Nature</span>
-                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
-                    <div class="video-content"><p class="video-meta">Vidéo · CC0</p><h3>Le vivant, vu d’un peu plus près</h3><span class="video-action">Regarder la vidéo ↗</span></div>
-                </a>
-                <a class="video-card" href="https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder le court-métrage Big Buck Bunny">
-                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Ciel coloré au crépuscule" loading="lazy"></div>
-                    <span class="video-badge">Animation</span>
-                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
-                    <div class="video-content"><p class="video-meta">Big Buck Bunny · Blender Foundation</p><h3>Et si on regardait le monde autrement ?</h3><span class="video-action">Regarder la vidéo ↗</span></div>
-                </a>
-                <a class="video-card" href="https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" target="_blank" rel="noopener noreferrer" aria-label="Regarder le court-métrage Sintel">
-                    <div class="video-bg"><img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&amp;fit=crop&amp;q=80&amp;w=800" alt="Décor de cinéma" loading="lazy"></div>
-                    <span class="video-badge">Cinéma</span>
-                    <span class="video-play-center" aria-hidden="true"><span class="triangle"></span></span>
-                    <div class="video-content"><p class="video-meta">Sintel · Blender Foundation</p><h3>Ces images qui restent dans la tête</h3><span class="video-action">Regarder la vidéo ↗</span></div>
-                </a>
-            </div>
+            <div class="video-grid" id="video-grid"></div>
         </section>
     </main>
 
@@ -255,5 +251,7 @@
     <script src="lectures.js"></script>
     <script src="site.js"></script>
     <script src="home.js"></script>
+    <script src="live.js"></script>
+    <script src="media.js"></script>
 </body>
 </html>

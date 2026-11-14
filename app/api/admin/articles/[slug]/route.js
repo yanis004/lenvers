@@ -1,4 +1,4 @@
-import { validateArticle } from "../../../../../lib/articles";
+import { validateArticle, missingColumnMessage } from "../../../../../lib/articles";
 import { requireAdmin, mapArticleRow } from "../../../../../lib/supabase/server";
 
 export async function PATCH(request, { params }) {
@@ -32,7 +32,7 @@ export async function PATCH(request, { params }) {
 
     const { data: existing, error: existingError } = await auth.supabase
         .from("articles")
-        .select("category_key,is_published")
+        .select("*")
         .eq("slug", slug)
         .maybeSingle();
     if (existingError) {
@@ -63,6 +63,9 @@ export async function PATCH(request, { params }) {
             deck: body.deck.trim(),
             image_url: body.image.trim(),
             image_alt: body.alt.trim(),
+            // Crédit envoyé seulement s'il est rempli ou explicitement vidé d'un article qui en avait un.
+            ...(typeof body.credit === "string" && body.credit.trim() ? { image_credit: body.credit.trim() }
+                : body.credit === "" && existing.image_credit ? { image_credit: null } : {}),
             sections: body.sections,
             updated_at: new Date().toISOString()
         })
@@ -71,7 +74,7 @@ export async function PATCH(request, { params }) {
         .maybeSingle();
     if (error) {
         console.error("Impossible de modifier l’article Supabase.", error);
-        return Response.json({ error: "Impossible d’enregistrer l’article." }, { status: 503 });
+        return Response.json({ error: missingColumnMessage(error) || "Impossible d’enregistrer l’article." }, { status: 503 });
     }
     if (!data) return Response.json({ error: "Article introuvable." }, { status: 404 });
     return Response.json(mapArticleRow({ ...data, category_title: category.title }));

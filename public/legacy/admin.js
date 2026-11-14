@@ -18,6 +18,7 @@
         type: document.getElementById("article-type-input"),
         image: document.getElementById("article-image-input"),
         alt: document.getElementById("article-alt-input"),
+        credit: document.getElementById("article-credit-input"),
         content: document.getElementById("article-content-input")
     };
     let editingSlug = null;
@@ -94,6 +95,7 @@
         fields.type.value = article.type;
         fields.image.value = article.image;
         fields.alt.value = article.alt;
+        fields.credit.value = article.imageCredit || "";
         fields.content.value = serializeSections(article.sections);
         editorHeading.textContent = "Modifier l’article";
         saveButton.textContent = "Enregistrer";
@@ -192,6 +194,7 @@
             deck: article.desc,
             image: article.image,
             alt: article.alt,
+            credit: article.imageCredit || "",
             sections: article.sections,
             ...overrides
         };
@@ -281,6 +284,7 @@
             deck: fields.deck.value.trim(),
             image: imageUrl.href,
             alt: fields.alt.value.trim(),
+            credit: fields.credit.value.trim(),
             sections
         };
         saveButton.disabled = true;
@@ -500,8 +504,177 @@
         }
     });
 
+    // ── Podcasts et vidéos ──
+    const mediaForm = document.getElementById("media-form");
+    const mediaList = document.getElementById("media-list");
+    const mediaStatus = document.getElementById("media-status");
+    const mediaKind = document.getElementById("media-kind-input");
+    const mediaTitle = document.getElementById("media-title-input");
+    const mediaDescription = document.getElementById("media-description-input");
+    const mediaDuration = document.getElementById("media-duration-input");
+    const mediaAudioFile = document.getElementById("media-audio-file");
+    const mediaAudioUrl = document.getElementById("media-audio-url");
+    const mediaVideoUrl = document.getElementById("media-video-url");
+    const mediaProgress = document.getElementById("media-progress");
+    const addMediaButton = document.getElementById("add-media");
+    let mediaItems = [];
+
+    function syncMediaKind() {
+        mediaForm.querySelectorAll("[data-media-kind]").forEach((field) => {
+            field.hidden = field.dataset.mediaKind !== mediaKind.value;
+        });
+    }
+    mediaKind.addEventListener("change", syncMediaKind);
+    syncMediaKind();
+
+    function renderMedia() {
+        mediaList.replaceChildren();
+        if (!mediaItems.length) {
+            mediaList.append(Object.assign(document.createElement("p"), {
+                className: "admin-empty", textContent: "Aucun podcast ni vidéo pour le moment."
+            }));
+            return;
+        }
+        mediaItems.forEach((item) => {
+            const row = document.createElement("article");
+            row.className = "admin-source";
+            row.classList.toggle("is-paused", !item.isPublished);
+            const copy = document.createElement("div");
+            copy.className = "admin-article-copy";
+            const meta = document.createElement("span");
+            meta.className = "admin-article-category";
+            meta.textContent = `${item.kind === "podcast" ? "Podcast" : "Vidéo"}${item.durationLabel ? ` · ${item.durationLabel}` : ""}${item.isPublished ? "" : " · masqué"}`;
+            const title = document.createElement("h3");
+            title.textContent = item.title;
+            const link = document.createElement("a");
+            link.className = "admin-article-source";
+            link.href = item.kind === "podcast" ? item.audioUrl : item.videoUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = item.kind === "podcast" ? "Écouter le fichier" : "Voir la vidéo";
+            copy.append(meta, title, link);
+            const actions = document.createElement("div");
+            actions.className = "admin-article-actions";
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = item.isPublished ? "unpublish-article" : "publish-article";
+            toggle.textContent = item.isPublished ? "Masquer" : "Publier";
+            toggle.addEventListener("click", async () => {
+                toggle.disabled = true;
+                try {
+                    const updated = await requestJson(`/api/admin/media/${encodeURIComponent(item.id)}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ isPublished: !item.isPublished })
+                    });
+                    Object.assign(item, updated);
+                    renderMedia();
+                } catch (error) {
+                    mediaStatus.textContent = error.message;
+                    toggle.disabled = false;
+                }
+            });
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-article";
+            remove.textContent = "Supprimer";
+            remove.addEventListener("click", async () => {
+                if (!window.confirm(`Supprimer « ${item.title} » ?${item.kind === "podcast" ? " Le fichier audio hébergé sera aussi supprimé." : ""}`)) return;
+                try {
+                    await requestJson(`/api/admin/media/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+                    mediaItems = mediaItems.filter((other) => other.id !== item.id);
+                    renderMedia();
+                    mediaStatus.textContent = "Média supprimé.";
+                } catch (error) {
+                    mediaStatus.textContent = error.message;
+                }
+            });
+            actions.append(toggle, remove);
+            row.append(copy, actions);
+            mediaList.append(row);
+        });
+    }
+
+    async function loadMedia() {
+        try {
+            mediaItems = await requestJson("/api/admin/media", { cache: "no-store" });
+            renderMedia();
+        } catch (error) {
+            mediaList.replaceChildren(Object.assign(document.createElement("p"), { className: "admin-empty", textContent: error.message }));
+        }
+    }
+
+    // Envoi direct du fichier audio vers Supabase Storage, avec barre de progression.
+    function uploadAudio(file) {
+        return requestJson("/api/admin/media/upload-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contentType: file.type, size: file.size })
+        }).then(({ uploadUrl, publicUrl }) => new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("PUT", uploadUrl);
+            xhr.setRequestHeader("Content-Type", file.type);
+            xhr.upload.addEventListener("progress", (event) => {
+                if (event.lengthComputable) mediaProgress.value = Math.round((event.loaded / event.total) * 100);
+            });
+            xhr.addEventListener("load", () => (xhr.status >= 200 && xhr.status < 300
+                ? resolve(publicUrl)
+                : reject(new Error(`Envoi du fichier refusé par le stockage (${xhr.status}).`))));
+            xhr.addEventListener("error", () => reject(new Error("Envoi du fichier interrompu. Vérifie ta connexion.")));
+            xhr.send(file);
+        }));
+    }
+
+    mediaForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const kind = mediaKind.value;
+        const file = mediaAudioFile.files[0];
+        if (kind === "podcast" && !file && !mediaAudioUrl.value.trim()) {
+            mediaStatus.textContent = "Choisis un fichier audio ou colle un lien vers le fichier.";
+            return;
+        }
+        if (file && file.size > 50 * 1024 * 1024) {
+            mediaStatus.textContent = "Le fichier audio doit peser au maximum 50 Mo.";
+            return;
+        }
+        addMediaButton.disabled = true;
+        try {
+            let audioUrl = mediaAudioUrl.value.trim();
+            if (kind === "podcast" && file) {
+                mediaStatus.textContent = "Envoi du fichier audio…";
+                mediaProgress.hidden = false;
+                mediaProgress.value = 0;
+                audioUrl = await uploadAudio(file);
+            }
+            mediaStatus.textContent = "Enregistrement…";
+            const created = await requestJson("/api/admin/media", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    kind,
+                    title: mediaTitle.value.trim(),
+                    description: mediaDescription.value.trim(),
+                    durationLabel: mediaDuration.value.trim(),
+                    audioUrl,
+                    videoUrl: mediaVideoUrl.value.trim()
+                })
+            });
+            mediaItems.unshift(created);
+            renderMedia();
+            mediaForm.reset();
+            syncMediaKind();
+            mediaStatus.textContent = `« ${created.title} » est publié sur la page d’accueil.`;
+        } catch (error) {
+            mediaStatus.textContent = error.message;
+        } finally {
+            addMediaButton.disabled = false;
+            mediaProgress.hidden = true;
+        }
+    });
+
     async function initialize() {
         await window.siteDataReady;
+        loadMedia();
         Object.entries(mediaData).forEach(([key, category]) => {
             const option = document.createElement("option");
             option.value = key;

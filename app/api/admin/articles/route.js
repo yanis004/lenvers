@@ -1,5 +1,5 @@
 import { requireAdmin, mapArticleRow } from "../../../../lib/supabase/server";
-import { validateArticle, toDatabaseRow } from "../../../../lib/articles";
+import { validateArticle, toDatabaseRow, missingColumnMessage } from "../../../../lib/articles";
 
 function mapCategoryTitle(rows) {
     const titles = new Map(rows.map((row) => [row.slug, row.title]));
@@ -61,7 +61,7 @@ export async function POST(request) {
     if (error) {
         console.error("Impossible de créer l’article Supabase.", error);
         return Response.json(
-            { error: error.code === "23505" ? "Un article utilise déjà cet identifiant." : "Impossible d’enregistrer l’article." },
+            { error: error.code === "23505" ? "Un article utilise déjà cet identifiant." : missingColumnMessage(error) || "Impossible d’enregistrer l’article." },
             { status: error.code === "23505" ? 409 : 503 }
         );
     }

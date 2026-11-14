@@ -21,12 +21,19 @@
         hero.hidden = true;
     }
 
-    document.querySelectorAll(".fil-card").forEach((card) => {
-        const categoryKey = card.dataset.categoryKey;
-        const category = mediaData[categoryKey];
-        const article = homeArticles.find((item) => item.categoryKey === categoryKey)
-            || category?.articles?.[0];
-        if (!article) return;
+    // « En direct » : les derniers articles publiés (hors article à la une),
+    // pour qu'une publication depuis l'admin apparaisse immédiatement.
+    const byDate = (a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
+    const latest = homeArticles.filter((article) => article !== lead).sort(byDate);
+    document.querySelectorAll(".fil-card").forEach((card, index) => {
+        const fallbackKey = card.dataset.categoryKey;
+        const article = latest[index] || homeArticles.find((item) => item.categoryKey === fallbackKey);
+        if (!article) {
+            card.hidden = true;
+            return;
+        }
+        const category = mediaData[article.categoryKey];
+        card.dataset.categoryKey = article.categoryKey || fallbackKey;
 
         card.href = `article.html?slug=${encodeURIComponent(article.slug || slugifyArticle(article.titre))}`;
         const image = card.querySelector(".fil-card-media img");
@@ -49,7 +56,7 @@
         timeZone: "Europe/Paris"
     });
 
-    homeArticles.forEach((article) => {
+    const createCard = (article) => {
         const words = article.sections.flatMap((section) => section.paragraphes)
             .join(" ").trim().split(/\s+/).filter(Boolean).length;
         const readTime = Math.max(1, Math.ceil(words / 220));
@@ -84,16 +91,47 @@
         description.textContent = article.desc;
         const details = document.createElement("p");
         details.className = "home-article-meta";
-        details.textContent = `${dateFormat.format(new Date(article.dateISO || article.date))} · ${readTime} min de lecture`;
+        const date = new Date(article.dateISO || article.date);
+        details.textContent = Number.isNaN(date.getTime())
+            ? `${readTime} min de lecture`
+            : `${dateFormat.format(date)} · ${readTime} min de lecture`;
 
         content.append(metadata, heading, description, details);
         link.append(image, content);
         card.append(link);
-        container.append(card);
-    });
-    // Les cartes sont créées après le passage initial de lectures.js :
-    // on leur ajoute ici le bouton « Lire plus tard ».
-    if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
+        return card;
+    };
+
+    // 10 articles d'abord, puis 9 de plus à chaque clic sur « Voir plus d'articles ».
+    const FIRST_BATCH = 10;
+    const NEXT_BATCH = 9;
+    let shown = 0;
+    let moreWrap = document.querySelector(".home-more");
+    if (!moreWrap) {
+        moreWrap = document.createElement("div");
+        moreWrap.className = "home-more";
+        const moreButton = document.createElement("button");
+        moreButton.type = "button";
+        moreButton.innerHTML = 'Voir plus d’articles <span aria-hidden="true">↓</span>';
+        moreWrap.append(moreButton);
+        container.after(moreWrap);
+    }
+    const moreButton = moreWrap.querySelector("button");
+    const showMore = (count) => {
+        const batch = homeArticles.slice(shown, shown + count);
+        batch.forEach((article) => container.append(createCard(article)));
+        shown += batch.length;
+        moreWrap.hidden = shown >= homeArticles.length;
+        // Les cartes sont créées après le passage initial de lectures.js :
+        // on leur ajoute ici le bouton « Lire plus tard ».
+        if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
+        return batch.length;
+    };
+    moreButton.onclick = () => {
+        const firstNew = shown;
+        if (showMore(NEXT_BATCH)) container.children[firstNew]?.querySelector("a")?.focus({ preventScroll: true });
+    };
+    showMore(FIRST_BATCH);
 
     // Les cartes ajoutées ont décalé la page : on revient sur l'ancre demandée
     // (ex. index.html#newsletter depuis le bouton « S’abonner »).
