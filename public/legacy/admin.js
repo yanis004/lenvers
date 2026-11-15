@@ -21,10 +21,54 @@
         credit: document.getElementById("article-credit-input"),
         content: document.getElementById("article-content-input")
     };
+    const newArticleButton = document.getElementById("new-article");
+    const navDrafts = document.getElementById("nav-drafts");
+    const imagePreview = document.getElementById("image-preview-img");
+    const imagePreviewEmpty = document.getElementById("image-preview-empty");
+    const imageFileName = document.getElementById("image-file-name");
     let editingSlug = null;
+    let listFilter = "all";
+    let editorDirty = false;
 
-    function setStatus(message) {
+    // Bulle de confirmation en bas de l'écran ; elle s'efface seule après quelques secondes.
+    let statusTimer = null;
+    function setStatus(message, tone = "info") {
+        window.clearTimeout(statusTimer);
         status.textContent = message;
+        status.classList.toggle("is-error", tone === "error");
+        status.classList.toggle("is-visible", Boolean(message));
+        if (message) statusTimer = window.setTimeout(() => status.classList.remove("is-visible"), tone === "error" ? 9000 : 5000);
+    }
+    status.addEventListener("click", () => status.classList.remove("is-visible"));
+
+    // ── Navigation entre les sections (adresse #articles, #generation…) ──
+    const views = [...document.querySelectorAll("[data-view]")];
+    const viewLinks = [...document.querySelectorAll("[data-view-link]")];
+    function showView(name, { focus = false } = {}) {
+        const target = views.some((view) => view.dataset.view === name) ? name : "articles";
+        views.forEach((view) => { view.hidden = view.dataset.view !== target; });
+        const section = target === "editor" ? "articles" : target;
+        viewLinks.forEach((link) => {
+            if (link.dataset.viewLink === section) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+        });
+        if (target !== "editor" && location.hash !== `#${target}`) history.replaceState(null, "", `#${target}`);
+        window.scrollTo({ top: 0 });
+        if (focus) views.find((view) => view.dataset.view === target)?.querySelector("h1")?.focus({ preventScroll: true });
+    }
+    viewLinks.forEach((link) => link.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (!leaveEditorAllowed()) return;
+        showView(link.dataset.viewLink);
+    }));
+    window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+
+    function leaveEditorAllowed() {
+        const inEditor = !document.querySelector('[data-view="editor"]').hidden;
+        if (!inEditor || !editorDirty) return true;
+        if (!window.confirm("Quitter l’éditeur ? Les modifications non enregistrées seront perdues.")) return false;
+        editorDirty = false;
+        return true;
     }
 
     async function requestJson(url, options = {}) {
@@ -79,15 +123,59 @@
         return sections;
     }
 
+    // ── Éditeur : aperçu de la photo, compteurs de caractères, état « modifié » ──
+    function updateImagePreview() {
+        let valid = false;
+        try { valid = new URL(fields.image.value.trim()).protocol === "https:"; } catch { valid = false; }
+        imagePreview.hidden = !valid;
+        imagePreviewEmpty.hidden = valid;
+        if (valid && imagePreview.getAttribute("src") !== fields.image.value.trim()) imagePreview.src = fields.image.value.trim();
+        if (!valid) imagePreview.removeAttribute("src");
+    }
+    imagePreview.addEventListener("error", () => {
+        imagePreview.hidden = true;
+        imagePreviewEmpty.hidden = false;
+        imagePreviewEmpty.textContent = "Image introuvable à cette adresse";
+    });
+    imagePreview.addEventListener("load", () => { imagePreviewEmpty.textContent = "Aucune photo"; });
+    fields.image.addEventListener("input", updateImagePreview);
+
+    const counters = [...document.querySelectorAll("[data-count-for]")].map((counter) => {
+        const input = document.getElementById(counter.dataset.countFor);
+        const update = () => {
+            const max = Number(input.maxLength);
+            counter.textContent = `${input.value.length} / ${max}`;
+            counter.classList.toggle("is-near", input.value.length > max * 0.9);
+        };
+        input.addEventListener("input", update);
+        return update;
+    });
+    const refreshCounters = () => counters.forEach((update) => update());
+
+    form.addEventListener("input", () => { editorDirty = true; });
+
+    function openEditor() {
+        showView("editor");
+        refreshCounters();
+        updateImagePreview();
+        editorDirty = false;
+    }
+
     function resetEditor() {
         form.reset();
         editingSlug = null;
+        editorDirty = false;
         editorHeading.textContent = "Nouvel article";
         saveButton.textContent = "Créer l’article";
-        cancelButton.hidden = true;
+        imageFileName.textContent = "JPG, PNG, WebP ou AVIF · 4 Mo max.";
+        uploadButton.disabled = true;
+        refreshCounters();
+        updateImagePreview();
     }
 
     function fillEditor(article) {
+        if (!leaveEditorAllowed()) return;
+        resetEditor();
         editingSlug = article.slug;
         fields.title.value = article.titre;
         fields.deck.value = article.desc;
@@ -97,25 +185,65 @@
         fields.alt.value = article.alt;
         fields.credit.value = article.imageCredit || "";
         fields.content.value = serializeSections(article.sections);
-        editorHeading.textContent = "Modifier l’article";
+        const isDraft = article.isPublished === false;
+        editorHeading.textContent = isDraft ? "Relire le brouillon" : "Modifier l’article";
         saveButton.textContent = "Enregistrer";
-        cancelButton.hidden = false;
-        setStatus(`Modification de « ${article.titre} ».`);
-        fields.title.focus();
+        openEditor();
+        fields.title.focus({ preventScroll: true });
     }
 
+    newArticleButton.addEventListener("click", () => {
+        resetEditor();
+        openEditor();
+        fields.title.focus({ preventScroll: true });
+    });
+
+    // Ctrl + S (ou Cmd + S) enregistre l'article ouvert.
+    document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s"
+            && !document.querySelector('[data-view="editor"]').hidden) {
+            event.preventDefault();
+            form.requestSubmit(saveButton);
+        }
+    });
+
+    const dateLabel = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
+
+    document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+            listFilter = button.dataset.filter;
+            document.querySelectorAll("[data-filter]").forEach((other) =>
+                other.setAttribute("aria-pressed", String(other === button)));
+            renderArticles();
+        });
+    });
+
     function renderArticles() {
+        const drafts = homeArticles.filter((article) => article.isPublished === false).length;
+        document.getElementById("count-all").textContent = homeArticles.length;
+        document.getElementById("count-drafts").textContent = drafts;
+        document.getElementById("count-published").textContent = homeArticles.length - drafts;
+        navDrafts.hidden = drafts === 0;
+        navDrafts.textContent = drafts;
+        navDrafts.setAttribute("aria-label", `${drafts} brouillon(s) à relire`);
+
         const query = filter.value.trim().toLocaleLowerCase("fr");
-        const articles = homeArticles.filter((article) =>
-            `${article.titre} ${article.categorie}`.toLocaleLowerCase("fr").includes(query)
-        );
-        count.textContent = `${articles.length} / ${homeArticles.length}`;
+        const articles = homeArticles.filter((article) => {
+            const isDraft = article.isPublished === false;
+            if (listFilter === "drafts" && !isDraft) return false;
+            if (listFilter === "published" && isDraft) return false;
+            return `${article.titre} ${article.categorie} ${article.categoryTitle || ""}`.toLocaleLowerCase("fr").includes(query);
+        });
+        count.textContent = `${articles.length} article${articles.length > 1 ? "s" : ""}`;
         list.replaceChildren();
 
         if (!articles.length) {
             const empty = document.createElement("p");
             empty.className = "admin-empty";
-            empty.textContent = homeArticles.length ? "Aucun article ne correspond à la recherche." : "Aucun article pour le moment.";
+            empty.textContent = !homeArticles.length ? "Aucun article pour le moment. Crée le premier avec « Nouvel article »."
+                : query ? "Aucun article ne correspond à la recherche."
+                : listFilter === "drafts" ? "Aucun brouillon à relire."
+                : "Aucun article publié.";
             list.append(empty);
             return;
         }
@@ -125,6 +253,16 @@
             const item = document.createElement("article");
             item.className = "admin-article";
             item.classList.toggle("is-draft", isDraft);
+            const thumb = document.createElement("div");
+            thumb.className = "admin-article-thumb";
+            if (article.image) {
+                const img = document.createElement("img");
+                img.src = article.image;
+                img.alt = "";
+                img.loading = "lazy";
+                img.addEventListener("error", () => img.remove());
+                thumb.append(img);
+            }
             const copy = document.createElement("div");
             copy.className = "admin-article-copy";
             const category = document.createElement("span");
@@ -137,8 +275,22 @@
                 category.append(" ", badge);
             }
             const title = document.createElement("h3");
-            title.textContent = article.titre;
+            const titleButton = document.createElement("button");
+            titleButton.type = "button";
+            titleButton.className = "admin-article-open";
+            titleButton.textContent = article.titre;
+            titleButton.addEventListener("click", () => fillEditor(article));
+            title.append(titleButton);
             copy.append(category, title);
+            const meta = document.createElement("p");
+            meta.className = "admin-article-meta";
+            const parts = [article.type];
+            if (article.date) {
+                const date = new Date(article.date);
+                if (!Number.isNaN(date.getTime())) parts.push(dateLabel.format(date));
+            }
+            meta.textContent = parts.filter(Boolean).join(" · ");
+            copy.append(meta);
             if (article.sourceUrl) {
                 const source = document.createElement("a");
                 source.className = "admin-article-source";
@@ -180,7 +332,7 @@
                 actions.append(viewLink);
             }
             actions.append(deleteButton);
-            item.append(copy, actions);
+            item.append(thumb, copy, actions);
             list.append(item);
         });
     }
@@ -218,7 +370,7 @@
             setStatus(publish ? `« ${saved.titre} » est publié sur le site.` : `« ${saved.titre} » est repassé en brouillon.`);
             renderArticles();
         } catch (error) {
-            setStatus(error.message);
+            setStatus(error.message, "error");
             button.disabled = false;
         }
     }
@@ -233,7 +385,7 @@
             renderArticles();
             if (editingSlug === article.slug) resetEditor();
         } catch (error) {
-            setStatus(error.message);
+            setStatus(error.message, "error");
         }
     }
 
@@ -242,7 +394,7 @@
         const categoryKey = categorySelect.value;
         const category = mediaData[categoryKey];
         if (!category) {
-            setStatus("Choisis une rubrique valide.");
+            setStatus("Choisis une rubrique valide.", "error");
             categorySelect.focus();
             return;
         }
@@ -251,12 +403,12 @@
         try {
             imageUrl = new URL(fields.image.value.trim());
         } catch {
-            setStatus("Saisis une adresse d’image valide en HTTPS.");
+            setStatus("Saisis une adresse d’image valide en HTTPS.", "error");
             fields.image.focus();
             return;
         }
         if (imageUrl.protocol !== "https:") {
-            setStatus("L’image doit être hébergée sur une adresse HTTPS.");
+            setStatus("L’image doit être hébergée sur une adresse HTTPS.", "error");
             fields.image.focus();
             return;
         }
@@ -265,14 +417,14 @@
         try {
             sections = parseSections(fields.content.value);
         } catch (error) {
-            setStatus(error.message);
+            setStatus(error.message, "error");
             fields.content.focus();
             return;
         }
 
         const existing = editingSlug ? homeArticles.find((article) => article.slug === editingSlug) : null;
         if (editingSlug && !existing) {
-            setStatus("Cet article n’existe plus. Actualise la page avant de continuer.");
+            setStatus("Cet article n’existe plus. Actualise la page avant de continuer.", "error");
             return;
         }
 
@@ -307,31 +459,42 @@
             setStatus(!existing ? "Article créé et publié."
                 : saved.isPublished === false ? "Brouillon enregistré. Clique sur « Publier » pour le mettre en ligne."
                 : "Article modifié.");
-            renderArticles();
             resetEditor();
+            showView("articles");
+            renderArticles();
         } catch (error) {
-            setStatus(error.message);
+            setStatus(error.message, "error");
         } finally {
             saveButton.disabled = false;
         }
     });
 
     cancelButton.addEventListener("click", () => {
+        if (!leaveEditorAllowed()) return;
         resetEditor();
-        setStatus("Modification annulée.");
+        showView("articles");
     });
     filter.addEventListener("input", renderArticles);
 
-    uploadButton.addEventListener("click", async () => {
+    // Le fichier part dès qu'il est choisi ; « Envoyer » permet de réessayer après une erreur.
+    imageFile.addEventListener("change", () => {
+        const file = imageFile.files[0];
+        uploadButton.disabled = !file;
+        imageFileName.textContent = file ? file.name : "JPG, PNG, WebP ou AVIF · 4 Mo max.";
+        if (file) uploadImage();
+    });
+    uploadButton.addEventListener("click", uploadImage);
+
+    async function uploadImage() {
         const file = imageFile.files[0];
         if (!file) {
-            setStatus("Choisis d’abord une image à envoyer.");
+            setStatus("Choisis d’abord une image à envoyer.", "error");
             imageFile.focus();
             return;
         }
         // Vercel refuse les requêtes de plus de 4,5 Mo : on prévient avant l'envoi.
         if (file.size > 4 * 1024 * 1024) {
-            setStatus("L’image doit peser au maximum 4 Mo. Compresse-la ou réduis sa taille avant de l’envoyer.");
+            setStatus("L’image doit peser au maximum 4 Mo. Compresse-la ou réduis sa taille avant de l’envoyer.", "error");
             return;
         }
         uploadButton.disabled = true;
@@ -341,13 +504,16 @@
             formData.append("file", file);
             const result = await requestJson("/api/admin/images", { method: "POST", body: formData });
             fields.image.value = result.url;
+            editorDirty = true;
+            updateImagePreview();
+            imageFileName.textContent = `${file.name} · envoyée`;
             setStatus("Image envoyée et ajoutée à l’article.");
         } catch (error) {
-            setStatus(error.message);
+            setStatus(error.message, "error");
         } finally {
             uploadButton.disabled = false;
         }
-    });
+    }
 
     // ── Génération automatique : flux d'actualité et génération à la demande ──
     const sourceForm = document.getElementById("source-form");
@@ -899,6 +1065,7 @@
     });
 
     async function initialize() {
+        showView(location.hash.slice(1) || "articles");
         await window.siteDataReady;
         loadMedia();
         loadPodcastFeeds();
@@ -924,7 +1091,7 @@
         } catch (error) {
             storageNote.classList.add("is-error");
             storageNote.textContent = error.message;
-            setStatus("Impossible de charger les articles depuis Supabase.");
+            setStatus("Impossible de charger les articles depuis Supabase.", "error");
             console.error("Chargement de l’administration Supabase impossible.", error);
             renderArticles();
         }

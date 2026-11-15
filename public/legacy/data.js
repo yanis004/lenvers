@@ -235,9 +235,30 @@ function installSiteData(data) {
         throw new Error("La réponse Supabase ne contient pas les données éditoriales attendues.");
     }
 
+    // Côté lecteur seulement : l'administration doit modifier le texte tel qu'il est enregistré.
+    if (!/admin/i.test(location.pathname)) {
+        data.articles.forEach(applyFrenchSpacing);
+        Object.values(data.categories).forEach((category) => (category.articles || []).forEach(applyFrenchSpacing));
+    }
+
     Object.keys(mediaData).forEach((key) => delete mediaData[key]);
     Object.assign(mediaData, data.categories);
     homeArticles.splice(0, homeArticles.length, ...data.articles);
+}
+
+// Typographie française : espace insécable avant « : ; ! ? » et dans les guillemets,
+// pour qu'un titre ne commence jamais une ligne par un deux-points.
+function frenchSpacing(text) {
+    if (typeof text !== "string") return text;
+    return text
+        .replace(/ +([:;!?»])/g, " $1")
+        .replace(/« +/g, "« ");
+}
+
+function applyFrenchSpacing(article) {
+    if (!article || typeof article !== "object") return;
+    article.titre = frenchSpacing(article.titre);
+    article.desc = frenchSpacing(article.desc);
 }
 
 window.siteDataReady = (async () => {
