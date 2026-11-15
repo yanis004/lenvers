@@ -7337,3 +7337,275 @@ html:not(.radio-open) .article-footer {
         font-size: 0.56rem;
     }
 }
+
+/* ═══ Bourse : module de la rubrique Économie ═══ */
+.markets-section {
+    --market-up: #1a7a3a;
+    --market-down: #b3261e;
+    margin-top: 3rem;
+    margin-bottom: 2.5rem;
+}
+
+:root[data-theme="dark"] .markets-section {
+    --market-up: #5fd08a;
+    --market-down: #ff8a80;
+}
+
+.markets-section .section-heading {
+    align-items: flex-end;
+}
+
+.markets-refresh {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--glass-line);
+    border-radius: 50%;
+    background: var(--glass-bg);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    color: var(--wine);
+    cursor: pointer;
+    transition: background var(--fast) ease, color var(--fast) ease;
+}
+
+.markets-refresh svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+    transition: transform var(--smooth) var(--ease-out);
+}
+
+.markets-refresh:hover {
+    background: var(--wine);
+    color: #fff;
+}
+
+.markets-refresh:hover svg {
+    transform: rotate(-90deg);
+}
+
+.markets-refresh:disabled svg {
+    animation: radio-spin 900ms linear infinite;
+}
+
+.markets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+    margin-top: 1.5rem;
+}
+
+.market-card {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    overflow: hidden;
+    padding: 18px 18px 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-m);
+    background: var(--paper);
+    box-shadow: var(--shadow-1);
+    transition: transform var(--smooth) var(--ease-out), box-shadow var(--smooth) var(--ease-out);
+}
+
+/* Liseré coloré en haut de la carte selon la tendance */
+.market-card::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--line);
+    content: "";
+}
+
+.market-card.is-up::before { background: var(--market-up); }
+.market-card.is-down::before { background: var(--market-down); }
+
+@media (hover: hover) {
+    .market-card:not(.is-loading):hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-2);
+    }
+}
+
+.market-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.market-name {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+}
+
+.market-kind {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.market-price {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+}
+
+.market-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.market-change {
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--blue-pale);
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.market-card.is-up .market-change {
+    background: color-mix(in srgb, var(--market-up) 14%, transparent);
+    color: var(--market-up);
+}
+
+.market-card.is-down .market-change {
+    background: color-mix(in srgb, var(--market-down) 14%, transparent);
+    color: var(--market-down);
+}
+
+.market-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+}
+
+.market-state::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+    opacity: 0.6;
+}
+
+.market-state.is-open {
+    color: var(--market-up);
+}
+
+.market-state.is-open::before {
+    animation: live-pulse 1.6s ease-in-out infinite;
+    opacity: 1;
+}
+
+/* Chargement */
+.market-card.is-loading {
+    min-height: 128px;
+    align-content: start;
+}
+
+.market-skel {
+    display: block;
+    width: 45%;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--blue-pale), var(--line-soft), var(--blue-pale));
+    background-size: 200% 100%;
+    animation: market-shimmer 1.2s ease-in-out infinite;
+}
+
+.market-skel.is-wide {
+    width: 70%;
+    height: 22px;
+}
+
+@keyframes market-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+.markets-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 28px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--glass-bg);
+    color: var(--muted);
+    text-align: center;
+}
+
+.markets-note {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 0.7rem;
+}
+
+.markets-note:empty {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    .markets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .market-card {
+        padding: 14px 14px 12px;
+    }
+
+    .market-price {
+        font-size: 1.15rem;
+    }
+
+    .market-foot {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .market-skel,
+    .market-state.is-open::before,
+    .markets-refresh:disabled svg {
+        animation: none;
+    }
+}
+
+/* Titre « Bourse » et bouton d'actualisation restent sur une ligne, titre à gauche. */
+.markets-section .section-heading {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.markets-section .section-heading > div {
+    min-width: 0;
+}
