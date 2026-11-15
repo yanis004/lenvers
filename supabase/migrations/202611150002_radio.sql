@@ -29,10 +29,10 @@ grant select on public.radio_stations to anon;
 grant select, insert, update, delete on public.radio_stations to authenticated;
 
 insert into public.radio_stations (name, stream_url, website_url, sort_order) values
-    ('franceinfo', 'https://icecast.radiofrance.fr/franceinfo-midfi.mp3', 'https://www.radiofrance.fr/franceinfo', 0),
-    ('France Inter', 'https://icecast.radiofrance.fr/franceinter-midfi.mp3', 'https://www.radiofrance.fr/franceinter', 1),
-    ('France Culture', 'https://icecast.radiofrance.fr/franceculture-midfi.mp3', 'https://www.radiofrance.fr/franceculture', 2),
-    ('FIP', 'https://icecast.radiofrance.fr/fip-midfi.mp3', 'https://www.radiofrance.fr/fip', 3),
-    ('France Musique', 'https://icecast.radiofrance.fr/francemusique-midfi.mp3', 'https://www.radiofrance.fr/francemusique', 4),
-    ('Mouv''', 'https://icecast.radiofrance.fr/mouv-midfi.mp3', 'https://www.radiofrance.fr/mouv', 5)
+    ('France Inter', 'https://icecast.radiofrance.fr/franceinter-midfi.mp3', 'https://www.radiofrance.fr/franceinter', 0),
+    ('franceinfo', 'https://icecast.radiofrance.fr/franceinfo-midfi.mp3', 'https://www.radiofrance.fr/franceinfo', 1),
+    ('NRJ', 'https://streaming.nrjaudio.fm/oumvmk8fnozc', 'https://www.nrj.fr', 2),
+    ('Skyrock', 'https://icecast.skyrock.net/s/natio_mp3_128k', 'https://www.skyrock.com', 3),
+    ('RTL', 'https://icecast.rtl.fr/rtl-1-44-128', 'https://www.rtl.fr', 4),
+    ('RMC', 'https://audio.bfmtv.com/rmcradio_128.mp3', 'https://rmc.bfmtv.com', 5)
 on conflict (stream_url) do nothing;
