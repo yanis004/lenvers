@@ -214,6 +214,33 @@
             <h3 class="admin-subheading">Publiés et brouillons</h3>
             <div class="admin-source-list" id="media-list"></div>
         </section>
+
+        <section class="admin-panel admin-generation" aria-labelledby="radio-heading">
+            <h2 id="radio-heading">Radio en direct</h2>
+            <p class="admin-generation-intro">
+                Stations proposées dans le mini-lecteur « Radio » en bas de toutes les pages. Utilise uniquement des flux
+                officiels diffusés publiquement par les radios (adresse du flux audio en HTTPS, souvent en .mp3 ou .aac).
+            </p>
+            <div class="admin-source-list" id="radio-list"></div>
+            <form class="admin-form admin-source-form" id="radio-form">
+                <div class="admin-field">
+                    <label for="radio-name">Nom de la station</label>
+                    <input id="radio-name" type="text" maxlength="80" placeholder="Ex. France Bleu Nord" required>
+                </div>
+                <div class="admin-field">
+                    <label for="radio-stream">Adresse du flux audio</label>
+                    <input id="radio-stream" type="url" placeholder="https://…/flux.mp3" required>
+                </div>
+                <div class="admin-field">
+                    <label for="radio-site">Site de la radio <span class="admin-optional">(facultatif)</span></label>
+                    <input id="radio-site" type="url" placeholder="https://…">
+                </div>
+                <div class="admin-form-actions">
+                    <button class="admin-button is-secondary" id="add-radio" type="submit">Ajouter la station</button>
+                </div>
+            </form>
+            <p class="admin-status" id="radio-status" role="status" aria-live="polite"></p>
+        </section>
     </main>
 
     <script src="data.js"></script>

@@ -5397,3 +5397,400 @@ button:active:not(:disabled),
         padding-left: 0;
     }
 }
+
+/* ═══ Radio en direct : mini-lecteur collé en bas de page ═══ */
+.radio-dock {
+    --radio-bg: #12161c;
+    --radio-fg: #f4f6f8;
+    --radio-accent: #ff5b64;
+    position: relative;
+    z-index: 45;
+}
+
+.radio-dock[hidden] {
+    display: none;
+}
+
+.radio-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Pastille (radio fermée) */
+.radio-pill {
+    position: fixed;
+    left: clamp(16px, 3vw, 32px);
+    bottom: calc(clamp(16px, 3vw, 32px) + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--wine);
+    box-shadow: 0 14px 30px -14px rgba(85, 26, 32, 0.75);
+    color: #fff;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) ease, background var(--fast) ease;
+}
+
+.radio-pill[hidden] {
+    display: none;
+}
+
+.radio-pill:hover,
+.radio-pill:focus-visible {
+    background: var(--wine-dark);
+    transform: translateY(-2px);
+}
+
+.radio-pill-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.radio-pill-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--radio-accent);
+    box-shadow: 0 0 0 3px rgba(255, 91, 100, 0.25);
+    animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+/* Barre (radio ouverte) */
+.radio-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    display: grid;
+    width: min(760px, calc(100% - 28px));
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px 10px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    background: var(--radio-bg);
+    box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.6);
+    color: var(--radio-fg);
+    transform: translateX(-50%);
+    animation: radio-rise 380ms var(--ease-out) both;
+}
+
+.radio-bar[hidden] {
+    display: none;
+}
+
+@keyframes radio-rise {
+    from { opacity: 0; transform: translate(-50%, 16px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes radio-rise-mobile {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.radio-play {
+    position: relative;
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--wine);
+    color: #fff;
+    cursor: pointer;
+    transition: background var(--fast), transform var(--fast) var(--ease);
+}
+
+.radio-play:hover,
+.radio-play:focus-visible {
+    background: #8f343c;
+}
+
+.radio-play-icon {
+    width: 0;
+    height: 0;
+    margin-left: 3px;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-left: 13px solid currentColor;
+}
+
+.radio-pause-icon {
+    display: none;
+    width: 14px;
+    height: 16px;
+    border-right: 4px solid currentColor;
+    border-left: 4px solid currentColor;
+}
+
+.radio-spinner {
+    display: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: radio-spin 800ms linear infinite;
+}
+
+@keyframes radio-spin {
+    to { transform: rotate(360deg); }
+}
+
+.radio-dock.is-playing .radio-play-icon,
+.radio-dock.is-loading .radio-play-icon {
+    display: none;
+}
+
+.radio-dock.is-playing:not(.is-loading) .radio-pause-icon,
+.radio-dock.is-loading .radio-spinner {
+    display: block;
+}
+
+/* Lecture bloquée par le navigateur après un changement de page : invitation à reprendre. */
+.radio-dock.needs-resume .radio-play {
+    animation: radio-call 1.4s ease-out infinite;
+}
+
+@keyframes radio-call {
+    from { box-shadow: 0 0 0 0 rgba(255, 91, 100, 0.55); }
+    to { box-shadow: 0 0 0 12px rgba(255, 91, 100, 0); }
+}
+
+.radio-now {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.radio-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--radio-accent);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.radio-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.radio-dock.is-playing .radio-live-dot {
+    animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+.radio-station-name {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* Égaliseur animé pendant la lecture */
+.radio-eq {
+    display: inline-flex;
+    height: 18px;
+    align-items: flex-end;
+    gap: 3px;
+    opacity: 0.35;
+}
+
+.radio-eq i {
+    width: 3px;
+    height: 30%;
+    border-radius: 2px;
+    background: var(--radio-fg);
+}
+
+.radio-dock.is-playing .radio-eq {
+    opacity: 1;
+}
+
+.radio-dock.is-playing .radio-eq i {
+    animation: radio-eq 900ms ease-in-out infinite alternate;
+}
+
+.radio-eq i:nth-child(2) { animation-delay: -300ms; }
+.radio-eq i:nth-child(3) { animation-delay: -600ms; }
+.radio-eq i:nth-child(4) { animation-delay: -150ms; }
+
+@keyframes radio-eq {
+    from { height: 20%; }
+    to { height: 100%; }
+}
+
+.radio-select {
+    max-width: 170px;
+    min-height: 38px;
+    padding: 0 30px 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23f4f6f8%22 stroke-width=%221.5%22/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    background-size: 10px;
+    color: var(--radio-fg);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    appearance: none;
+    cursor: pointer;
+}
+
+.radio-select option {
+    background: var(--radio-bg);
+    color: var(--radio-fg);
+}
+
+.radio-volume {
+    width: 90px;
+    accent-color: var(--radio-accent);
+    cursor: pointer;
+}
+
+.radio-close {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--radio-fg);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--fast), transform var(--fast) var(--ease);
+}
+
+.radio-close:hover,
+.radio-close:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    transform: rotate(90deg);
+}
+
+.radio-status {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--radio-bg);
+    color: var(--radio-fg);
+    font-size: 0.74rem;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.radio-status:empty {
+    display: none;
+}
+
+/* Le bouton « retour en haut » et le bas de page laissent la place à la barre. */
+html.radio-open .btn-up {
+    bottom: calc(var(--radio-height, 0px) + 28px + env(safe-area-inset-bottom, 0px));
+}
+
+html.radio-open body {
+    padding-bottom: calc(var(--radio-height, 0px) + 24px);
+}
+
+/* Le menu plein écran passe au-dessus de la radio. */
+html.menu-open .radio-dock {
+    visibility: hidden;
+}
+
+/* Tablette : volume retiré (réglé par l'appareil). */
+@media (max-width: 760px) {
+    .radio-volume-wrap {
+        display: none;
+    }
+
+    .radio-bar {
+        grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    }
+}
+
+/* Téléphone : barre pleine largeur collée en bas. */
+@media (max-width: 560px) {
+    .radio-bar {
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 10px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+        border-width: 1px 0 0;
+        border-radius: 18px 18px 0 0;
+        transform: none;
+        animation-name: radio-rise-mobile;
+    }
+
+    .radio-eq {
+        display: none;
+    }
+
+    .radio-play {
+        width: 44px;
+        height: 44px;
+    }
+
+    .radio-station-name {
+        font-size: 1.05rem;
+    }
+
+    .radio-select {
+        max-width: 116px;
+        min-height: 40px;
+        padding-left: 12px;
+        font-size: 0.74rem;
+    }
+
+    .radio-close {
+        width: 40px;
+        height: 40px;
+    }
+
+    .radio-pill {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .radio-bar,
+    .radio-pill-live,
+    .radio-dock.is-playing .radio-eq i,
+    .radio-dock.is-playing .radio-live-dot,
+    .radio-dock.needs-resume .radio-play {
+        animation: none;
+    }
+}

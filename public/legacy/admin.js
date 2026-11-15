@@ -800,10 +800,109 @@
         }
     });
 
+    // ── Radio en direct : stations du mini-lecteur ──
+    const radioForm = document.getElementById("radio-form");
+    const radioList = document.getElementById("radio-list");
+    const radioStatus = document.getElementById("radio-status");
+    const addRadioButton = document.getElementById("add-radio");
+    let radioStations = [];
+
+    function renderRadio() {
+        radioList.replaceChildren();
+        if (!radioStations.length) {
+            radioList.append(Object.assign(document.createElement("p"), { className: "admin-empty", textContent: "Aucune station." }));
+            return;
+        }
+        radioStations.forEach((station) => {
+            const row = document.createElement("article");
+            row.className = "admin-source";
+            row.classList.toggle("is-paused", !station.isActive);
+            const copy = document.createElement("div");
+            copy.className = "admin-article-copy";
+            const meta = document.createElement("span");
+            meta.className = "admin-article-category";
+            meta.textContent = station.isActive ? "Proposée" : "Masquée";
+            const name = document.createElement("h3");
+            name.textContent = station.name;
+            const url = document.createElement("p");
+            url.className = "admin-source-url";
+            url.textContent = station.streamUrl;
+            copy.append(meta, name, url);
+            const actions = document.createElement("div");
+            actions.className = "admin-article-actions";
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.textContent = station.isActive ? "Masquer" : "Proposer";
+            toggle.addEventListener("click", async () => {
+                toggle.disabled = true;
+                try {
+                    Object.assign(station, await requestJson(`/api/admin/radio/${encodeURIComponent(station.id)}`, {
+                        method: "PATCH", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ isActive: !station.isActive })
+                    }));
+                    renderRadio();
+                } catch (error) {
+                    radioStatus.textContent = error.message;
+                    toggle.disabled = false;
+                }
+            });
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-article";
+            remove.textContent = "Supprimer";
+            remove.addEventListener("click", async () => {
+                if (!window.confirm(`Retirer « ${station.name} » de la radio ?`)) return;
+                try {
+                    await requestJson(`/api/admin/radio/${encodeURIComponent(station.id)}`, { method: "DELETE" });
+                    radioStations = radioStations.filter((other) => other.id !== station.id);
+                    renderRadio();
+                } catch (error) {
+                    radioStatus.textContent = error.message;
+                }
+            });
+            actions.append(toggle, remove);
+            row.append(copy, actions);
+            radioList.append(row);
+        });
+    }
+
+    async function loadRadio() {
+        try {
+            radioStations = await requestJson("/api/admin/radio", { cache: "no-store" });
+            renderRadio();
+        } catch (error) {
+            radioList.replaceChildren(Object.assign(document.createElement("p"), { className: "admin-empty", textContent: error.message }));
+        }
+    }
+
+    radioForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        addRadioButton.disabled = true;
+        try {
+            const created = await requestJson("/api/admin/radio", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: document.getElementById("radio-name").value.trim(),
+                    streamUrl: document.getElementById("radio-stream").value.trim(),
+                    websiteUrl: document.getElementById("radio-site").value.trim()
+                })
+            });
+            radioStations.push(created);
+            renderRadio();
+            radioForm.reset();
+            radioStatus.textContent = `« ${created.name} » est proposée dans le lecteur radio.`;
+        } catch (error) {
+            radioStatus.textContent = error.message;
+        } finally {
+            addRadioButton.disabled = false;
+        }
+    });
+
     async function initialize() {
         await window.siteDataReady;
         loadMedia();
         loadPodcastFeeds();
+        loadRadio();
         Object.entries(mediaData).forEach(([key, category]) => {
             const option = document.createElement("option");
             option.value = key;
