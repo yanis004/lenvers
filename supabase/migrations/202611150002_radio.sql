@@ -33,6 +33,5 @@ insert into public.radio_stations (name, stream_url, website_url, sort_order) va
     ('franceinfo', 'https://icecast.radiofrance.fr/franceinfo-midfi.mp3', 'https://www.radiofrance.fr/franceinfo', 1),
     ('NRJ', 'https://streaming.nrjaudio.fm/oumvmk8fnozc', 'https://www.nrj.fr', 2),
     ('Skyrock', 'https://icecast.skyrock.net/s/natio_mp3_128k', 'https://www.skyrock.com', 3),
-    ('RTL', 'https://icecast.rtl.fr/rtl-1-44-128', 'https://www.rtl.fr', 4),
-    ('RMC', 'https://audio.bfmtv.com/rmcradio_128.mp3', 'https://rmc.bfmtv.com', 5)
+    ('ISFJ Radio', 'https://play.radioking.io/isfjradio', 'https://www.isfj.fr', 4)
 on conflict (stream_url) do nothing;
