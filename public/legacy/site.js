@@ -65,6 +65,13 @@
         }, 420));
     }
 
+    // Bouton « Installer l’application », affiché dans le menu quand le téléphone le permet.
+    const installButton = document.createElement("button");
+    installButton.type = "button";
+    installButton.className = "menu-link-aside menu-install";
+    installButton.textContent = "Installer l’application";
+    installButton.hidden = true;
+
     if (menuPanel && menuButton) {
         const menu = document.createElement("nav");
         menu.className = "menu-links";
@@ -87,6 +94,7 @@
         readerLink.className = "menu-link-aside";
         readerLink.textContent = "Synchroniser mes lectures";
         menu.append(readerLink);
+        menu.append(installButton);
 
         // Lecteur connecté : le lien de synchronisation devient « Se déconnecter ».
         Promise.resolve(window.savedArticlesReady).then(() => {
@@ -120,6 +128,7 @@
             });
             menu.append(savedLink);
             menu.append(readerLink);
+            menu.append(installButton);
         });
 
         menuButton.addEventListener("click", () => {
@@ -443,11 +452,104 @@
     const newsletterForm = document.getElementById("newsletter-form");
     const newsletterStatus = document.getElementById("newsletter-status");
     if (newsletterForm && newsletterStatus) {
-        newsletterForm.addEventListener("submit", (event) => {
+        newsletterForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-            newsletterStatus.textContent = "La maquette n’est pas encore reliée à un service d’inscription.";
+            const button = newsletterForm.querySelector("button[type='submit']");
+            const emailInput = newsletterForm.elements.email;
+            newsletterStatus.classList.remove("is-error", "is-success");
+            newsletterStatus.textContent = "Inscription en cours…";
+            button.disabled = true;
+            try {
+                const response = await fetch("/api/newsletter", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: emailInput.value,
+                        website: newsletterForm.elements.website?.value || "",
+                        source: "accueil"
+                    })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || "L’inscription a échoué. Réessaie dans un instant.");
+                newsletterStatus.textContent = result.message;
+                newsletterStatus.classList.add("is-success");
+                newsletterForm.reset();
+            } catch (error) {
+                newsletterStatus.textContent = error.message === "Failed to fetch"
+                    ? "Connexion impossible. Vérifie ta connexion internet."
+                    : error.message;
+                newsletterStatus.classList.add("is-error");
+            } finally {
+                button.disabled = false;
+            }
         });
     }
+
+    // ── Application installable (PWA) ──
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("Mode hors connexion indisponible.", error));
+        });
+    }
+
+    const isInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let installPrompt = null;
+
+    function updateInstallButton() {
+        installButton.hidden = isInstalled || !(installPrompt || isAppleMobile);
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        updateInstallButton();
+    });
+    window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        installButton.hidden = true;
+    });
+
+    function showAppleInstallHelp() {
+        let dialog = document.getElementById("install-help");
+        if (!dialog) {
+            dialog = document.createElement("dialog");
+            dialog.id = "install-help";
+            dialog.className = "install-help";
+            dialog.innerHTML = `
+                <img src="images/icons/icon-192.png" alt="" width="64" height="64">
+                <h2>Installer L’envers</h2>
+                <ol>
+                    <li>Touche le bouton <strong>Partager</strong> <span class="install-share" aria-hidden="true">⬆︎</span> en bas de Safari.</li>
+                    <li>Choisis <strong>« Sur l’écran d’accueil »</strong>.</li>
+                    <li>Touche <strong>Ajouter</strong> : L’envers apparaît avec tes applis.</li>
+                </ol>
+                <button class="btn-abonner" type="button">J’ai compris</button>`;
+            dialog.querySelector("button").addEventListener("click", () => dialog.close());
+            dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+            document.body.append(dialog);
+        }
+        dialog.showModal();
+    }
+
+    installButton.addEventListener("click", async () => {
+        if (installPrompt) {
+            try {
+                await installPrompt.prompt();
+                await installPrompt.userChoice;
+                installPrompt = null;
+                updateInstallButton();
+                return;
+            } catch (error) {
+                // Fenêtre refusée par le navigateur : on garde le bouton, et on guide sur iPhone.
+                console.warn("Installation non proposée par le navigateur.", error);
+                if (!isAppleMobile) return;
+            }
+        }
+        if (isAppleMobile) showAppleInstallHelp();
+    });
+    updateInstallButton();
 
     // Retour en haut : une seule pastille flottante, créée ici pour toutes les pages.
     const backToTop = document.createElement("button");

@@ -48,6 +48,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
                 <span>Radio</span>
             </a>
+            <a class="admin-nav-link" href="#newsletter" data-view-link="newsletter">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                <span>Newsletter</span>
+            </a>
         </nav>
 
         <main class="admin-main">
@@ -298,6 +302,28 @@
                     <h2 class="admin-card-title">Publiés et masqués</h2>
                     <div class="admin-source-list" id="media-list"></div>
                 </div>
+            </section>
+
+            <!-- ── Newsletter ── -->
+            <section class="admin-view" data-view="newsletter" aria-labelledby="newsletter-heading" hidden>
+                <div class="admin-view-head">
+                    <div>
+                        <p class="sur-titre">La lettre du matin</p>
+                        <h1 id="newsletter-heading">Newsletter</h1>
+                        <p class="admin-view-intro" id="newsletter-summary">Chargement des inscrits…</p>
+                    </div>
+                    <button class="admin-button admin-button-lg" id="export-newsletter" type="button" disabled>Exporter (CSV)</button>
+                </div>
+                <div class="admin-list-toolbar">
+                    <label class="admin-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                        <input id="newsletter-filter" type="search" placeholder="Rechercher une adresse…" aria-label="Rechercher une adresse">
+                    </label>
+                </div>
+                <div class="admin-card">
+                    <div class="admin-source-list" id="newsletter-list"></div>
+                </div>
+                <p class="admin-status" id="newsletter-admin-status" role="status" aria-live="polite"></p>
             </section>
 
             <!-- ── Radio ── -->

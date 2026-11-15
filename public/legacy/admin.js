@@ -1064,12 +1064,103 @@
         }
     });
 
+    // ── Newsletter : inscrits à la lettre du matin ──
+    const newsletterList = document.getElementById("newsletter-list");
+    const newsletterSummary = document.getElementById("newsletter-summary");
+    const newsletterFilter = document.getElementById("newsletter-filter");
+    const newsletterAdminStatus = document.getElementById("newsletter-admin-status");
+    const exportNewsletterButton = document.getElementById("export-newsletter");
+    const subscribedDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
+    let subscribers = [];
+
+    function renderNewsletter() {
+        const active = subscribers.filter((item) => item.status === "subscribed").length;
+        newsletterSummary.textContent = subscribers.length
+            ? `${active} inscrit${active > 1 ? "s" : ""} actif${active > 1 ? "s" : ""}${subscribers.length - active ? ` · ${subscribers.length - active} désinscrit${subscribers.length - active > 1 ? "s" : ""}` : ""}.`
+            : "Aucun inscrit pour le moment. Le formulaire est en bas de la page d’accueil.";
+        exportNewsletterButton.disabled = active === 0;
+
+        const query = newsletterFilter.value.trim().toLowerCase();
+        const rows = subscribers.filter((item) => item.email.includes(query)).slice(0, 500);
+        newsletterList.replaceChildren();
+        if (!rows.length) {
+            newsletterList.append(Object.assign(document.createElement("p"), {
+                className: "admin-empty",
+                textContent: subscribers.length ? "Aucune adresse ne correspond." : "Aucun inscrit pour le moment."
+            }));
+            return;
+        }
+        rows.forEach((item) => {
+            const row = document.createElement("article");
+            row.className = "admin-source";
+            row.classList.toggle("is-paused", item.status !== "subscribed");
+            const copy = document.createElement("div");
+            copy.className = "admin-article-copy";
+            const meta = document.createElement("span");
+            meta.className = "admin-article-category";
+            meta.textContent = item.status === "subscribed" ? "Inscrit" : "Désinscrit";
+            const email = document.createElement("h3");
+            email.textContent = item.email;
+            const date = document.createElement("p");
+            date.className = "admin-source-state";
+            date.textContent = `Inscrit le ${subscribedDate.format(new Date(item.createdAt))}`
+                + (item.unsubscribedAt ? ` · désinscrit le ${subscribedDate.format(new Date(item.unsubscribedAt))}` : "");
+            copy.append(meta, email, date);
+            const actions = document.createElement("div");
+            actions.className = "admin-article-actions";
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-article";
+            remove.textContent = "Supprimer";
+            remove.addEventListener("click", async () => {
+                if (!window.confirm(`Supprimer définitivement ${item.email} de la liste ?`)) return;
+                try {
+                    await requestJson(`/api/admin/newsletter/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+                    subscribers = subscribers.filter((other) => other.id !== item.id);
+                    renderNewsletter();
+                    newsletterAdminStatus.textContent = "Adresse supprimée.";
+                } catch (error) {
+                    newsletterAdminStatus.textContent = error.message;
+                }
+            });
+            actions.append(remove);
+            row.append(copy, actions);
+            newsletterList.append(row);
+        });
+    }
+
+    async function loadNewsletter() {
+        try {
+            subscribers = await requestJson("/api/admin/newsletter", { cache: "no-store" });
+            renderNewsletter();
+        } catch (error) {
+            newsletterSummary.textContent = error.message;
+            newsletterList.replaceChildren(Object.assign(document.createElement("p"), { className: "admin-empty", textContent: error.message }));
+        }
+    }
+
+    newsletterFilter.addEventListener("input", renderNewsletter);
+
+    // Export des inscrits actifs, à importer dans un outil d'envoi (Brevo, Mailchimp…).
+    exportNewsletterButton.addEventListener("click", () => {
+        const lines = [["email", "inscrit_le"], ...subscribers
+            .filter((item) => item.status === "subscribed")
+            .map((item) => [item.email, item.createdAt.slice(0, 10)])];
+        const csv = lines.map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+        link.download = `newsletter-lenvers-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+
     async function initialize() {
         showView(location.hash.slice(1) || "articles");
         await window.siteDataReady;
         loadMedia();
         loadPodcastFeeds();
         loadRadio();
+        loadNewsletter();
         Object.entries(mediaData).forEach(([key, category]) => {
             const option = document.createElement("option");
             option.value = key;

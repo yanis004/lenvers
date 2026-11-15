@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="Politique de confidentialité de L’envers : données collectées, newsletter, cookies et vos droits.">
+    <title>Confidentialité — L’envers</title>
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="L’envers">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span><span>Menu</span>
+            </button>
+        </div>
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="index.html#newsletter">S’abonner</a>
+        </div>
+    </header>
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading"><button class="theme-toggle menu-theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span class="menu-theme-label">Thème</span></button><button class="panel-close" type="button" aria-label="Fermer le menu">×</button></div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <main class="container legal-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
+            <span class="current">Confidentialité</span>
+        </nav>
+        <header class="legal-head">
+            <p class="sur-titre">Vos données</p>
+            <h1>Politique de confidentialité</h1>
+            <p class="legal-updated">Dernière mise à jour : 16 novembre 2026</p>
+        </header>
+
+        <div class="legal-layout">
+            <nav class="legal-toc" aria-label="Sommaire">
+                <p>Sommaire</p>
+                <a href="#essentiel">L’essentiel</a>
+                <a href="#responsable">Responsable</a>
+                <a href="#newsletter">Newsletter</a>
+                <a href="#compte">Compte lecteur</a>
+                <a href="#stockage">Cookies et stockage</a>
+                <a href="#tiers">Services tiers</a>
+                <a href="#droits">Vos droits</a>
+            </nav>
+
+            <div class="legal-body">
+                <section id="essentiel" class="legal-summary">
+                    <h2>L’essentiel</h2>
+                    <ul>
+                        <li>Aucune publicité, aucun traceur publicitaire, aucune mesure d’audience.</li>
+                        <li>Nous ne collectons votre adresse e-mail que si vous vous inscrivez à la newsletter ou créez un compte lecteur.</li>
+                        <li>Vos données ne sont jamais vendues ni louées.</li>
+                        <li>Vous pouvez vous désinscrire ou demander la suppression de vos données à tout moment.</li>
+                    </ul>
+                </section>
+
+                <section id="responsable">
+                    <h2>Responsable du traitement</h2>
+                    <p>Le responsable du traitement est l’éditeur de L’envers : <span data-legal="editeur"><span class="legal-todo">[À compléter : nom de l’éditeur]</span></span>. Pour toute question sur vos données : <span data-legal="contact"><span class="legal-todo">[À compléter : adresse e-mail de contact]</span></span>.</p>
+                </section>
+
+                <section id="newsletter">
+                    <h2>Newsletter « La lettre du matin »</h2>
+                    <dl class="legal-facts">
+                        <dt>Données</dt>
+                        <dd>Votre adresse e-mail et la date d’inscription.</dd>
+                        <dt>Pourquoi</dt>
+                        <dd>Vous envoyer la lettre d’information de L’envers, et rien d’autre.</dd>
+                        <dt>Base légale</dt>
+                        <dd>Votre consentement, donné en vous inscrivant.</dd>
+                        <dt>Durée</dt>
+                        <dd>Jusqu’à votre désinscription. Chaque lettre contient un lien de désinscription en un clic ; vous pouvez aussi nous écrire pour être retiré de la liste.</dd>
+                        <dt>Qui y a accès</dt>
+                        <dd>Uniquement l’équipe de rédaction. Les adresses sont conservées dans notre base de données hébergée par Supabase.</dd>
+                    </dl>
+                </section>
+
+                <section id="compte">
+                    <h2>Compte lecteur</h2>
+                    <p>Le compte lecteur, facultatif, sert à retrouver vos lectures sauvegardées sur plusieurs appareils. Il contient votre adresse e-mail, votre mot de passe (stocké chiffré par Supabase, nous n’y avons jamais accès) et la liste des articles que vous avez mis de côté. Il est conservé jusqu’à ce que vous demandiez sa suppression, à l’adresse de contact ci-dessus.</p>
+                </section>
+
+                <section id="stockage">
+                    <h2>Cookies et stockage sur votre appareil</h2>
+                    <p>L’envers n’utilise aucun cookie publicitaire ni de mesure d’audience : aucun bandeau de consentement n’est donc nécessaire. Seuls des éléments indispensables au fonctionnement du site sont enregistrés dans votre navigateur :</p>
+                    <ul>
+                        <li><strong>Thème clair ou sombre</strong> choisi, et <strong>préférences de la radio</strong> (station, volume).</li>
+                        <li><strong>Lectures sauvegardées</strong> (« Lire plus tard ») lorsque vous n’êtes pas connecté.</li>
+                        <li><strong>Cookie de session</strong>, uniquement si vous vous connectez à votre compte, pour vous garder connecté.</li>
+                        <li><strong>Copie hors connexion</strong> des pages si vous installez le site sur votre téléphone, pour qu’il s’ouvre plus vite et reste lisible sans réseau.</li>
+                    </ul>
+                    <p>Vous pouvez effacer ces éléments à tout moment depuis les réglages de votre navigateur.</p>
+                </section>
+
+                <section id="tiers">
+                    <h2>Services tiers</h2>
+                    <p>Pour afficher certains contenus, votre navigateur se connecte directement à des services extérieurs, qui reçoivent alors votre adresse IP :</p>
+                    <ul>
+                        <li><strong>Polices de caractères</strong> : Google Fonts.</li>
+                        <li><strong>Images</strong> : Unsplash et les sites des médias cités ; miniatures des vidéos : YouTube ou Vimeo. Le lecteur vidéo, lui, ne se charge que si vous lancez la vidéo (YouTube en mode « confidentialité renforcée »).</li>
+                        <li><strong>Radio et podcasts</strong> : la connexion au flux de la station ou de l’hébergeur du podcast n’a lieu que lorsque vous appuyez sur lecture.</li>
+                        <li><strong>Météo</strong> : si vous l’acceptez quand votre navigateur le demande, votre position approximative est envoyée à Open-Meteo et BigDataCloud pour afficher la météo locale. Elle n’est pas enregistrée par L’envers. Sans votre accord, la météo de Lille est affichée.</li>
+                        <li><strong>Hébergement</strong> : Netlify (États-Unis) enregistre des journaux techniques (adresse IP, navigateur) pour la sécurité et le bon fonctionnement du site.</li>
+                    </ul>
+                    <p>Certains de ces prestataires sont situés hors de l’Union européenne ; les transferts de données sont encadrés par les garanties prévues par le RGPD, selon les engagements publiés par chacun d’eux.</p>
+                </section>
+
+                <section id="droits">
+                    <h2>Vos droits</h2>
+                    <p>Conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés, vous disposez d’un droit d’accès, de rectification, d’effacement, d’opposition et de limitation du traitement de vos données, ainsi que du droit de retirer votre consentement à tout moment.</p>
+                    <p>Pour les exercer, écrivez à <span data-legal="contact"><span class="legal-todo">[À compléter : adresse e-mail de contact]</span></span>. Nous répondons dans un délai d’un mois. Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">CNIL</a>.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="article-footer">
+        <a class="footer-logo" href="index.html"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></a>
+        <a href="index.html#newsletter">La lettre du matin</a>
+        <nav class="footer-legal" aria-label="Informations légales">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="confidentialite.html">Confidentialité</a>
+            <a href="adminlogin.html">Administration</a>
+        </nav>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="lectures.js"></script>
+    <script src="site.js"></script>
+    <script src="radio.js"></script>
+</body>
+</html>

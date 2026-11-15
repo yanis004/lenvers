@@ -11,6 +11,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="theme.js"></script>
     <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="L’envers">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
@@ -224,10 +229,12 @@
                 <p class="newsletter-desc">L'envers, A 18h, on vous livre l'actu sans vous la mettre à l'envers</p>
                 <form class="newsletter-form" id="newsletter-form" action="#newsletter" method="post">
                     <label class="visually-hidden" for="newsletter-email">Votre adresse e-mail</label>
-                    <input id="newsletter-email" name="email" type="email" placeholder="votre@email.fr" autocomplete="email" required>
+                    <input id="newsletter-email" name="email" type="email" placeholder="votre@email.fr" autocomplete="email" maxlength="254" required>
+                    <!-- Champ piège anti-robots : invisible et ignoré par les lecteurs -->
+                    <input class="newsletter-trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <button type="submit" class="btn-submit">Je m’inscris <span aria-hidden="true">→</span></button>
                 </form>
-                <p class="newsletter-note">Gratuit, sans publicité. Désinscription en un clic.</p>
+                <p class="newsletter-note">Gratuit, sans publicité. Désinscription en un clic. Ton adresse sert uniquement à t’envoyer la lettre : <a href="confidentialite.html#newsletter">en savoir plus</a>.</p>
                 <p class="form-status" id="newsletter-status" aria-live="polite"></p>
             </div>
         </section>
@@ -246,7 +253,11 @@
                 <a href="rubrique.html?cat=sports">Sports</a>
                 <a href="rubrique.html?cat=planete">Planète</a>
             </nav>
-            <a class="admin-footer-link" href="adminlogin.html">Administration</a>
+            <nav class="footer-legal" aria-label="Informations légales">
+                <a href="mentions-legales.html">Mentions légales</a>
+                <a href="confidentialite.html">Confidentialité</a>
+                <a class="admin-footer-link" href="adminlogin.html">Administration</a>
+            </nav>
         </div>
     </footer>
 

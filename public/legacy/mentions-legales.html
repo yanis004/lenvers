@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="Mentions légales de L’envers : éditeur, hébergement, propriété des contenus.">
+    <title>Mentions légales — L’envers</title>
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="L’envers">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span><span>Menu</span>
+            </button>
+        </div>
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="index.html#newsletter">S’abonner</a>
+        </div>
+    </header>
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading"><button class="theme-toggle menu-theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span class="menu-theme-label">Thème</span></button><button class="panel-close" type="button" aria-label="Fermer le menu">×</button></div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <main class="container legal-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
+            <span class="current">Mentions légales</span>
+        </nav>
+        <header class="legal-head">
+            <p class="sur-titre">Informations légales</p>
+            <h1>Mentions légales</h1>
+            <p class="legal-updated">Dernière mise à jour : 16 novembre 2026</p>
+        </header>
+
+        <div class="legal-layout">
+            <nav class="legal-toc" aria-label="Sommaire">
+                <p>Sommaire</p>
+                <a href="#editeur">Éditeur</a>
+                <a href="#hebergement">Hébergement</a>
+                <a href="#contenus">Contenus et propriété</a>
+                <a href="#ia">Articles assistés par IA</a>
+                <a href="#services">Services tiers</a>
+                <a href="#droit">Droit applicable</a>
+            </nav>
+
+            <div class="legal-body">
+                <section id="editeur">
+                    <h2>Éditeur du site</h2>
+                    <p>Le site <strong>L’envers</strong> est un média d’information indépendant, édité par :</p>
+                    <dl class="legal-facts">
+                        <dt>Éditeur</dt>
+                        <dd data-legal="editeur"><span class="legal-todo">[À compléter : nom de l’éditeur et statut]</span></dd>
+                        <dt>Directeur ou directrice de la publication</dt>
+                        <dd data-legal="directeur"><span class="legal-todo">[À compléter : prénom et nom]</span></dd>
+                        <dt>Contact</dt>
+                        <dd data-legal="contact"><span class="legal-todo">[À compléter : adresse e-mail de contact]</span></dd>
+                    </dl>
+                </section>
+
+                <section id="hebergement">
+                    <h2>Hébergement</h2>
+                    <dl class="legal-facts">
+                        <dt>Site</dt>
+                        <dd>Netlify, Inc. — 101 2nd Street, San Francisco, CA 94105, États-Unis — <a href="https://www.netlify.com" rel="noopener">netlify.com</a></dd>
+                        <dt>Base de données et comptes</dt>
+                        <dd>Supabase, Inc. — <a href="https://supabase.com" rel="noopener">supabase.com</a></dd>
+                    </dl>
+                </section>
+
+                <section id="contenus">
+                    <h2>Contenus et propriété intellectuelle</h2>
+                    <p>Les textes, la maquette, le logo et l’identité visuelle de L’envers sont protégés par le droit d’auteur. Toute reproduction ou réutilisation, totale ou partielle, sans autorisation écrite de l’éditeur est interdite, à l’exception des courtes citations mentionnant la source et un lien vers l’article.</p>
+                    <p>Les photographies restent la propriété de leurs auteurs. Leur crédit est indiqué sous chaque image lorsqu’elle provient d’un autre média ou d’un photographe. Certaines illustrations proviennent de la banque d’images <a href="https://unsplash.com/license" rel="noopener">Unsplash</a>, sous sa licence.</p>
+                    <p>Si vous êtes titulaire de droits sur un contenu publié et souhaitez son retrait ou une correction, écrivez à l’adresse de contact ci-dessus : nous répondons dans les meilleurs délais.</p>
+                </section>
+
+                <section id="ia">
+                    <h2>Articles assistés par l’intelligence artificielle</h2>
+                    <p>Certains articles sont préparés à partir de dépêches et d’articles publiés par d’autres médias, avec l’aide d’un outil d’intelligence artificielle (OpenAI). Ces textes arrivent en brouillon : ils sont relus, corrigés si besoin et validés par la rédaction avant toute publication. La source d’origine est citée en bas de chaque article concerné.</p>
+                </section>
+
+                <section id="services">
+                    <h2>Services tiers et liens externes</h2>
+                    <ul>
+                        <li><strong>Radio en direct</strong> : les programmes appartiennent aux stations qui les diffusent (Radio France, NRJ, Skyrock, ISFJ Radio…). L’envers n’en est ni l’auteur ni le diffuseur.</li>
+                        <li><strong>Bourse</strong> : cours fournis par Twelve Data, actualisés toutes les 15 minutes et parfois différés. Ils sont donnés à titre d’information et ne constituent pas un conseil en investissement.</li>
+                        <li><strong>Classements football</strong> : données football-data.org.</li>
+                        <li><strong>Météo</strong> : données Open-Meteo.</li>
+                    </ul>
+                    <p>Les liens vers des sites extérieurs sont fournis pour information ; L’envers n’est pas responsable de leur contenu.</p>
+                </section>
+
+                <section id="droit">
+                    <h2>Droit applicable</h2>
+                    <p>Le présent site et ses mentions légales sont soumis au droit français. Pour tout ce qui concerne vos données personnelles, consultez notre <a href="confidentialite.html">politique de confidentialité</a>.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="article-footer">
+        <a class="footer-logo" href="index.html"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></a>
+        <a href="index.html#newsletter">La lettre du matin</a>
+        <nav class="footer-legal" aria-label="Informations légales">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="confidentialite.html">Confidentialité</a>
+            <a href="adminlogin.html">Administration</a>
+        </nav>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="lectures.js"></script>
+    <script src="site.js"></script>
+    <script src="radio.js"></script>
+</body>
+</html>
