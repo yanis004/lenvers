@@ -8026,3 +8026,273 @@ html:not(.radio-open) .article-footer {
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INTRO DU LOGO (mobile) — les lettres « ERS » se retournent en « ƎЯS »
+   Repères mesurés sur images/logo.png : le V finit à 58,0 %, le Ǝ commence à 58,9 %,
+   les lettres retournées occupent 58,9 % → 95,9 % (centre : 77,4 %).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.logo-intro {
+    position: fixed;
+    z-index: 200;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 22px;
+    background: var(--blue);
+    transition: background-color 560ms var(--ease-out);
+    cursor: pointer;
+}
+
+.logo-intro.is-leaving {
+    background-color: transparent;
+    pointer-events: none;
+}
+
+html.intro-playing body {
+    overflow: hidden;
+}
+
+html.intro-playing .main-header .logo .logo-img {
+    opacity: 0;
+}
+
+.logo-intro-mark {
+    position: relative;
+    width: min(72vw, 320px);
+    aspect-ratio: 2124 / 615;
+    perspective: 900px;
+    transform-origin: center;
+    transition: transform 680ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.logo-intro-part {
+    position: absolute;
+    inset: 0;
+    background-color: var(--logo-color);
+    -webkit-mask: url("images/logo.png") center / 100% 100% no-repeat;
+    mask: url("images/logo.png") center / 100% 100% no-repeat;
+}
+
+.logo-intro-part.is-left {
+    clip-path: inset(0 41.55% 0 0);
+    animation: logo-intro-rise 620ms var(--ease-out) both;
+}
+
+/* Chaque lettre retournée pivote sur son propre axe (sinon le mot entier se lirait « SRE »).
+   Colonnes mesurées : Ǝ 58,9 → 68,9 %, Я 70,5 → 82,4 %, S 84,0 → 95,9 %. */
+.logo-intro-part.is-flip {
+    animation: logo-intro-flip 900ms cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+.logo-intro-part.is-e {
+    clip-path: inset(0 30.3% 0 58.45%);
+    transform-origin: 63.9% 50%;
+    animation-delay: 380ms;
+}
+
+.logo-intro-part.is-r {
+    clip-path: inset(0 16.8% 0 69.7%);
+    transform-origin: 76.45% 50%;
+    animation-delay: 500ms;
+}
+
+.logo-intro-part.is-s {
+    clip-path: inset(0 0 0 83.2%);
+    transform-origin: 89.95% 50%;
+    animation-delay: 620ms;
+}
+
+@keyframes logo-intro-rise {
+    from {
+        clip-path: inset(100% 41.55% 0 0);
+        transform: translateY(14px);
+    }
+    to {
+        clip-path: inset(0 41.55% 0 0);
+        transform: translateY(0);
+    }
+}
+
+/* À 180°, chaque lettre se lit à l'endroit (E, R, S) ; à 0°, elle redevient Ǝ, Я, S retourné. */
+@keyframes logo-intro-flip {
+    0% {
+        opacity: 0;
+        transform: rotateY(180deg) translateY(14px);
+    }
+    30% {
+        opacity: 1;
+        transform: rotateY(180deg) translateY(0);
+    }
+    100% {
+        opacity: 1;
+        transform: rotateY(0deg);
+    }
+}
+
+.logo-intro-tagline {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    animation: logo-intro-tagline 600ms 1080ms var(--ease-out) both;
+    transition: opacity 200ms ease;
+}
+
+.logo-intro.is-leaving .logo-intro-tagline {
+    opacity: 0;
+}
+
+@keyframes logo-intro-tagline {
+    from {
+        opacity: 0;
+        letter-spacing: 0.5em;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NAVIGATION PLUS FLUIDE ET STYLE PLUS MODERNE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Rubriques sur mobile : un ruban de pastilles qui défile au doigt. */
+@media (max-width: 800px) {
+    .main-nav {
+        display: flex;
+        min-height: 0;
+        justify-content: flex-start;
+        gap: 8px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding: 4px var(--page-gutter) 12px;
+        border-bottom: 1px solid var(--line-soft);
+        scroll-padding-inline: var(--page-gutter);
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--page-gutter), #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 var(--page-gutter), #000 calc(100% - 28px), transparent);
+    }
+
+    .main-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .main-nav a {
+        flex: none;
+        padding: 8px 14px;
+        border: 1px solid var(--glass-line);
+        border-radius: var(--radius-pill);
+        background: var(--glass-bg);
+        font-size: 0.66rem;
+        scroll-snap-align: start;
+        transition: background var(--fast) ease, color var(--fast) ease, border-color var(--fast) ease;
+    }
+
+    .main-nav a::after {
+        display: none;
+    }
+
+    .main-nav a.active {
+        border-color: var(--wine);
+        background: var(--wine);
+        color: #fff;
+    }
+
+    :root[data-theme="dark"] .main-nav a.active {
+        border-color: #8d3a40;
+        background: #8d3a40;
+    }
+}
+
+/* En-tête compact au défilement : moins de hauteur, logo réduit, slogan escamoté. */
+@media (min-width: 801px) {
+    .main-header {
+        transition: min-height var(--smooth) var(--ease-out), padding var(--smooth) var(--ease-out),
+                    background var(--smooth) var(--ease-out), box-shadow var(--smooth) var(--ease-out);
+    }
+
+    .main-header .logo .logo-img {
+        transition: height var(--smooth) var(--ease-out);
+    }
+
+    .main-header .logo-subtitle {
+        overflow: hidden;
+        max-height: 2em;
+        transition: max-height var(--smooth) var(--ease-out), opacity var(--fast) ease, margin var(--smooth) var(--ease-out);
+    }
+
+    body.is-scrolled .main-header {
+        min-height: 72px;
+    }
+
+    body.is-scrolled .main-header .logo .logo-img {
+        height: 40px;
+    }
+
+    body.is-scrolled .main-header .logo-subtitle {
+        max-height: 0;
+        margin-top: 0;
+        opacity: 0;
+    }
+}
+
+/* Barre de défilement fine aux couleurs du site */
+html {
+    scrollbar-color: color-mix(in srgb, var(--wine) 55%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+/* Animations liées au défilement (navigateurs compatibles) : les cartes qui n'ont pas
+   déjà leur propre apparition s'installent à mesure qu'elles entrent à l'écran.
+   Remplissage « backwards » seulement : une fois arrivées, le survol reprend la main. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .related-card:not(.reveal),
+        .rub-card:not(.reveal),
+        .market-card:not(.is-loading) {
+            animation: card-settle linear backwards;
+            animation-range: entry 0% entry 70%;
+            animation-timeline: view();
+        }
+    }
+}
+
+@keyframes card-settle {
+    from {
+        opacity: 0.3;
+        transform: translateY(28px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Transitions entre pages : un fondu plus court et plus net, presque instantané. */
+::view-transition-old(root) {
+    animation: page-out 160ms var(--ease) both;
+}
+
+::view-transition-new(root) {
+    animation: page-in 300ms var(--ease-out) both;
+}
+
+/* Le ruban des rubriques reste en place pendant la transition, comme l'en-tête. */
+.main-nav {
+    view-transition-name: rubric-nav;
+}
+
+::view-transition-group(rubric-nav) {
+    animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-intro,
+    .logo-intro-part,
+    .logo-intro-tagline {
+        animation: none !important;
+        transition: none !important;
+    }
+}

@@ -21,7 +21,17 @@
             if (currentCategory === key) link.classList.add("active");
             nav.append(link);
         });
+        centerActiveRubric();
     }
+
+    // Ruban des rubriques sur mobile : la rubrique ouverte est ramenée au centre.
+    function centerActiveRubric() {
+        const nav = document.querySelector(".main-nav");
+        const active = nav?.querySelector("a.active");
+        if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+        nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    }
+    window.addEventListener("load", centerActiveRubric);
 
     window.addEventListener("lenvers:data-loaded", renderMainNavigation);
     renderMainNavigation();
