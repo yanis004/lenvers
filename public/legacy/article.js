@@ -33,7 +33,14 @@
     const category = mediaData[article.categoryKey];
     const figureCaption = document.getElementById("article-image-caption");
     if (figureCaption) {
-        figureCaption.replaceChildren(article.alt || "");
+        // Légende = vraie description de la photo. Un texte générique ou la reprise du titre
+        // (anciens brouillons IA : « Photo illustrant : <titre> ») n'est pas affiché : seul le crédit reste.
+        const normalize = (value) => String(value || "").toLowerCase().replace(/[\s ]+/g, " ").trim();
+        const alt = String(article.alt || "").trim();
+        const genericCaption = !alt
+            || /^(photo illustrant|photo d[’']illustration|illustration de la rubrique)/i.test(alt)
+            || normalize(alt) === normalize(article.titre);
+        figureCaption.replaceChildren(genericCaption ? "" : alt);
         if (article.imageCredit) {
             const credit = document.createElement("span");
             credit.className = "figure-credit";

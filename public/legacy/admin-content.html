@@ -106,9 +106,13 @@
                                 <textarea id="article-deck-input" name="deck" rows="3" maxlength="500" placeholder="Deux ou trois phrases qui donnent envie de lire." required></textarea>
                             </div>
                             <div class="admin-field admin-field-content">
-                                <label for="article-content-input">Contenu</label>
+                                <div class="admin-content-head">
+                                    <label for="article-content-input">Contenu</label>
+                                    <button class="admin-button is-secondary admin-insert-heading" id="insert-heading" type="button">+ Intertitre</button>
+                                </div>
                                 <textarea id="article-content-input" name="content" rows="18" placeholder="## Titre de la première partie&#10;Premier paragraphe…&#10;&#10;Deuxième paragraphe…" required></textarea>
-                                <small>Commence un titre de partie par « ## ». Laisse une ligne vide entre deux paragraphes.</small>
+                                <p class="admin-outline" id="content-outline" aria-live="polite"></p>
+                                <small>Un intertitre commence par « ## » (bouton « + Intertitre »). Laisse une ligne vide entre deux paragraphes. Ne supprime pas les « ## » : ce sont eux qui créent les intertitres.</small>
                             </div>
                         </div>
 
@@ -154,8 +158,9 @@
                                     <input id="article-image-input" name="image" type="url" placeholder="https://…" required>
                                 </div>
                                 <div class="admin-field">
-                                    <label for="article-alt-input">Description de la photo</label>
-                                    <input id="article-alt-input" name="alt" type="text" maxlength="180" placeholder="Ce que l’on voit sur l’image" required>
+                                    <label for="article-alt-input">Légende de la photo</label>
+                                    <input id="article-alt-input" name="alt" type="text" maxlength="180" placeholder="Ex. Robert Pattinson à la première de The Batman, en 2022" required>
+                                    <small>Ce que montre la photo : qui, où, quand. Jamais le titre de l’article.</small>
                                 </div>
                                 <div class="admin-field">
                                     <label for="article-credit-input">Crédit <span class="admin-optional">(facultatif)</span></label>

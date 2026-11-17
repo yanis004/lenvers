@@ -103,24 +103,39 @@
         ).join("\n\n\n");
     }
 
-    function parseSections(value) {
-        const blocks = value.trim().split(/\n(?=##\s)/);
-        const sections = blocks.map((block, index) => {
-            const lines = block.trim().split(/\r?\n/);
-            const hasHeading = /^##\s+/.test(lines[0]);
-            const titre = hasHeading ? lines.shift().replace(/^##\s+/, "").trim() : `À retenir${index ? ` ${index + 1}` : ""}`;
-            const text = lines.join("\n").trim();
-            const paragraphes = text.split(/\n\s*\n/).map((paragraph) =>
-                paragraph.replace(/\s*\n\s*/g, " ").trim()
-            ).filter(Boolean);
-            if (!titre || paragraphes.length === 0) return null;
-            return { titre, paragraphes };
-        }).filter(Boolean);
+    // Un intertitre : ligne précédée de « ## », ou ligne courte sans ponctuation finale
+    // directement suivie de son paragraphe (cas où les « ## » ont été effacés à la relecture).
+    function looksLikeHeading(line) {
+        return line.length >= 3 && line.length <= 100 && !/[.,;:…]$/.test(line);
+    }
 
-        if (!sections.length) {
+    function parseSections(value) {
+        const sections = [];
+        let current = null;
+        const chunks = value.replace(/\r\n?/g, "\n").trim().split(/\n\s*\n/);
+        chunks.forEach((chunk) => {
+            const lines = chunk.split("\n").map((line) => line.trim()).filter(Boolean);
+            if (!lines.length) return;
+            let titre = null;
+            if (/^#{1,3}\s*/.test(lines[0])) titre = lines.shift().replace(/^#{1,3}\s*/, "").trim();
+            else if (lines.length > 1 && looksLikeHeading(lines[0])) titre = lines.shift();
+            if (titre) {
+                current = { titre, paragraphes: [] };
+                sections.push(current);
+            }
+            if (!lines.length) return;
+            if (!current) {
+                current = { titre: "À retenir", paragraphes: [] };
+                sections.push(current);
+            }
+            current.paragraphes.push(lines.join(" "));
+        });
+
+        const complete = sections.filter((section) => section.titre && section.paragraphes.length);
+        if (!complete.length) {
             throw new Error("Ajoute au moins un titre de partie et un paragraphe.");
         }
-        return sections;
+        return complete;
     }
 
     // ── Éditeur : aperçu de la photo, compteurs de caractères, état « modifié » ──
@@ -154,10 +169,43 @@
 
     form.addEventListener("input", () => { editorDirty = true; });
 
+    // ── Intertitres : bouton d'insertion et plan de l'article visible sous le texte ──
+    const contentOutline = document.getElementById("content-outline");
+    const insertHeadingButton = document.getElementById("insert-heading");
+
+    function updateOutline() {
+        let sections = [];
+        try { sections = parseSections(fields.content.value); } catch { sections = []; }
+        // « À retenir » seul et sans « ## » = titre par défaut ajouté faute d'intertitre.
+        const onlyDefault = sections.length === 1 && sections[0].titre === "À retenir" && !/^#{1,3}\s/m.test(fields.content.value);
+        const headings = onlyDefault ? [] : sections.map((section) => section.titre);
+        contentOutline.classList.toggle("is-empty", headings.length === 0);
+        contentOutline.textContent = headings.length
+            ? `Plan : ${headings.length} intertitre${headings.length > 1 ? "s" : ""} — ${headings.join(" · ")}`
+            : (fields.content.value.trim() ? "Aucun intertitre : l’article s’affichera en un seul bloc « À retenir »." : "");
+    }
+
+    fields.content.addEventListener("input", updateOutline);
+
+    insertHeadingButton.addEventListener("click", () => {
+        const area = fields.content;
+        const before = area.value.slice(0, area.selectionStart);
+        const after = area.value.slice(area.selectionEnd);
+        const prefix = before.trim() ? (before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n") : "";
+        const insert = `${prefix}## `;
+        area.value = before + insert + "Intertitre\n" + after;
+        const start = before.length + insert.length;
+        area.focus();
+        area.setSelectionRange(start, start + "Intertitre".length);
+        editorDirty = true;
+        updateOutline();
+    });
+
     function openEditor() {
         showView("editor");
         refreshCounters();
         updateImagePreview();
+        updateOutline();
         editorDirty = false;
     }
 

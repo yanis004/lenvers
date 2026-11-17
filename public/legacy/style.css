@@ -8487,3 +8487,39 @@ html {
 .admin-dropzone-hint {
     font-weight: 500;
 }
+
+/* Éditeur : bouton « + Intertitre » et plan de l'article */
+.admin-content-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin-app .admin-insert-heading {
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: 0.68rem;
+}
+
+.admin-outline {
+    margin: 0;
+    padding: 10px 14px;
+    border-left: 3px solid var(--wine);
+    border-radius: 0 10px 10px 0;
+    background: var(--blue-pale);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.admin-outline:empty {
+    display: none;
+}
+
+.admin-outline.is-empty {
+    border-left-color: #d68910;
+    color: var(--muted);
+    font-weight: 500;
+}
