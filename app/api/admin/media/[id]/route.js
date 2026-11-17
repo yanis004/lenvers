@@ -41,7 +41,7 @@ export async function DELETE(_request, { params }) {
         .from("media_items")
         .delete()
         .eq("id", id)
-        .select("audio_url")
+        .select("audio_url,video_url,image_url")
         .maybeSingle();
     if (error) {
         console.error("Impossible de supprimer le média.", error);
@@ -49,12 +49,14 @@ export async function DELETE(_request, { params }) {
     }
     if (!data) return Response.json({ error: "Média introuvable." }, { status: 404 });
 
-    // Fichier audio hébergé chez nous : on le supprime aussi du stockage.
-    const prefix = `${readEnv("NEXT_PUBLIC_SUPABASE_URL")}/storage/v1/object/public/podcasts/`;
-    if (data.audio_url?.startsWith(prefix)) {
-        const path = decodeURIComponent(data.audio_url.slice(prefix.length));
-        const { error: storageError } = await auth.supabase.storage.from("podcasts").remove([path]);
-        if (storageError) console.error("Fichier audio non supprimé du stockage.", storageError);
+    // Fichiers hébergés chez nous (audio, vidéo) : on les supprime aussi du stockage.
+    const storageBase = `${readEnv("NEXT_PUBLIC_SUPABASE_URL")}/storage/v1/object/public/`;
+    for (const [bucket, url] of [["podcasts", data.audio_url], ["videos", data.video_url]]) {
+        const prefix = `${storageBase}${bucket}/`;
+        if (!url?.startsWith(prefix)) continue;
+        const path = decodeURIComponent(url.slice(prefix.length));
+        const { error: storageError } = await auth.supabase.storage.from(bucket).remove([path]);
+        if (storageError) console.error(`Fichier non supprimé du stockage ${bucket}.`, storageError);
     }
     return Response.json({ deleted: id });
 }

@@ -222,7 +222,7 @@
                         <h1 id="media-heading">Podcasts et vidéos</h1>
                         <p class="admin-view-intro">
                             Le dernier épisode s’affiche sur l’accueil avec son lecteur, suivi des précédents.
-                            Les vidéos YouTube ou Vimeo s’affichent dans « À travers notre œil ».
+                            Les vidéos s’affichent dans « À travers notre œil » : dépose tes propres vidéos (glisser-déposer) ou colle un lien YouTube ou Vimeo.
                         </p>
                     </div>
                 </div>
@@ -262,7 +262,7 @@
                                     <option value="video">Vidéo</option>
                                 </select>
                             </div>
-                            <div class="admin-field" data-media-kind="podcast">
+                            <div class="admin-field">
                                 <label for="media-duration-input">Durée <span class="admin-optional">(facultatif)</span></label>
                                 <input id="media-duration-input" type="text" maxlength="20" placeholder="Ex. 18 min">
                             </div>
@@ -275,16 +275,32 @@
                                 <textarea id="media-description-input" rows="2" maxlength="600"></textarea>
                             </div>
                             <div class="admin-field admin-field-wide" data-media-kind="podcast">
-                                <label for="media-audio-file">Fichier audio</label>
-                                <input id="media-audio-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/webm">
-                                <small>MP3, M4A, AAC, OGG ou WAV · 50 Mo max.</small>
+                                <span class="admin-field-label">Fichier audio</span>
+                                <label class="admin-dropzone" for="media-audio-file" data-dropzone>
+                                    <input class="visually-hidden" id="media-audio-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,audio/webm">
+                                    <svg class="admin-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                                    <strong>Glisse ton fichier audio ici</strong>
+                                    <span class="admin-dropzone-hint">ou clique pour le choisir · MP3, M4A, AAC, OGG ou WAV · 50 Mo max.</span>
+                                    <span class="admin-dropzone-file" data-file-label hidden></span>
+                                </label>
                             </div>
                             <div class="admin-field admin-field-wide" data-media-kind="podcast">
                                 <label for="media-audio-url">Ou lien direct vers le fichier audio</label>
                                 <input id="media-audio-url" type="url" placeholder="https://…/episode.mp3">
                             </div>
                             <div class="admin-field admin-field-wide" data-media-kind="video" hidden>
-                                <label for="media-video-url">Lien de la vidéo</label>
+                                <span class="admin-field-label">Ta vidéo</span>
+                                <label class="admin-dropzone is-video" for="media-video-file" data-dropzone>
+                                    <input class="visually-hidden" id="media-video-file" type="file" accept="video/mp4,video/webm,video/quicktime">
+                                    <video class="admin-dropzone-preview" id="media-video-preview" muted playsinline preload="metadata" hidden></video>
+                                    <svg class="admin-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                                    <strong>Glisse ta vidéo ici</strong>
+                                    <span class="admin-dropzone-hint">ou clique pour la choisir · MP4, WebM ou MOV · 50 Mo max. La couverture est prise dans la vidéo.</span>
+                                    <span class="admin-dropzone-file" data-file-label hidden></span>
+                                </label>
+                            </div>
+                            <div class="admin-field admin-field-wide" data-media-kind="video" hidden>
+                                <label for="media-video-url">Ou lien YouTube / Vimeo</label>
                                 <input id="media-video-url" type="url" placeholder="https://www.youtube.com/watch?v=… ou https://vimeo.com/…">
                             </div>
                             <div class="admin-field admin-field-wide">

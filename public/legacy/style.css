@@ -8343,3 +8343,147 @@ html {
     color: var(--muted);
     font-style: italic;
 }
+
+/* Vidéos de la rédaction : lecteur natif dans la carte, aperçu par la première image. */
+.video-card.is-playing video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    object-fit: contain;
+}
+
+.video-bg video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    transition: transform 700ms var(--ease);
+}
+
+.video-card:hover .video-bg video {
+    transform: scale(1.03);
+}
+
+/* ═══ Admin : zones de glisser-déposer (audio et vidéo) ═══ */
+.admin-field-label {
+    color: var(--ink);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.admin-dropzone {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    overflow: hidden;
+    padding: 26px 18px;
+    border: 2px dashed var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--glass-bg);
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--fast) ease, background var(--fast) ease, transform var(--fast) var(--ease-out);
+}
+
+.admin-dropzone:hover,
+.admin-dropzone:focus-within {
+    border-color: var(--wine);
+    background: var(--paper);
+}
+
+.admin-dropzone.is-dragging {
+    border-color: var(--wine);
+    border-style: solid;
+    background: color-mix(in srgb, var(--wine) 8%, var(--paper));
+    transform: scale(1.01);
+}
+
+.admin-dropzone-icon {
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: var(--wine);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    transition: transform var(--smooth) var(--ease-out);
+}
+
+.admin-dropzone.is-dragging .admin-dropzone-icon {
+    transform: translateY(-4px);
+}
+
+.admin-dropzone strong {
+    color: var(--ink);
+    font-size: 0.9rem;
+}
+
+.admin-dropzone-hint {
+    max-width: 44ch;
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+
+.admin-dropzone-file {
+    margin-top: 4px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, #1a5f2a 14%, transparent);
+    color: #1a5f2a;
+    font-size: 0.74rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.admin-dropzone-file[hidden] {
+    display: none;
+}
+
+.admin-dropzone.is-too-big {
+    border-color: #b73535;
+}
+
+.admin-dropzone.is-too-big .admin-dropzone-file {
+    background: color-mix(in srgb, #b73535 14%, transparent);
+    color: #b73535;
+}
+
+:root[data-theme="dark"] .admin-dropzone-file {
+    color: #6fd08f;
+}
+
+/* Vidéo choisie : l'aperçu remplace l'icône, en 16/9. */
+.admin-dropzone-preview {
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    background: #000;
+    object-fit: cover;
+}
+
+.admin-dropzone-preview[hidden] {
+    display: none;
+}
+
+.admin-dropzone.has-file .admin-dropzone-icon {
+    display: none;
+}
+
+/* La zone de dépôt est un <label> : elle ne doit pas hériter de la mise en ligne des libellés. */
+.admin-app .admin-field label.admin-dropzone {
+    display: grid;
+    justify-content: stretch;
+    justify-items: center;
+    font-size: inherit;
+    letter-spacing: normal;
+}
+
+.admin-dropzone-hint {
+    font-weight: 500;
+}

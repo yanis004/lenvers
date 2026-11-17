@@ -772,18 +772,160 @@
         }
     }
 
-    // Envoi direct du fichier audio vers Supabase Storage, avec barre de progression.
-    function uploadAudio(file) {
+    // ── Glisser-déposer des fichiers audio et vidéo ──
+    const mediaVideoFile = document.getElementById("media-video-file");
+    const mediaVideoPreview = document.getElementById("media-video-preview");
+    const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+    const FILE_KINDS = {
+        podcast: { input: mediaAudioFile, test: (file) => /^audio\//.test(file.type) },
+        video: { input: mediaVideoFile, test: (file) => /^video\/(mp4|webm|quicktime)$/.test(file.type) }
+    };
+
+    function formatSize(bytes) {
+        return bytes >= 1048576
+            ? `${(bytes / 1048576).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`
+            : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    }
+
+    function formatDuration(seconds) {
+        if (!Number.isFinite(seconds) || seconds <= 0) return "";
+        if (seconds < 60) return `${Math.round(seconds)} s`;
+        const minutes = Math.round(seconds / 60);
+        return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`;
+    }
+
+    function titleFromFile(name) {
+        return name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+    }
+
+    function resetDropzones() {
+        mediaForm.querySelectorAll("[data-dropzone]").forEach((zone) => {
+            zone.classList.remove("has-file", "is-too-big", "is-dragging");
+            const label = zone.querySelector("[data-file-label]");
+            label.hidden = true;
+            label.textContent = "";
+        });
+        if (mediaVideoPreview.dataset.url) URL.revokeObjectURL(mediaVideoPreview.dataset.url);
+        delete mediaVideoPreview.dataset.url;
+        mediaVideoPreview.removeAttribute("src");
+        mediaVideoPreview.hidden = true;
+    }
+
+    // Lit le nom, le poids et la durée du fichier, sans l'envoyer ; prépare l'aperçu vidéo.
+    function inspectFile(kind, file) {
+        const zone = FILE_KINDS[kind].input.closest("[data-dropzone]");
+        const label = zone.querySelector("[data-file-label]");
+        const tooBig = file.size > MAX_MEDIA_BYTES;
+        label.hidden = false;
+        label.textContent = `${file.name} · ${formatSize(file.size)}${tooBig ? " — trop lourd (50 Mo maximum)" : ""}`;
+        zone.classList.add("has-file");
+        zone.classList.toggle("is-too-big", tooBig);
+        if (!mediaTitle.value.trim()) mediaTitle.value = titleFromFile(file.name);
+
+        const url = URL.createObjectURL(file);
+        const probe = kind === "video" ? mediaVideoPreview : new Audio();
+        probe.preload = "metadata";
+        probe.onloadedmetadata = () => {
+            const duration = formatDuration(probe.duration);
+            if (duration && !mediaDuration.value.trim()) mediaDuration.value = duration;
+            if (kind === "video") {
+                probe.hidden = false;
+                try { probe.currentTime = Math.min(1, probe.duration / 2); } catch { /* aperçu sur la première image */ }
+            } else {
+                URL.revokeObjectURL(url);
+            }
+        };
+        probe.onerror = () => {
+            if (kind !== "video") URL.revokeObjectURL(url);
+        };
+        if (kind === "video") {
+            if (mediaVideoPreview.dataset.url) URL.revokeObjectURL(mediaVideoPreview.dataset.url);
+            mediaVideoPreview.dataset.url = url;
+        }
+        probe.src = url;
+    }
+
+    // Un fichier lâché sur une zone : audio → épisode de podcast, vidéo → vidéo (le type suit le fichier).
+    function acceptFile(file) {
+        const kind = FILE_KINDS.video.test(file) ? "video" : FILE_KINDS.podcast.test(file) ? "podcast" : null;
+        if (!kind) {
+            mediaStatus.textContent = "Ce fichier n’est ni un fichier audio (MP3, M4A, AAC, OGG, WAV) ni une vidéo (MP4, WebM, MOV).";
+            return;
+        }
+        if (mediaKind.value !== kind) {
+            mediaKind.value = kind;
+            syncMediaKind();
+        }
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        FILE_KINDS[kind].input.files = transfer.files;
+        mediaStatus.textContent = "";
+        inspectFile(kind, file);
+    }
+
+    mediaForm.querySelectorAll("[data-dropzone]").forEach((zone) => {
+        const input = zone.querySelector("input[type='file']");
+        const kind = input === mediaVideoFile ? "video" : "podcast";
+        input.addEventListener("change", () => {
+            if (input.files[0]) inspectFile(kind, input.files[0]);
+        });
+        ["dragenter", "dragover"].forEach((type) => zone.addEventListener(type, (event) => {
+            event.preventDefault();
+            zone.classList.add("is-dragging");
+        }));
+        ["dragleave", "dragend"].forEach((type) => zone.addEventListener(type, (event) => {
+            if (!zone.contains(event.relatedTarget)) zone.classList.remove("is-dragging");
+        }));
+        zone.addEventListener("drop", (event) => {
+            event.preventDefault();
+            zone.classList.remove("is-dragging");
+            const file = event.dataTransfer?.files?.[0];
+            if (file) acceptFile(file);
+        });
+    });
+
+    // Un fichier lâché à côté d'une zone ne doit pas ouvrir la vidéo à la place de l'administration.
+    window.addEventListener("dragover", (event) => event.preventDefault());
+    window.addEventListener("drop", (event) => event.preventDefault());
+
+    // Couverture d'une vidéo : une image prise dans la vidéo, envoyée comme une photo d'article.
+    async function captureCover() {
+        const video = mediaVideoPreview;
+        if (!video.src || !video.videoWidth) return "";
+        if (video.seeking || video.readyState < 2) {
+            await new Promise((resolve) => {
+                video.addEventListener("seeked", resolve, { once: true });
+                window.setTimeout(resolve, 1500);
+            });
+        }
+        const scale = Math.min(1, 1280 / video.videoWidth);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+        if (!blob) return "";
+        const form = new FormData();
+        form.append("file", new File([blob], "couverture.jpg", { type: "image/jpeg" }));
+        const result = await requestJson("/api/admin/images", { method: "POST", body: form });
+        return result.url || "";
+    }
+
+    // Envoi direct du fichier (audio ou vidéo) vers Supabase Storage, avec progression.
+    function uploadFile(file, kind) {
         return requestJson("/api/admin/media/upload-url", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contentType: file.type, size: file.size })
+            body: JSON.stringify({ kind, contentType: file.type, size: file.size })
         }).then(({ uploadUrl, publicUrl }) => new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open("PUT", uploadUrl);
             xhr.setRequestHeader("Content-Type", file.type);
             xhr.upload.addEventListener("progress", (event) => {
-                if (event.lengthComputable) mediaProgress.value = Math.round((event.loaded / event.total) * 100);
+                if (!event.lengthComputable) return;
+                const percent = Math.round((event.loaded / event.total) * 100);
+                mediaProgress.value = percent;
+                mediaStatus.textContent = `${kind === "video" ? "Envoi de la vidéo" : "Envoi du fichier audio"}… ${percent} %`;
             });
             xhr.addEventListener("load", () => (xhr.status >= 200 && xhr.status < 300
                 ? resolve(publicUrl)
@@ -796,23 +938,45 @@
     mediaForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const kind = mediaKind.value;
-        const file = mediaAudioFile.files[0];
+        const file = FILE_KINDS[kind].input.files[0] || null;
         if (kind === "podcast" && !file && !mediaAudioUrl.value.trim()) {
-            mediaStatus.textContent = "Choisis un fichier audio ou colle un lien vers le fichier.";
+            mediaStatus.textContent = "Dépose un fichier audio ou colle un lien vers le fichier.";
             return;
         }
-        if (file && file.size > 50 * 1024 * 1024) {
-            mediaStatus.textContent = "Le fichier audio doit peser au maximum 50 Mo.";
+        if (kind === "video" && !file && !mediaVideoUrl.value.trim()) {
+            mediaStatus.textContent = "Dépose ta vidéo ou colle un lien YouTube ou Vimeo.";
+            return;
+        }
+        if (file && file.size === 0) {
+            mediaStatus.textContent = "Ce fichier est vide. Exporte-le de nouveau puis dépose-le.";
+            return;
+        }
+        if (file && file.size > MAX_MEDIA_BYTES) {
+            mediaStatus.textContent = kind === "video"
+                ? "La vidéo dépasse 50 Mo (limite du plan gratuit Supabase). Exporte-la en 720p ou raccourcis-la."
+                : "Le fichier audio doit peser au maximum 50 Mo.";
             return;
         }
         addMediaButton.disabled = true;
         try {
             let audioUrl = mediaAudioUrl.value.trim();
-            if (kind === "podcast" && file) {
-                mediaStatus.textContent = "Envoi du fichier audio…";
+            let videoUrl = mediaVideoUrl.value.trim();
+            let imageUrl = "";
+            if (file) {
+                if (kind === "video") {
+                    mediaStatus.textContent = "Préparation de la couverture…";
+                    try {
+                        imageUrl = await captureCover();
+                    } catch (error) {
+                        // Sans couverture, le site affiche la première image de la vidéo.
+                        console.warn("Couverture de la vidéo non créée.", error);
+                    }
+                }
                 mediaProgress.hidden = false;
                 mediaProgress.value = 0;
-                audioUrl = await uploadAudio(file);
+                const uploadedUrl = await uploadFile(file, kind);
+                if (kind === "video") videoUrl = uploadedUrl;
+                else audioUrl = uploadedUrl;
             }
             mediaStatus.textContent = "Enregistrement…";
             const created = await requestJson("/api/admin/media", {
@@ -824,12 +988,14 @@
                     description: mediaDescription.value.trim(),
                     durationLabel: mediaDuration.value.trim(),
                     audioUrl,
-                    videoUrl: mediaVideoUrl.value.trim()
+                    videoUrl,
+                    imageUrl
                 })
             });
             mediaItems.unshift(created);
             renderMedia();
             mediaForm.reset();
+            resetDropzones();
             syncMediaKind();
             mediaStatus.textContent = `« ${created.title} » est publié sur la page d’accueil.`;
         } catch (error) {

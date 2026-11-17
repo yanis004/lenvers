@@ -122,12 +122,22 @@
                 img.alt = "";
                 img.loading = "lazy";
                 bg.append(img);
+            } else if (video.fileUrl) {
+                // Vidéo de la rédaction sans couverture : la première image sert d'aperçu.
+                const still = document.createElement("video");
+                still.src = `${video.fileUrl}#t=0.5`;
+                still.muted = true;
+                still.playsInline = true;
+                still.preload = "metadata";
+                still.setAttribute("aria-hidden", "true");
+                still.tabIndex = -1;
+                bg.append(still);
             } else {
                 bg.classList.add("is-plain");
             }
             const badge = document.createElement("span");
             badge.className = "video-badge";
-            badge.textContent = video.provider === "vimeo" ? "Vimeo" : "Vidéo";
+            badge.textContent = video.provider === "vimeo" ? "Vimeo" : video.provider === "file" ? "L’envers" : "Vidéo";
             const center = document.createElement("span");
             center.className = "video-play-center";
             center.setAttribute("aria-hidden", "true");
@@ -147,14 +157,28 @@
 
             // La vidéo se lance sur place, dans la carte.
             card.addEventListener("click", () => {
+                const player = document.createElement("div");
+                player.className = "video-card is-playing";
+                if (video.fileUrl) {
+                    const media = document.createElement("video");
+                    media.src = video.fileUrl;
+                    media.controls = true;
+                    media.autoplay = true;
+                    media.playsInline = true;
+                    media.preload = "auto";
+                    if (video.thumbnail) media.poster = video.thumbnail;
+                    media.setAttribute("aria-label", video.title);
+                    player.append(media);
+                    card.replaceWith(player);
+                    media.play().catch(() => { /* lecture lancée par l'utilisateur via les contrôles */ });
+                    return;
+                }
                 const frame = document.createElement("iframe");
                 frame.src = `${video.embedUrl}?autoplay=1&rel=0`;
                 frame.title = video.title;
                 frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
                 frame.allowFullscreen = true;
                 frame.loading = "lazy";
-                const player = document.createElement("div");
-                player.className = "video-card is-playing";
                 player.append(frame);
                 card.replaceWith(player);
             }, { once: true });
