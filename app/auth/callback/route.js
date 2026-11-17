@@ -5,6 +5,8 @@ import { createUserSupabaseClient } from "../../../lib/supabase/server";
 // Supabase renvoie soit un `code` (flux PKCE), soit un `token_hash` + `type`
 // selon le modèle d'e-mail : on gère les deux puis on ouvre la session.
 function safeDestination(candidate) {
+    // Réinitialisation du mot de passe : page dédiée pour choisir le nouveau.
+    if (candidate === "/reset-password") return candidate;
     if (typeof candidate === "string" && candidate.startsWith("/legacy/") &&
         !candidate.startsWith("/legacy/admin")) {
         return candidate;
@@ -35,7 +37,9 @@ export async function GET(request) {
         console.error("Erreur lors de la confirmation du lien e-mail.", error);
     }
 
-    const failure = new URL("/reader-access", origin);
-    failure.searchParams.set("error", "confirmation");
+    // Lien expiré ou ouvert dans un autre navigateur : message adapté selon le parcours.
+    const isRecovery = destination === "/reset-password" || type === "recovery";
+    const failure = new URL(isRecovery ? "/reset-password" : "/reader-access", origin);
+    failure.searchParams.set("error", isRecovery ? "lien" : "confirmation");
     return NextResponse.redirect(failure);
 }

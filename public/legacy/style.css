@@ -8296,3 +8296,44 @@ html {
         transition: none !important;
     }
 }
+
+/* Mot de passe oublié / nouveau mot de passe */
+.forgot-password-toggle {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.forgot-password {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+.forgot-password-intro,
+.reset-message p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.reset-message {
+    display: grid;
+    gap: 12px;
+}
+
+.reset-message strong {
+    color: var(--ink);
+}
+
+.reset-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+    margin-top: 6px;
+}

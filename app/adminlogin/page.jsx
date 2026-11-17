@@ -1,4 +1,5 @@
 import LoginForm from "./login-form";
+import ForgotPassword from "../components/forgot-password";
 import { getSupabasePublicConfig } from "../../lib/env";
 
 // Rendue à chaque visite : la configuration Supabase est lue sur le serveur au moment
@@ -24,6 +25,7 @@ export default function AdminLoginPage() {
                     <h1 id="login-heading">Connexion</h1>
                     <p>Connecte-toi avec ton adresse e-mail et ton mot de passe Supabase pour accéder à l’administration.</p>
                     <LoginForm supabaseUrl={url} supabaseAnonKey={anonKey} />
+                    <ForgotPassword supabaseUrl={url} supabaseAnonKey={anonKey} />
                     <p className="reader-access-switch">
                         Besoin d’un compte lecteur ? <a className="text-link" href="/reader-access">Créer un compte</a>
                     </p>

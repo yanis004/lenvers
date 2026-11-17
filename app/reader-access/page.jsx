@@ -1,4 +1,5 @@
 import ReaderAccessForm from "./reader-access-form";
+import ForgotPassword from "../components/forgot-password";
 import { getSupabasePublicConfig } from "../../lib/env";
 
 // Rendue à chaque visite : la configuration Supabase est lue sur le serveur au moment
@@ -24,6 +25,7 @@ export default function ReaderAccessPage() {
                     <h1 id="reader-heading">Compte lecteur</h1>
                     <p>Crée un compte ou connecte-toi pour retrouver tes articles sauvegardés et tes préférences sur tes appareils.</p>
                     <ReaderAccessForm supabaseUrl={url} supabaseAnonKey={anonKey} />
+                    <ForgotPassword supabaseUrl={url} supabaseAnonKey={anonKey} />
                 </section>
             </main>
         </div>
