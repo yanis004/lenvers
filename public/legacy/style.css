@@ -8337,3 +8337,9 @@ html {
     gap: 12px 22px;
     margin-top: 6px;
 }
+
+/* Flux vérifié, en attente de sa première génération : ton neutre, pas une erreur. */
+.admin-source-state.is-pending {
+    color: var(--muted);
+    font-style: italic;
+}

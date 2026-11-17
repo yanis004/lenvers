@@ -562,7 +562,9 @@
             } else if (source.last_checked_at) {
                 state.textContent = `Lu le ${relativeDate.format(new Date(source.last_checked_at))}`;
             } else {
-                state.textContent = "Pas encore lu.";
+                // Le flux a été vérifié à l'ajout ; il sera utilisé en priorité à la prochaine génération.
+                state.classList.add("is-pending");
+                state.textContent = `Flux vérifié${source.created_at ? ` le ${relativeDate.format(new Date(source.created_at))}` : ""} · utilisé en priorité à la prochaine génération (toutes les heures, ou bouton « Générer maintenant »).`;
             }
             copy.append(state);
 
@@ -941,6 +943,8 @@
             podcastFeedForm.reset();
             podcastFeedStatus.textContent = `Flux ajouté : ${created.imported} épisode(s) importé(s) et publiés sur l’accueil.`;
             loadMedia();
+            // L'import vient de lire le flux : on recharge pour afficher sa date de lecture.
+            loadPodcastFeeds();
         } catch (error) {
             podcastFeedStatus.textContent = error.message;
         } finally {
