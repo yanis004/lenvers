@@ -91,18 +91,66 @@
         date.textContent = "";
     }
 
+    // Texte avec liens : « [mots](https://adresse) » devient un lien cliquable.
+    // Construit élément par élément (jamais d'HTML injecté) ; seuls http(s) sont acceptés.
+    function appendRichText(parent, text) {
+        const pattern = /\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)\)/g;
+        let last = 0;
+        for (const match of String(text).matchAll(pattern)) {
+            if (match.index > last) parent.append(text.slice(last, match.index));
+            const link = document.createElement("a");
+            link.textContent = match[1];
+            link.href = match[2];
+            try {
+                if (new URL(match[2]).host !== window.location.host) {
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                }
+            } catch { /* adresse déjà validée par le motif */ }
+            parent.append(link);
+            last = match.index + match[0].length;
+        }
+        if (last < text.length) parent.append(text.slice(last));
+    }
+
     body.replaceChildren();
-    article.sections.forEach((section) => {
+    const boxes = article.sections.filter((section) => section.encadre);
+    article.sections.filter((section) => !section.encadre).forEach((section) => {
         const sectionElement = document.createElement("section");
-        const heading = document.createElement("h2");
-        heading.textContent = section.titre;
-        sectionElement.append(heading);
+        // Partie sans titre (introduction) ou ancien titre par défaut « À retenir » : pas d'intertitre.
+        const titre = String(section.titre || "").trim();
+        if (titre && titre !== "À retenir") {
+            const heading = document.createElement("h2");
+            heading.textContent = titre;
+            sectionElement.append(heading);
+        } else {
+            sectionElement.classList.add("is-intro");
+        }
         section.paragraphes.forEach((text) => {
             const paragraph = document.createElement("p");
-            paragraph.textContent = text;
+            appendRichText(paragraph, text);
             sectionElement.append(paragraph);
         });
         body.append(sectionElement);
+    });
+
+    // Encadrés : en bas de l'article, chacun dans son cadre.
+    boxes.forEach((box) => {
+        const aside = document.createElement("aside");
+        aside.className = "article-box";
+        const titre = String(box.titre || "").trim();
+        if (titre) {
+            const heading = document.createElement("h3");
+            heading.className = "article-box-title";
+            heading.textContent = titre;
+            aside.append(heading);
+        }
+        box.paragraphes.forEach((text) => {
+            const paragraph = document.createElement("p");
+            appendRichText(paragraph, text);
+            aside.append(paragraph);
+        });
+        body.append(aside);
     });
 
     // Article préparé à partir d'une actualité : on crédite la source.

@@ -98,9 +98,12 @@
     }
 
     function serializeSections(sections) {
-        return sections.map((section) =>
-            `## ${section.titre}\n${section.paragraphes.join("\n\n")}`
-        ).join("\n\n\n");
+        // Introduction (sans titre) ou ancien titre par défaut « À retenir » : paragraphes seuls.
+        return sections.map((section) => {
+            const titre = String(section.titre || "").trim();
+            const body = section.paragraphes.join("\n\n");
+            return titre && titre !== "À retenir" ? `## ${titre}\n${body}` : body;
+        }).join("\n\n\n");
     }
 
     // Un intertitre : ligne précédée de « ## », ou ligne courte sans ponctuation finale
@@ -125,13 +128,14 @@
             }
             if (!lines.length) return;
             if (!current) {
-                current = { titre: "À retenir", paragraphes: [] };
+                // Texte avant le premier intertitre : introduction, sans titre.
+                current = { titre: "", paragraphes: [] };
                 sections.push(current);
             }
             current.paragraphes.push(lines.join(" "));
         });
 
-        const complete = sections.filter((section) => section.titre && section.paragraphes.length);
+        const complete = sections.filter((section, index) => (section.titre || index === 0) && section.paragraphes.length);
         if (!complete.length) {
             throw new Error("Ajoute au moins un titre de partie et un paragraphe.");
         }
@@ -176,13 +180,12 @@
     function updateOutline() {
         let sections = [];
         try { sections = parseSections(fields.content.value); } catch { sections = []; }
-        // « À retenir » seul et sans « ## » = titre par défaut ajouté faute d'intertitre.
-        const onlyDefault = sections.length === 1 && sections[0].titre === "À retenir" && !/^#{1,3}\s/m.test(fields.content.value);
-        const headings = onlyDefault ? [] : sections.map((section) => section.titre);
+        const hasIntro = sections.length > 0 && !sections[0].titre;
+        const headings = sections.map((section) => section.titre).filter(Boolean);
         contentOutline.classList.toggle("is-empty", headings.length === 0);
         contentOutline.textContent = headings.length
-            ? `Plan : ${headings.length} intertitre${headings.length > 1 ? "s" : ""} — ${headings.join(" · ")}`
-            : (fields.content.value.trim() ? "Aucun intertitre : l’article s’affichera en un seul bloc « À retenir »." : "");
+            ? `Plan : ${hasIntro ? "introduction · " : ""}${headings.length} intertitre${headings.length > 1 ? "s" : ""} — ${headings.join(" · ")}`
+            : (fields.content.value.trim() ? "Aucun intertitre : le texte s’affichera d’un seul bloc, sans titre." : "");
     }
 
     fields.content.addEventListener("input", updateOutline);
@@ -209,6 +212,103 @@
         editorDirty = false;
     }
 
+    // ── Encadrés : titre + texte, affichés en bas de l'article (un ou plusieurs) ──
+    const boxList = document.getElementById("box-list");
+    const addBoxButton = document.getElementById("add-box");
+
+    function addBoxEditor(box = { titre: "", paragraphes: [] }, { focus = false } = {}) {
+        const editor = document.createElement("fieldset");
+        editor.className = "admin-box-editor";
+        const legend = document.createElement("legend");
+        legend.className = "visually-hidden";
+        legend.textContent = "Encadré";
+        const head = document.createElement("div");
+        head.className = "admin-box-head";
+        const title = Object.assign(document.createElement("input"), {
+            type: "text", maxLength: 160, className: "admin-box-title",
+            placeholder: "Titre de l’encadré (ex. Repères, Chiffres clés)", value: box.titre || ""
+        });
+        title.setAttribute("aria-label", "Titre de l’encadré");
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "admin-box-remove";
+        remove.textContent = "Retirer";
+        remove.addEventListener("click", () => {
+            if ((title.value.trim() || text.value.trim()) && !window.confirm("Retirer cet encadré ?")) return;
+            editor.remove();
+            editorDirty = true;
+        });
+        head.append(title, remove);
+        const text = Object.assign(document.createElement("textarea"), {
+            rows: 4, className: "admin-box-text",
+            placeholder: "Texte de l’encadré. Une ligne vide entre deux paragraphes. Les liens fonctionnent aussi.",
+            value: (box.paragraphes || []).join("\n\n")
+        });
+        text.setAttribute("aria-label", "Texte de l’encadré");
+        editor.append(legend, head, text);
+        boxList.append(editor);
+        if (focus) title.focus();
+        return editor;
+    }
+
+    function readBoxes() {
+        return [...boxList.querySelectorAll(".admin-box-editor")].map((editor) => {
+            const titre = editor.querySelector(".admin-box-title").value.trim();
+            const paragraphes = editor.querySelector(".admin-box-text").value.replace(/\r\n?/g, "\n").trim()
+                .split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+            return { titre, paragraphes, encadre: true };
+        }).filter((box) => box.paragraphes.length);
+    }
+
+    addBoxButton.addEventListener("click", () => {
+        addBoxEditor(undefined, { focus: true });
+        editorDirty = true;
+    });
+
+    // ── Liens hypertexte : [mots du lien](https://adresse) ──
+    // Le bouton agit sur le dernier champ de texte utilisé (contenu ou encadré).
+    const insertLinkButton = document.getElementById("insert-link");
+    let lastTextArea = fields.content;
+    // Dernier champ de texte touché : au focus, à la sélection, à la frappe ou au clic.
+    ["focusin", "select", "keyup", "mouseup", "input"].forEach((type) => form.addEventListener(type, (event) => {
+        if (event.target === fields.content || event.target.classList?.contains("admin-box-text")) lastTextArea = event.target;
+    }));
+
+    function normalizeLink(value) {
+        let url = String(value || "").trim();
+        if (!url) return null;
+        if (!/^https?:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+/.test(url)) url = `https://${url}`;
+        try {
+            const parsed = new URL(url);
+            return /^https?:$/.test(parsed.protocol) ? parsed.href : null;
+        } catch {
+            return null;
+        }
+    }
+
+    insertLinkButton.addEventListener("click", () => {
+        const area = lastTextArea && document.body.contains(lastTextArea) ? lastTextArea : fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        const selected = area.value.slice(start, end).trim();
+        const answer = window.prompt(selected ? `Adresse du lien pour « ${selected.slice(0, 60)} » :` : "Adresse du lien (https://…) :", "https://");
+        if (answer === null) return;
+        const url = normalizeLink(answer);
+        if (!url) {
+            setStatus("Adresse de lien invalide : elle doit commencer par https:// (ou http://).", "error");
+            return;
+        }
+        const label = selected || "texte du lien";
+        const insert = `[${label}](${url})`;
+        area.value = area.value.slice(0, start) + insert + area.value.slice(end);
+        area.focus();
+        // Sans sélection, on sélectionne « texte du lien » pour le remplacer directement.
+        if (selected) area.setSelectionRange(start + insert.length, start + insert.length);
+        else area.setSelectionRange(start + 1, start + 1 + label.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    });
+
     function resetEditor() {
         form.reset();
         editingSlug = null;
@@ -217,6 +317,7 @@
         saveButton.textContent = "Créer l’article";
         imageFileName.textContent = "JPG, PNG, WebP ou AVIF · 4 Mo max.";
         uploadButton.disabled = true;
+        boxList.replaceChildren();
         refreshCounters();
         updateImagePreview();
     }
@@ -232,7 +333,8 @@
         fields.image.value = article.image;
         fields.alt.value = article.alt;
         fields.credit.value = article.imageCredit || "";
-        fields.content.value = serializeSections(article.sections);
+        fields.content.value = serializeSections(article.sections.filter((section) => !section.encadre));
+        article.sections.filter((section) => section.encadre).forEach((box) => addBoxEditor(box));
         const isDraft = article.isPublished === false;
         editorHeading.textContent = isDraft ? "Relire le brouillon" : "Modifier l’article";
         saveButton.textContent = "Enregistrer";
@@ -463,7 +565,8 @@
 
         let sections;
         try {
-            sections = parseSections(fields.content.value);
+            // Texte de l'article, puis encadrés (affichés en bas de l'article).
+            sections = parseSections(fields.content.value).concat(readBoxes());
         } catch (error) {
             setStatus(error.message, "error");
             fields.content.focus();
@@ -805,7 +908,47 @@
                     mediaStatus.textContent = error.message;
                 }
             });
-            actions.append(toggle, remove);
+            actions.append(toggle);
+            // Vidéo : la vignette affichée sur le site peut être remplacée à tout moment.
+            if (item.kind === "video") {
+                const thumbInput = Object.assign(document.createElement("input"), {
+                    type: "file", accept: "image/jpeg,image/png,image/webp,image/avif", hidden: true
+                });
+                const thumbButton = document.createElement("button");
+                thumbButton.type = "button";
+                thumbButton.textContent = "Changer la vignette";
+                thumbButton.addEventListener("click", () => thumbInput.click());
+                thumbInput.addEventListener("change", async () => {
+                    const image = thumbInput.files[0];
+                    if (!image) return;
+                    thumbButton.disabled = true;
+                    mediaStatus.textContent = "Envoi de la vignette…";
+                    try {
+                        const imageUrl = await uploadImageFile(image);
+                        Object.assign(item, await requestJson(`/api/admin/media/${encodeURIComponent(item.id)}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ imageUrl })
+                        }));
+                        renderMedia();
+                        mediaStatus.textContent = `Nouvelle vignette enregistrée pour « ${item.title} ».`;
+                    } catch (error) {
+                        mediaStatus.textContent = error.message;
+                        thumbButton.disabled = false;
+                    }
+                });
+                actions.append(thumbButton, thumbInput);
+                if (item.thumbnail) {
+                    const thumb = document.createElement("img");
+                    thumb.className = "admin-media-thumb";
+                    thumb.src = item.thumbnail;
+                    thumb.alt = "";
+                    thumb.loading = "lazy";
+                    row.classList.add("has-thumb");
+                    row.append(thumb);
+                }
+            }
+            actions.append(remove);
             row.append(copy, actions);
             mediaList.append(row);
         });
@@ -824,6 +967,72 @@
     const mediaVideoFile = document.getElementById("media-video-file");
     const mediaVideoPreview = document.getElementById("media-video-preview");
     const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+    // Vidéo déposée : jusqu'à 2 Go ; au-delà de 50 Mo (ou au format iPhone .mov), elle est
+    // recompressée dans le navigateur en MP4 H.264 720p pour tenir dans le stockage gratuit.
+    const MAX_VIDEO_INPUT_BYTES = 2 * 1024 * 1024 * 1024;
+    const COMPRESSED_TARGET_BYTES = 45 * 1024 * 1024;
+    const mediaThumbFile = document.getElementById("media-thumb-file");
+
+    function needsCompression(file) {
+        return file.size > MAX_MEDIA_BYTES || file.type === "video/quicktime";
+    }
+
+    async function compressVideo(file, onProgress) {
+        if (!("VideoEncoder" in window)) {
+            throw new Error("Ce navigateur ne sait pas compresser les vidéos. Utilise Chrome, Edge ou Safari récent, ou mets la vidéo sur YouTube.");
+        }
+        const mb = await import("/legacy/vendor/mediabunny-1.64.0.min.mjs");
+        const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.BlobSource(file) });
+        const track = await input.getPrimaryVideoTrack();
+        if (!track) throw new Error("Aucune image vidéo trouvée dans ce fichier.");
+        const duration = await input.computeDuration();
+
+        // 720p : le plus petit côté passe à 720 px (vidéo verticale ou horizontale), dimensions paires.
+        const scale = Math.min(1, 720 / Math.min(track.displayWidth, track.displayHeight));
+        const width = Math.max(2, Math.round((track.displayWidth * scale) / 2) * 2);
+        const height = Math.max(2, Math.round((track.displayHeight * scale) / 2) * 2);
+
+        // Débit calculé pour rester sous 45 Mo, plafonné à 2,5 Mb/s (bonne qualité en 720p).
+        const audioBitrate = 96000;
+        const videoBitrate = Math.min(2500000, Math.floor((COMPRESSED_TARGET_BYTES * 8) / Math.max(duration, 1) - audioBitrate));
+        if (videoBitrate < 350000) {
+            throw new Error(`Vidéo trop longue (${Math.round(duration / 60)} min) pour tenir en 50 Mo avec une qualité correcte. Mets-la sur YouTube (non répertoriée) et colle le lien.`);
+        }
+        const encodable = await mb.canEncodeVideo("avc", { width, height, bitrate: videoBitrate });
+        if (!encodable) throw new Error("Ce navigateur ne sait pas encoder en H.264. Utilise Chrome, Edge ou Safari récent.");
+
+        const output = new mb.Output({
+            format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+            target: new mb.BufferTarget()
+        });
+        const conversion = await mb.Conversion.init({
+            input,
+            output,
+            video: { width, height, fit: "contain", codec: "avc", quality: new mb.Quality({ bitrate: videoBitrate, bitrateMode: "constant" }) },
+            audio: { codec: "aac", quality: new mb.Quality({ bitrate: audioBitrate }) }
+        });
+        if (!conversion.isValid) {
+            const reasons = conversion.discardedTracks.map((item) => item.reason).join(", ");
+            throw new Error(`Cette vidéo ne peut pas être compressée ici (${reasons || "format non pris en charge"}).`);
+        }
+        conversion.onProgress = (progress) => onProgress(Math.min(1, progress));
+        await conversion.execute();
+        const buffer = output.target.buffer;
+        if (!buffer || !buffer.byteLength) throw new Error("La compression n’a produit aucun fichier.");
+        const name = file.name.replace(/\.[^.]+$/, "") + ".mp4";
+        return new File([buffer], name, { type: "video/mp4" });
+    }
+
+    // Envoi d'une image (vignette) par la même route que les photos d'articles.
+    async function uploadImageFile(file) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error("La vignette doit être une image JPG, PNG, WebP ou AVIF.");
+        if (file.size > 4 * 1024 * 1024) throw new Error("La vignette doit peser au maximum 4 Mo.");
+        const form = new FormData();
+        form.append("file", file);
+        const result = await requestJson("/api/admin/images", { method: "POST", body: form });
+        return result.url;
+    }
+
     const FILE_KINDS = {
         podcast: { input: mediaAudioFile, test: (file) => /^audio\//.test(file.type) },
         video: { input: mediaVideoFile, test: (file) => /^video\/(mp4|webm|quicktime)$/.test(file.type) }
@@ -863,11 +1072,16 @@
     function inspectFile(kind, file) {
         const zone = FILE_KINDS[kind].input.closest("[data-dropzone]");
         const label = zone.querySelector("[data-file-label]");
-        const tooBig = file.size > MAX_MEDIA_BYTES;
+        // Vidéo lourde : compressée avant l'envoi. Audio : 50 Mo maximum.
+        const tooBig = kind === "video" ? file.size > MAX_VIDEO_INPUT_BYTES : file.size > MAX_MEDIA_BYTES;
+        const willCompress = kind === "video" && !tooBig && needsCompression(file);
         label.hidden = false;
-        label.textContent = `${file.name} · ${formatSize(file.size)}${tooBig ? " — trop lourd (50 Mo maximum)" : ""}`;
+        label.textContent = `${file.name} · ${formatSize(file.size)}${tooBig
+            ? (kind === "video" ? " — trop lourd (2 Go maximum)" : " — trop lourd (50 Mo maximum)")
+            : willCompress ? " — sera compressée automatiquement avant l’envoi" : ""}`;
         zone.classList.add("has-file");
         zone.classList.toggle("is-too-big", tooBig);
+        zone.classList.toggle("will-compress", willCompress);
         if (!mediaTitle.value.trim()) mediaTitle.value = titleFromFile(file.name);
 
         const url = URL.createObjectURL(file);
@@ -999,10 +1213,12 @@
             mediaStatus.textContent = "Ce fichier est vide. Exporte-le de nouveau puis dépose-le.";
             return;
         }
-        if (file && file.size > MAX_MEDIA_BYTES) {
-            mediaStatus.textContent = kind === "video"
-                ? "La vidéo dépasse 50 Mo (limite du plan gratuit Supabase). Exporte-la en 720p ou raccourcis-la."
-                : "Le fichier audio doit peser au maximum 50 Mo.";
+        if (file && kind === "podcast" && file.size > MAX_MEDIA_BYTES) {
+            mediaStatus.textContent = "Le fichier audio doit peser au maximum 50 Mo.";
+            return;
+        }
+        if (file && kind === "video" && file.size > MAX_VIDEO_INPUT_BYTES) {
+            mediaStatus.textContent = "La vidéo dépasse 2 Go : raccourcis-la, ou mets-la sur YouTube (non répertoriée) et colle le lien.";
             return;
         }
         addMediaButton.disabled = true;
@@ -1010,8 +1226,15 @@
             let audioUrl = mediaAudioUrl.value.trim();
             let videoUrl = mediaVideoUrl.value.trim();
             let imageUrl = "";
+            // Vignette choisie par la rédaction : prioritaire sur l'image prise dans la vidéo.
+            const thumbFile = kind === "video" ? mediaThumbFile.files[0] : null;
+            if (thumbFile) {
+                mediaStatus.textContent = "Envoi de la vignette…";
+                imageUrl = await uploadImageFile(thumbFile);
+            }
             if (file) {
-                if (kind === "video") {
+                let fileToSend = file;
+                if (kind === "video" && !imageUrl) {
                     mediaStatus.textContent = "Préparation de la couverture…";
                     try {
                         imageUrl = await captureCover();
@@ -1022,7 +1245,23 @@
                 }
                 mediaProgress.hidden = false;
                 mediaProgress.value = 0;
-                const uploadedUrl = await uploadFile(file, kind);
+                if (kind === "video" && needsCompression(file)) {
+                    try {
+                        fileToSend = await compressVideo(file, (progress) => {
+                            const percent = Math.round(progress * 100);
+                            mediaProgress.value = percent;
+                            mediaStatus.textContent = `Compression de la vidéo… ${percent} % (garde cet onglet ouvert)`;
+                        });
+                        mediaStatus.textContent = `Vidéo compressée : ${formatSize(file.size)} → ${formatSize(fileToSend.size)}.`;
+                    } catch (error) {
+                        // Échec de la compression : un fichier déjà sous 50 Mo part tel quel.
+                        if (file.size > MAX_MEDIA_BYTES) throw error;
+                        console.warn("Compression impossible, envoi du fichier d’origine.", error);
+                        fileToSend = file;
+                    }
+                    mediaProgress.value = 0;
+                }
+                const uploadedUrl = await uploadFile(fileToSend, kind);
                 if (kind === "video") videoUrl = uploadedUrl;
                 else audioUrl = uploadedUrl;
             }

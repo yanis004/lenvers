@@ -160,6 +160,11 @@
                 const player = document.createElement("div");
                 player.className = "video-card is-playing";
                 if (video.fileUrl) {
+                    // Vidéo de la rédaction (souvent verticale) : le lecteur garde la taille de la carte,
+                    // la vidéo s'affiche entière et la vignette floutée remplit les côtés.
+                    player.classList.add("is-file");
+                    player.style.height = `${card.offsetHeight}px`;
+                    if (video.thumbnail) player.style.setProperty("--video-poster", `url("${video.thumbnail.replace(/"/g, "%22")}")`);
                     const media = document.createElement("video");
                     media.src = video.fileUrl;
                     media.controls = true;

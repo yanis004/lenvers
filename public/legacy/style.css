@@ -8523,3 +8523,194 @@ html {
     color: var(--muted);
     font-weight: 500;
 }
+
+/* Article sans colonne « À retenir » : le texte occupe la largeur de lecture, centré. */
+.article-body-layout {
+    grid-template-columns: minmax(0, 720px);
+}
+
+/* Vidéo de la rédaction en lecture : même taille que la carte, vidéo entière,
+   vignette floutée sur les côtés (vidéos verticales filmées au téléphone). */
+.video-card.is-playing.is-file {
+    min-height: 0;
+    aspect-ratio: auto;
+    background: #000;
+}
+
+.video-card.is-playing.is-file::before {
+    position: absolute;
+    inset: -30px;
+    background: var(--video-poster, none) center / cover no-repeat;
+    content: "";
+    filter: blur(28px) brightness(0.55);
+}
+
+.video-card.is-playing.is-file video {
+    z-index: 1;
+    background: transparent;
+    object-fit: contain;
+}
+
+/* Admin : miniature des vidéos dans la liste, et zone « sera compressée » */
+.admin-app .admin-source.has-thumb {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+}
+
+.admin-media-thumb {
+    width: 54px;
+    height: 72px;
+    border-radius: 8px;
+    background: var(--blue-pale);
+    object-fit: cover;
+}
+
+.admin-dropzone.will-compress .admin-dropzone-file {
+    background: color-mix(in srgb, #d68910 16%, transparent);
+    color: #9a5b00;
+}
+
+:root[data-theme="dark"] .admin-dropzone.will-compress .admin-dropzone-file {
+    color: #f3b65c;
+}
+
+@media (max-width: 560px) {
+    .admin-app .admin-source.has-thumb {
+        grid-template-columns: 54px minmax(0, 1fr);
+    }
+
+    .admin-app .admin-source.has-thumb .admin-article-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ═══ Encadrés en bas d'article ═══ */
+.article-box {
+    margin: clamp(28px, 4vw, 40px) 0 0;
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line-soft);
+    border-left: 4px solid var(--wine);
+    border-radius: 0 var(--radius-m) var(--radius-m) 0;
+    background: var(--paper);
+    box-shadow: var(--shadow-1);
+}
+
+.article-box + .article-box {
+    margin-top: 16px;
+}
+
+.article-box-title {
+    margin: 0 0 10px;
+    color: var(--wine);
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.article-body .article-box p {
+    margin-bottom: 10px;
+    font-size: 0.94rem;
+    line-height: 1.65;
+}
+
+.article-body .article-box p:last-child {
+    margin-bottom: 0;
+}
+
+/* Liens dans le texte des articles */
+.article-body a {
+    color: var(--wine);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-thickness var(--fast) ease;
+}
+
+.article-body a:hover {
+    text-decoration-thickness: 2px;
+    opacity: 1;
+}
+
+/* ═══ Admin : outils du texte et encadrés de l'éditeur ═══ */
+.admin-content-tools {
+    display: flex;
+    gap: 8px;
+}
+
+.admin-box-list {
+    display: grid;
+    gap: 12px;
+}
+
+.admin-box-list:empty {
+    display: none;
+}
+
+.admin-box-editor {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--line-soft);
+    border-left: 4px solid var(--wine);
+    border-radius: 0 12px 12px 0;
+    background: var(--blue-pale);
+}
+
+.admin-box-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-app .admin-box-title,
+.admin-app .admin-box-text {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.admin-app .admin-box-title {
+    font-weight: 700;
+}
+
+.admin-app .admin-box-text {
+    line-height: 1.6;
+    resize: vertical;
+}
+
+:root[data-theme="dark"] .admin-app .admin-box-title,
+:root[data-theme="dark"] .admin-app .admin-box-text {
+    background: var(--blue);
+}
+
+.admin-app .admin-box-title:focus,
+.admin-app .admin-box-text:focus {
+    border-color: var(--wine);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(115, 39, 45, 0.13);
+}
+
+.admin-box-remove {
+    flex: none;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-box-remove:hover {
+    color: #b73535;
+    text-decoration: underline;
+}

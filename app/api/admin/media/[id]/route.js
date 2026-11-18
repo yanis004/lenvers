@@ -15,11 +15,28 @@ export async function PATCH(request, { params }) {
     } catch {
         return Response.json({ error: "Requête invalide." }, { status: 400 });
     }
-    if (typeof body?.isPublished !== "boolean") return Response.json({ error: "Statut invalide." }, { status: 400 });
+    // Deux modifications possibles : publier / masquer, et changer la vignette.
+    const update = {};
+    if (body?.isPublished !== undefined) {
+        if (typeof body.isPublished !== "boolean") return Response.json({ error: "Statut invalide." }, { status: 400 });
+        update.is_published = body.isPublished;
+        if (body.isPublished) update.published_at = new Date().toISOString();
+    }
+    if (body?.imageUrl !== undefined) {
+        let image;
+        try {
+            image = new URL(String(body.imageUrl));
+        } catch {
+            return Response.json({ error: "Adresse de la vignette invalide." }, { status: 400 });
+        }
+        if (image.protocol !== "https:") return Response.json({ error: "La vignette doit être en HTTPS." }, { status: 400 });
+        update.image_url = image.href;
+    }
+    if (!Object.keys(update).length) return Response.json({ error: "Aucune modification demandée." }, { status: 400 });
 
     const { data, error } = await auth.supabase
         .from("media_items")
-        .update({ is_published: body.isPublished, ...(body.isPublished ? { published_at: new Date().toISOString() } : {}) })
+        .update(update)
         .eq("id", id)
         .select("*")
         .maybeSingle();

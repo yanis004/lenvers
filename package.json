@@ -17,5 +17,8 @@
   },
   "engines": {
     "node": ">=20.9.0"
+  },
+  "devDependencies": {
+    "mediabunny": "1.64.0"
   }
 }
