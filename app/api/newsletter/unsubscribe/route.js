@@ -26,7 +26,7 @@ async function unsubscribe(request) {
 
 function page(state) {
     const texts = {
-        done: ["Désinscription confirmée", "Tu ne recevras plus la lettre du matin. Tu peux te réinscrire à tout moment depuis la page d’accueil."],
+        done: ["Désinscription confirmée", "Tu ne recevras plus la lettre du soir. Tu peux te réinscrire à tout moment depuis la page d’accueil."],
         invalid: ["Lien invalide", "Ce lien de désinscription n’est pas reconnu. Écris-nous via la page Confidentialité et nous te retirerons de la liste."],
         error: ["Désinscription impossible pour le moment", "Réessaie dans quelques minutes, ou écris-nous via la page Confidentialité."]
     };
@@ -35,10 +35,10 @@ function page(state) {
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${title} — L’envers</title>
 <script src="/legacy/theme.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/legacy/style.css"></head>
 <body><main class="container legal-page" style="padding-block:clamp(60px,12vw,140px)">
-<p class="sur-titre">La lettre du matin</p><h1>${title}</h1><p>${text}</p>
+<p class="sur-titre">La lettre du soir</p><h1>${title}</h1><p>${text}</p>
 <p style="margin-top:28px"><a class="text-link" href="/legacy/index.html">Retour à l’accueil →</a></p>
 </main></body></html>`, {
         status: state === "error" ? 503 : 200,

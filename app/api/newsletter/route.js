@@ -3,7 +3,7 @@ import { normalizeEmail, newsletterTableMissing, NEWSLETTER_MIGRATION_MESSAGE } 
 
 export const dynamic = "force-dynamic";
 
-const SUCCESS = "Merci ! Ton inscription à la lettre du matin est bien enregistrée.";
+const SUCCESS = "Merci ! Ton inscription à la lettre du soir est bien enregistrée.";
 
 // Limite simple par adresse IP (par instance du serveur) contre les envois en rafale.
 const attempts = new Map();

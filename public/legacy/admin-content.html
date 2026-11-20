@@ -8,7 +8,7 @@
     <title>Administration — L’envers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
     <script src="theme.js"></script>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="stylesheet" href="style.css">
@@ -346,12 +346,39 @@
             <section class="admin-view" data-view="newsletter" aria-labelledby="newsletter-heading" hidden>
                 <div class="admin-view-head">
                     <div>
-                        <p class="sur-titre">La lettre du matin</p>
+                        <p class="sur-titre">La lettre du soir</p>
                         <h1 id="newsletter-heading">Newsletter</h1>
                         <p class="admin-view-intro" id="newsletter-summary">Chargement des inscrits…</p>
                     </div>
                     <button class="admin-button admin-button-lg" id="export-newsletter" type="button" disabled>Exporter (CSV)</button>
                 </div>
+                <div class="admin-card admin-letter" id="letter-card">
+                    <div class="admin-letter-head">
+                        <h2 class="admin-card-title">La lettre du jour</h2>
+                        <label class="admin-switch">
+                            <input type="checkbox" id="letter-auto" disabled>
+                            <span class="admin-switch-track" aria-hidden="true"></span>
+                            <span>Envoi automatique à 18h</span>
+                        </label>
+                    </div>
+                    <p class="admin-letter-config" id="letter-config">Chargement…</p>
+                    <div class="admin-form-actions">
+                        <button class="admin-button is-secondary" id="letter-test" type="button" disabled>M’envoyer un test</button>
+                        <button class="admin-button" id="letter-send" type="button" disabled>Envoyer maintenant à tous</button>
+                        <button class="admin-button is-secondary" id="letter-preview-toggle" type="button" disabled>Voir l’aperçu</button>
+                    </div>
+                    <p class="admin-status" id="letter-status" role="status" aria-live="polite"></p>
+                    <div class="admin-letter-preview" id="letter-preview" hidden>
+                        <p class="admin-letter-subject" id="letter-subject"></p>
+                        <iframe id="letter-frame" title="Aperçu de la lettre" sandbox="allow-same-origin"></iframe>
+                    </div>
+                    <details class="admin-letter-history" id="letter-history-wrap" hidden>
+                        <summary>Historique des envois</summary>
+                        <ul id="letter-history"></ul>
+                    </details>
+                </div>
+
+                <h2 class="admin-section-title">Abonnés</h2>
                 <div class="admin-list-toolbar">
                     <label class="admin-search">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>

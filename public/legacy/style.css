@@ -8714,3 +8714,660 @@ html {
     color: #b73535;
     text-decoration: underline;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GLOW UP 2026 — L’envers, version épurée
+   Typographie Geist (titres en bas-de-casse serrés, plus de capitales condensées),
+   fond presque blanc, surfaces blanches à filets fins, bordeaux en accent.
+   Couche finale : elle redéfinit les variables et les titres sans toucher au reste.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    --font-display: "Geist", "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-body: "Quicksand", "Nunito", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --brand-blue: #d3e4f1;
+    /* Le bleu de L’envers, un ton plus doux qu’à l’origine (#d3e4f1) : clair, mais bien bleu. */
+    --blue: #dfeaf4;
+    --blue-deep: #c9dcec;
+    --blue-pale: #eaf2f9;
+    --paper: #ffffff;
+    --ink: #0e1013;
+    --muted: #5d6672;
+    --line: rgba(14, 16, 19, 0.1);
+    --line-soft: rgba(14, 16, 19, 0.07);
+    --line-strong: rgba(14, 16, 19, 0.14);
+    --btn-border: rgba(14, 16, 19, 0.14);
+    --glow-1: transparent;
+    --glow-2: transparent;
+    --glow-3: transparent;
+    --grain-opacity: 0;
+    --panel-blur: rgba(223, 234, 244, 0.8);
+    --panel-blur-scrolled: rgba(255, 255, 255, 0.82);
+    --radius-s: 10px;
+    --radius-m: 16px;
+    --radius-l: 22px;
+    --shadow-1: 0 1px 2px rgba(14, 16, 19, 0.04);
+    --shadow-2: 0 2px 6px rgba(14, 16, 19, 0.04), 0 18px 40px -18px rgba(14, 16, 19, 0.22);
+    --shadow-3: 0 24px 60px -24px rgba(14, 16, 19, 0.35);
+    --glass-bg: rgba(255, 255, 255, 0.66);
+    --glass-bg-strong: rgba(255, 255, 255, 0.88);
+    --glass-line: rgba(14, 16, 19, 0.08);
+    --page-width: 1240px;
+}
+
+:root[data-theme="dark"] {
+    --blue: #0b0d10;
+    --blue-deep: #171b21;
+    --blue-pale: #161a20;
+    --paper: #12151a;
+    --ink: #eef1f4;
+    --muted: #97a1ad;
+    --wine: #e0868b;
+    --line: rgba(238, 241, 244, 0.12);
+    --line-soft: rgba(238, 241, 244, 0.08);
+    --line-strong: rgba(238, 241, 244, 0.16);
+    --btn-border: rgba(238, 241, 244, 0.2);
+    --panel-blur: rgba(11, 13, 16, 0.78);
+    --panel-blur-scrolled: rgba(11, 13, 16, 0.86);
+    --glass-bg: rgba(22, 26, 32, 0.7);
+    --glass-bg-strong: rgba(18, 21, 26, 0.9);
+    --glass-line: rgba(238, 241, 244, 0.1);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-2: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+/* ── Base ── */
+/* Texte en Quicksand, version plus soignée : graisse 500, interligne aéré, encre plus dense. */
+body {
+    background: var(--blue);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16.5px;
+    font-weight: 500;
+    line-height: 1.68;
+    letter-spacing: 0.003em;
+    font-optical-sizing: auto;
+}
+
+p,
+li,
+.home-article-desc,
+.fil-card-summary,
+.article-header p,
+.article-deck {
+    font-weight: 500;
+}
+
+.article-body p {
+    font-size: 1.06rem;
+    line-height: 1.8;
+    color: color-mix(in srgb, var(--ink) 88%, var(--blue));
+}
+
+strong,
+b {
+    font-weight: 700;
+}
+
+.football-header h3 {
+    font-family: var(--font-display);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    text-transform: none;
+}
+
+body::before,
+body::after {
+    display: none;
+}
+
+::selection {
+    background: var(--wine);
+    color: #fff;
+}
+
+/* ── Titres : Geist gras, bas-de-casse, approche serrée ── */
+h1,
+h2,
+h3,
+.rub-card-title,
+.explore-link,
+.market-name,
+.article-box-title,
+.radio-station-name,
+.menu-links a,
+.quote-text,
+.footer-logo {
+    font-family: var(--font-display);
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    text-transform: none;
+}
+
+h1,
+h2 {
+    color: var(--ink);
+    line-height: 1.04;
+}
+
+.hero-text h1,
+#lead-title {
+    font-size: clamp(2.2rem, 4.2vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+}
+
+.article-header h1,
+#article-title {
+    max-width: 18ch;
+    margin-inline: auto;
+    font-size: clamp(2.3rem, 5vw, 4.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+}
+
+.rubrique-header h1,
+#rubrique-title,
+.legal-head h1,
+.admin-view-head h1 {
+    font-size: clamp(2.6rem, 6vw, 5rem);
+    letter-spacing: -0.04em;
+    color: var(--ink);
+}
+
+.section-title-header,
+#articles-title,
+#related-title,
+.related-articles > h2 {
+    font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+    letter-spacing: -0.04em;
+    color: var(--ink);
+}
+
+.fil-card-title,
+.home-article-card h3,
+.related-card h3,
+.rub-card-title,
+.rub-featured-copy h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    text-transform: none;
+    color: var(--ink);
+}
+
+.home-article-card h3,
+.related-card h3,
+.rub-card-title {
+    font-size: clamp(1.08rem, 1.4vw, 1.26rem);
+}
+
+.home-article-card:nth-child(1) .home-article-copy h3,
+.rub-featured-copy h3 {
+    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+}
+
+.article-body h2 {
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    border-top-color: var(--line-soft);
+}
+
+/* Lettrine : simple et nette, en Geist */
+.article-body section:first-child p:first-of-type::first-letter {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 3.4em;
+    letter-spacing: -0.04em;
+}
+
+/* Petits libellés (sur-titres, catégories) : discrets, bordeaux */
+.sur-titre,
+.section-kicker,
+.card-category,
+.tag-category,
+.admin-article-category {
+    letter-spacing: 0.08em;
+}
+
+/* ── En-tête ── */
+.main-header {
+    border-bottom: 1px solid transparent;
+}
+
+body.is-scrolled .main-header {
+    border-bottom-color: var(--line-soft);
+    box-shadow: none;
+}
+
+.masthead-meta {
+    border-bottom-color: var(--line-soft);
+    background: transparent;
+}
+
+.main-nav {
+    border-bottom-color: var(--line-soft);
+}
+
+.main-nav a {
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--muted);
+}
+
+.main-nav a:hover,
+.main-nav a.active {
+    color: var(--ink);
+}
+
+.main-nav a::after {
+    bottom: -9px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--wine);
+}
+
+.btn-abonner,
+.home-more button,
+.search-field button,
+.btn-submit {
+    font-size: 0.82rem;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+    text-transform: none;
+}
+
+.menu-btn {
+    font-weight: 600;
+}
+
+/* ── Cartes : surfaces blanches, filet fin, ombre au survol seulement ── */
+.home-article-card,
+.related-card,
+.rub-card,
+.fil-card,
+.market-card,
+.hero-text,
+.rub-featured-card {
+    border: 1px solid var(--line-soft);
+    background: var(--paper);
+    box-shadow: var(--shadow-1);
+}
+
+.home-article-card,
+.related-card,
+.rub-card,
+.fil-card {
+    border-radius: var(--radius-l);
+}
+
+.home-article-card:hover,
+.related-card:hover,
+.rub-card:hover,
+.fil-card:hover {
+    border-color: var(--line);
+    box-shadow: var(--shadow-2);
+}
+
+.home-article-desc,
+.fil-card-summary,
+.rub-card p,
+.related-card p {
+    color: var(--muted);
+}
+
+/* ── Fil « En direct » : bandeau bordeaux, comme à l’origine ── */
+.fil-matin {
+    border-radius: var(--radius-l);
+}
+
+.fil-matin h2,
+.fil-matin #fil-title,
+.fil-matin .section-title-header {
+    color: #fff;
+    font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+    letter-spacing: -0.04em;
+}
+
+/* ── Sections pleines : bordeaux franc, sans dégradé ── */
+.explore-section,
+footer#newsletter .footer-top {
+    background: var(--wine);
+}
+
+:root[data-theme="dark"] .explore-section,
+:root[data-theme="dark"] footer#newsletter .footer-top {
+    background: #4a1a1f;
+}
+
+.explore-left h2,
+.footer-top h2 {
+    color: #fff;
+    font-size: clamp(2.2rem, 4.6vw, 3.8rem);
+    letter-spacing: -0.035em;
+}
+
+.explore-link {
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ── Pied de page ── */
+.footer-bottom,
+.article-footer {
+    border-top: 1px solid var(--line-soft);
+    background: var(--blue);
+}
+
+.footer-nav-bottom a {
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-transform: none;
+}
+
+/* ── Menu plein écran : grandes rubriques en Geist ── */
+.menu-links a {
+    font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+    letter-spacing: -0.035em;
+    font-weight: 700;
+}
+
+.menu-links .menu-link-aside,
+.menu-links .menu-install {
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* ── Encadrés, citations, bourse ── */
+.article-box-title {
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+}
+
+.market-name {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.radio-station-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* ── Formulaires de l'admin : titre de l'article en Geist ── */
+.admin-app .admin-field-title input:not([type="file"]) {
+    font-size: 1.45rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    text-transform: none;
+}
+
+@media (max-width: 560px) {
+    .hero-text h1,
+    #lead-title {
+        font-size: clamp(1.9rem, 8.4vw, 2.5rem);
+    }
+
+    .article-header h1,
+    #article-title {
+        font-size: clamp(1.9rem, 8.6vw, 2.6rem);
+    }
+
+    .rubrique-header h1,
+    #rubrique-title {
+        font-size: clamp(2.2rem, 11vw, 3rem);
+    }
+
+    .menu-links a {
+        font-size: 2rem;
+    }
+}
+
+/* ── Finitions du glow up ── */
+/* Pas de lettrine : l'article commence comme un texte, nettement. */
+.article-body section:first-child p:first-of-type::first-letter {
+    float: none;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+}
+
+/* Podcast : titre d'épisode à taille raisonnable */
+.podcast-info h2,
+#podcast-title {
+    font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+}
+
+/* Pied de page : une ligne alignée — logo, rubriques, liens légaux */
+footer#newsletter .footer-bottom {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px 36px;
+}
+
+footer#newsletter .footer-nav-bottom {
+    justify-content: center;
+}
+
+.footer-legal a,
+.footer-bottom .footer-legal a,
+.admin-footer-link {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-transform: none;
+}
+
+.footer-nav-bottom a {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.footer-nav-bottom a:hover {
+    color: var(--ink);
+}
+
+@media (max-width: 900px) {
+    footer#newsletter .footer-bottom {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+    }
+
+    footer#newsletter .footer-nav-bottom,
+    .footer-legal {
+        justify-content: flex-start;
+    }
+}
+
+/* Tous les titres de section à la même échelle (football, bourse, vidéos, articles liés…) */
+main .section-title-header,
+.section-heading .section-title-header,
+.football-section .section-title-header,
+.markets-section .section-title-header,
+.videos-section .section-title-header {
+    font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+
+/* ═══ Admin : carte « La lettre du jour » ═══ */
+.admin-letter {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 28px;
+}
+
+.admin-letter-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.admin-letter-head .admin-card-title {
+    margin: 0;
+}
+
+.admin-letter-config {
+    margin: 0;
+    padding: 12px 14px;
+    border-left: 3px solid #1a5f2a;
+    border-radius: 0 10px 10px 0;
+    background: var(--blue-pale);
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+
+.admin-letter-config.is-error {
+    border-left-color: #d68910;
+}
+
+/* Interrupteur */
+.admin-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-switch-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex: none;
+    border-radius: 999px;
+    background: var(--line-strong);
+    transition: background var(--fast) ease;
+}
+
+.admin-switch-track::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    content: "";
+    transition: transform var(--smooth) var(--ease-out);
+}
+
+.admin-switch input:checked + .admin-switch-track {
+    background: #1a5f2a;
+}
+
+.admin-switch input:checked + .admin-switch-track::after {
+    transform: translateX(18px);
+}
+
+.admin-switch input:focus-visible + .admin-switch-track {
+    outline: 2px solid var(--wine);
+    outline-offset: 3px;
+}
+
+.admin-switch input:disabled + .admin-switch-track {
+    opacity: 0.5;
+}
+
+.admin-letter .admin-status {
+    margin: 0;
+}
+
+.admin-letter-preview[hidden] {
+    display: none;
+}
+
+.admin-letter-subject {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.admin-letter-preview iframe {
+    display: block;
+    width: 100%;
+    height: 720px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-m);
+    background: #eef2f6;
+}
+
+.admin-letter-history summary {
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-letter-history ul {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-letter-history li {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--blue-pale);
+    color: var(--ink);
+    font-size: 0.78rem;
+}
+
+.admin-letter-history li.is-failed {
+    color: #b73535;
+}
+
+.admin-section-title {
+    margin: 8px 0 14px;
+    font-size: 1.4rem;
+    letter-spacing: -0.03em;
+}
+
+/* Admin : boutons en bas-de-casse, comme le site */
+.admin-app .admin-button,
+.admin-segmented button,
+.admin-back,
+.admin-header-link {
+    font-size: 0.82rem;
+    letter-spacing: -0.005em;
+    text-transform: none;
+}
+
+/* « En direct » (bordeaux) : libellés clairs, lisibles en mode clair comme sombre */
+.fil-matin .sur-titre,
+:root[data-theme="dark"] .fil-matin .sur-titre {
+    color: rgba(255, 255, 255, 0.72);
+}

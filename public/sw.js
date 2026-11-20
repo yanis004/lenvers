@@ -2,7 +2,7 @@
 // — Pages : réseau d'abord (toujours l'actu la plus fraîche), copie en cache si hors ligne.
 // — Styles, scripts, images, polices : cache d'abord, rafraîchi en arrière-plan.
 // — API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v3";
+const VERSION = "lenvers-v4";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE_URL = "/legacy/hors-ligne.html";

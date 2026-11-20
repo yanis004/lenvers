@@ -1521,7 +1521,7 @@
         }
     });
 
-    // ── Newsletter : inscrits à la lettre du matin ──
+    // ── Newsletter : inscrits à la lettre du soir ──
     const newsletterList = document.getElementById("newsletter-list");
     const newsletterSummary = document.getElementById("newsletter-summary");
     const newsletterFilter = document.getElementById("newsletter-filter");
@@ -1611,6 +1611,100 @@
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     });
 
+    // ── Lettre du jour : envoi via Brevo, interrupteur automatique, aperçu et historique ──
+    const letterConfig = document.getElementById("letter-config");
+    const letterAuto = document.getElementById("letter-auto");
+    const letterTest = document.getElementById("letter-test");
+    const letterSend = document.getElementById("letter-send");
+    const letterPreviewToggle = document.getElementById("letter-preview-toggle");
+    const letterPreview = document.getElementById("letter-preview");
+    const letterFrame = document.getElementById("letter-frame");
+    const letterSubject = document.getElementById("letter-subject");
+    const letterStatus = document.getElementById("letter-status");
+    const letterHistoryWrap = document.getElementById("letter-history-wrap");
+    const letterHistory = document.getElementById("letter-history");
+    const historyDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    const KIND_LABELS = { auto: "Automatique", manual: "Manuel", test: "Test" };
+
+    async function loadLetter() {
+        let state;
+        try {
+            state = await requestJson("/api/admin/newsletter/issue", { cache: "no-store" });
+        } catch (error) {
+            letterConfig.textContent = error.message;
+            letterConfig.classList.add("is-error");
+            return;
+        }
+        letterConfig.classList.toggle("is-error", !state.configured);
+        letterConfig.textContent = state.configured
+            ? `Expéditeur : ${state.sender}. ${state.autoEnabled ? "La lettre part chaque jour à 18h avec les articles publiés dans la journée (rien n’est envoyé s’il n’y en a aucun)." : "Envoi automatique désactivé."}`
+            : `Pour envoyer la lettre, il manque sur le serveur : ${state.missing.join(", ")}. Ajoute ces variables dans Netlify (et dans .env.local pour les essais).`;
+        letterAuto.checked = state.autoEnabled;
+        letterAuto.disabled = false;
+        letterTest.disabled = !state.configured || !state.preview;
+        letterSend.disabled = !state.configured;
+        letterPreviewToggle.disabled = !state.preview;
+        if (state.preview) {
+            letterSubject.textContent = `Objet : ${state.preview.subject}${state.preview.fromToday ? "" : " — aperçu avec les derniers articles (aucun publié aujourd’hui)"}`;
+            letterFrame.srcdoc = state.preview.html;
+        }
+        letterHistory.replaceChildren(...state.history.map((issue) => {
+            const item = document.createElement("li");
+            item.className = `is-${issue.status}`;
+            const outcome = issue.status === "sent"
+                ? `${issue.recipient_count} destinataire${issue.recipient_count > 1 ? "s" : ""}`
+                : issue.status === "failed" ? `échec : ${issue.error || "erreur inconnue"}` : "non envoyée";
+            item.textContent = `${historyDate.format(new Date(issue.created_at))} · ${KIND_LABELS[issue.kind] || issue.kind} · ${outcome} · ${issue.subject}`;
+            return item;
+        }));
+        letterHistoryWrap.hidden = !state.history.length;
+    }
+
+    letterAuto.addEventListener("change", async () => {
+        letterAuto.disabled = true;
+        try {
+            await requestJson("/api/admin/newsletter/issue", {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ autoEnabled: letterAuto.checked })
+            });
+            letterStatus.textContent = letterAuto.checked ? "Envoi automatique activé : prochaine lettre à 18h." : "Envoi automatique désactivé.";
+            await loadLetter();
+        } catch (error) {
+            letterAuto.checked = !letterAuto.checked;
+            letterStatus.textContent = error.message;
+        } finally {
+            letterAuto.disabled = false;
+        }
+    });
+
+    async function sendLetter(action, button) {
+        button.disabled = true;
+        letterStatus.textContent = action === "test" ? "Envoi du test…" : "Envoi en cours…";
+        try {
+            const result = await requestJson("/api/admin/newsletter/issue", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action })
+            });
+            letterStatus.textContent = result.message;
+        } catch (error) {
+            letterStatus.textContent = error.message;
+        } finally {
+            button.disabled = false;
+            loadLetter();
+        }
+    }
+
+    letterTest.addEventListener("click", () => sendLetter("test", letterTest));
+    letterSend.addEventListener("click", () => {
+        const active = subscribers.filter((item) => item.status === "subscribed").length;
+        if (!window.confirm(`Envoyer la lettre du jour maintenant à ${active} abonné${active > 1 ? "s" : ""} ? Fais d’abord un test si ce n’est pas déjà fait.`)) return;
+        sendLetter("send", letterSend);
+    });
+    letterPreviewToggle.addEventListener("click", () => {
+        letterPreview.hidden = !letterPreview.hidden;
+        letterPreviewToggle.textContent = letterPreview.hidden ? "Voir l’aperçu" : "Masquer l’aperçu";
+    });
+
     async function initialize() {
         showView(location.hash.slice(1) || "articles");
         await window.siteDataReady;
@@ -1618,6 +1712,7 @@
         loadPodcastFeeds();
         loadRadio();
         loadNewsletter();
+        loadLetter();
         Object.entries(mediaData).forEach(([key, category]) => {
             const option = document.createElement("option");
             option.value = key;
