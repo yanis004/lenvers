@@ -18,6 +18,32 @@
     const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
     const currencySymbol = { EUR: "€", USD: "$", GBP: "£" };
 
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const countObserver = "IntersectionObserver" in window && !reduceMotion
+        ? new IntersectionObserver((entries) => entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            countObserver.unobserve(entry.target);
+            entry.target._countUp?.();
+        }), { threshold: 0.4 })
+        : null;
+
+    function countUp(element, target, format) {
+        if (!countObserver || !Number.isFinite(target)) return;
+        const finalText = element.textContent;
+        element._countUp = () => {
+            const start = performance.now();
+            const from = target * 0.985;
+            const step = (now) => {
+                const progress = Math.min(1, (now - start) / 900);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                element.textContent = progress < 1 ? format(from + (target - from) * eased) : finalText;
+                if (progress < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        };
+        countObserver.observe(element);
+    }
+
     function buildSection() {
         const section = document.createElement("section");
         section.id = "markets-section";
@@ -70,6 +96,8 @@
         price.className = "market-price";
         const unit = quote.symbol === "EUR/USD" ? "" : currencySymbol[quote.currency] || quote.currency || "";
         price.textContent = `${priceFormat(quote.price, quote.symbol)}${unit && quote.symbol !== "FCHI" ? ` ${unit}` : ""}`;
+        // Le cours « monte » jusqu'à sa valeur quand la carte apparaît à l'écran.
+        countUp(price, quote.price, (value) => `${priceFormat(value, quote.symbol)}${unit && quote.symbol !== "FCHI" ? ` ${unit}` : ""}`);
 
         const foot = document.createElement("div");
         foot.className = "market-foot";

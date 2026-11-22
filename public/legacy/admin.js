@@ -480,11 +480,58 @@
                 viewLink.textContent = "Voir";
                 viewLink.setAttribute("aria-label", `Voir l’article : ${article.titre}`);
                 actions.append(viewLink);
+                const notifyButton = document.createElement("button");
+                notifyButton.type = "button";
+                notifyButton.className = "notify-article";
+                notifyButton.textContent = "Notifier";
+                notifyButton.title = "Envoyer une alerte sur les téléphones des lecteurs abonnés";
+                notifyButton.addEventListener("click", () => notifyReaders(article, notifyButton));
+                actions.append(notifyButton);
             }
             actions.append(deleteButton);
             item.append(thumb, copy, actions);
             list.append(item);
         });
+    }
+
+    // Alerte (notification push) vers les lecteurs abonnés, pour un article publié.
+    async function notifyReaders(article, button) {
+        let info = null;
+        try {
+            info = await requestJson("/api/admin/push", { cache: "no-store" });
+        } catch (error) {
+            setStatus(error.message, "error");
+            return;
+        }
+        if (info.migrationMissing) {
+            setStatus(info.error, "error");
+            return;
+        }
+        if (!info.configured) {
+            setStatus(`Alertes non configurées sur le serveur : ${info.missing.join(", ")} manquant(s) dans Netlify.`, "error");
+            return;
+        }
+        if (!info.subscribers) {
+            setStatus("Aucun lecteur n’a encore activé les alertes : rien à envoyer pour le moment.", "error");
+            return;
+        }
+        const count = info.subscribers;
+        if (!window.confirm(`Envoyer une alerte pour « ${article.titre} » à ${count} appareil${count > 1 ? "s" : ""} ?
+
+À réserver aux articles importants : trop d’alertes font fuir les lecteurs.`)) return;
+        button.disabled = true;
+        try {
+            const result = await requestJson("/api/admin/push", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ slug: article.slug })
+            });
+            setStatus(`Alerte envoyée à ${result.sent} appareil${result.sent > 1 ? "s" : ""}.${result.failed ? ` ${result.failed} échec(s).` : ""}${result.removed ? ` ${result.removed} abonnement(s) expiré(s) retiré(s).` : ""}`);
+        } catch (error) {
+            setStatus(error.message, "error");
+        } finally {
+            button.disabled = false;
+        }
     }
 
     function toRequestBody(article, overrides = {}) {
@@ -538,6 +585,46 @@
             setStatus(error.message, "error");
         }
     }
+
+    // Aperçu : l'article tel que les lecteurs le verront, dans un nouvel onglet, sans rien enregistrer.
+    // Le contenu passe par le stockage local du navigateur (même site), jamais par le serveur.
+    document.getElementById("preview-article")?.addEventListener("click", () => {
+        let sections;
+        try {
+            sections = parseSections(fields.content.value).concat(readBoxes());
+        } catch (error) {
+            setStatus(error.message, "error");
+            fields.content.focus();
+            return;
+        }
+        const categoryKey = categorySelect.value;
+        const category = mediaData[categoryKey];
+        const existing = editingSlug ? homeArticles.find((article) => article.slug === editingSlug) : null;
+        const preview = {
+            slug: existing?.slug || "apercu",
+            titre: fields.title.value.trim() || "Titre de l’article",
+            desc: fields.deck.value.trim(),
+            type: fields.type.value.trim(),
+            categoryKey: categoryKey || "",
+            categorie: category?.titre || "Rubrique",
+            categoryTitle: category?.titre || "",
+            image: fields.image.value.trim(),
+            alt: fields.alt.value.trim(),
+            imageCredit: fields.credit.value.trim() || null,
+            sourceUrl: existing?.sourceUrl || null,
+            sourceName: existing?.sourceName || null,
+            generatedBy: existing?.generatedBy || null,
+            dateISO: existing?.dateISO || new Date().toISOString(),
+            sections
+        };
+        try {
+            window.localStorage.setItem("lenvers-admin-preview", JSON.stringify({ article: preview, at: Date.now() }));
+        } catch {
+            setStatus("Aperçu impossible : le stockage du navigateur est désactivé.", "error");
+            return;
+        }
+        window.open("/legacy/article.html?preview=1", "lenvers-apercu");
+    });
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();

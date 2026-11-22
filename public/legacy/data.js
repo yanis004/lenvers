@@ -261,14 +261,56 @@ function applyFrenchSpacing(article) {
     article.desc = frenchSpacing(article.desc);
 }
 
-window.siteDataReady = (async () => {
+// Cache de navigation : les données du site restent 45 secondes dans la session.
+// En passant d'une page à l'autre, la suivante s'affiche aussitôt, puis les données sont
+// rafraîchies en arrière-plan pour la page d'après. L'administration lit toujours le serveur.
+const SITE_DATA_CACHE_KEY = "lenvers-site-data";
+const SITE_DATA_CACHE_MS = 45000;
+const useSiteDataCache = !/admin/i.test(location.pathname);
+
+function readSiteDataCache() {
+    if (!useSiteDataCache) return null;
     try {
-        const response = await fetch("/api/site-data", { cache: "no-store" });
-        if (!response.ok) {
-            const result = await response.json().catch(() => ({}));
-            throw new Error(result.error || `Chargement Supabase impossible (${response.status}).`);
+        const stored = JSON.parse(window.sessionStorage.getItem(SITE_DATA_CACHE_KEY) || "null");
+        return stored && Date.now() - stored.at < SITE_DATA_CACHE_MS ? stored.data : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeSiteDataCache(data) {
+    if (!useSiteDataCache) return;
+    try {
+        window.sessionStorage.setItem(SITE_DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
+    } catch { /* stockage plein ou désactivé : on lira le serveur à chaque page */ }
+}
+
+async function fetchSiteData() {
+    const response = await fetch("/api/site-data", { cache: "no-store" });
+    if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || `Chargement Supabase impossible (${response.status}).`);
+    }
+    const data = await response.json();
+    writeSiteDataCache(data);
+    return data;
+}
+
+window.siteDataReady = (async () => {
+    const cached = readSiteDataCache();
+    if (cached) {
+        try {
+            installSiteData(cached);
+            window.dispatchEvent(new CustomEvent("lenvers:data-loaded"));
+            // Rafraîchi en arrière-plan pour la page suivante (sans redessiner celle-ci).
+            window.setTimeout(() => fetchSiteData().catch(() => {}), 1500);
+            return { source: "cache" };
+        } catch {
+            /* cache invalide : on lit le serveur */
         }
-        installSiteData(await response.json());
+    }
+    try {
+        installSiteData(await fetchSiteData());
         window.dispatchEvent(new CustomEvent("lenvers:data-loaded"));
         return { source: "supabase" };
     } catch (error) {

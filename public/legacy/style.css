@@ -10288,3 +10288,266 @@ html[data-theme="dark"] .search-page-form button {
         width: auto;
     }
 }
+
+/* Admin : bouton secondaire (Aperçu) */
+.admin-app .admin-button.admin-button-ghost {
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: none;
+}
+
+.admin-app .admin-button.admin-button-ghost:hover {
+    border-color: var(--wine);
+    color: var(--wine);
+}
+
+/* Aperçu d'un article non publié */
+.preview-banner {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    padding: 10px var(--page-gutter);
+    background: #b45309;
+    color: #fff;
+    font: 700 0.88rem/1.35 var(--font-body);
+    text-align: center;
+}
+
+html.is-preview .article-byline .save-btn {
+    display: none;
+}
+
+/* Alertes : bouton du menu (icône cloche) */
+.menu-links .menu-alerts::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E");
+}
+
+.menu-links .menu-alerts[data-state="on"] {
+    color: #9ee6b0;
+}
+
+.menu-links .menu-alerts:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Message de confirmation flottant */
+.site-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 300;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 13px 20px;
+    border-radius: 999px;
+    background: var(--menu-bg);
+    color: #fff;
+    font: 600 0.92rem/1.35 var(--font-body);
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 18px) scale(0.96);
+    transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out);
+}
+
+.site-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.site-toast[data-kind="success"] {
+    background: #1f6b3a;
+}
+
+.site-toast[data-kind="error"] {
+    background: #8d2b2b;
+}
+
+/* Fin d'article : alertes */
+.article-end-alerts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    padding: 16px 18px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-l);
+}
+
+.article-end-alerts p {
+    margin: 0;
+    font: 600 0.95rem/1.4 var(--font-body);
+}
+
+.article-end-alerts .end-btn[data-state="on"] {
+    border-color: #1f6b3a;
+    color: #1f6b3a;
+}
+
+html[data-theme="dark"] .article-end-alerts .end-btn[data-state="on"] {
+    border-color: #6fcf8e;
+    color: #6fcf8e;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MICRO-ANIMATIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Halo lumineux qui suit la souris sur les cartes (ordinateur) */
+.fil-card,
+.related-card,
+.article-end-next {
+    position: relative;
+}
+
+.home-article-card::after,
+.rub-card::after,
+.related-card::after,
+.fil-card::after,
+.article-end-next::after,
+.market-card::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(255, 255, 255, 0.22), transparent 60%);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms var(--ease-out);
+}
+
+html[data-theme="dark"] .home-article-card::after,
+html[data-theme="dark"] .rub-card::after,
+html[data-theme="dark"] .related-card::after,
+html[data-theme="dark"] .fil-card::after,
+html[data-theme="dark"] .article-end-next::after,
+html[data-theme="dark"] .market-card::after {
+    background: radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(211, 228, 241, 0.1), transparent 60%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-article-card:hover::after,
+    .rub-card:hover::after,
+    .related-card:hover::after,
+    .fil-card:hover::after,
+    .article-end-next:hover::after,
+    .market-card:hover::after {
+        opacity: 1;
+    }
+}
+
+/* Appui : les cartes et les boutons s'enfoncent légèrement sous le doigt */
+.home-article-card,
+.rub-card,
+.related-card,
+.fil-card,
+.article-end-next,
+.search-chip,
+.end-btn,
+.reading-tool,
+.btn-abonner,
+.icon-circle,
+.theme-toggle,
+.menu-btn,
+.main-nav a,
+.save-btn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-article-card:active,
+.rub-card:active,
+.related-card:active,
+.fil-card:active,
+.article-end-next:active {
+    transform: scale(0.985);
+    transition-duration: 120ms;
+}
+
+.search-chip:active,
+.end-btn:active,
+.btn-abonner:active,
+.icon-circle:active,
+.theme-toggle:active,
+.menu-btn:active,
+.main-nav a:active {
+    transform: scale(0.94);
+    transition: transform 120ms var(--ease-out);
+}
+
+/* « Lire plus tard » : petit rebond quand on enregistre */
+.save-btn.just-saved svg {
+    animation: save-pop 420ms var(--ease-out);
+}
+
+@keyframes save-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35) rotate(-8deg); }
+    70% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+/* Liens dans le texte des articles : le soulignement s'épaissit au survol */
+.article-body p a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-thickness var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.article-body p a:hover {
+    text-decoration-thickness: 3px;
+}
+
+/* Rubriques du menu : légère glissade au survol */
+@media (hover: hover) {
+    .menu-links a {
+        transition: transform var(--fast) var(--ease-out), color var(--fast) var(--ease);
+    }
+
+    .menu-links a:hover {
+        transform: translateX(6px);
+    }
+}
+
+/* Badge et pastilles : apparition douce */
+.new-badge,
+.card-time {
+    animation: soft-in 480ms var(--ease-out) both;
+}
+
+@keyframes soft-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-article-card:active,
+    .rub-card:active,
+    .related-card:active,
+    .fil-card:active,
+    .article-end-next:active,
+    .search-chip:active,
+    .end-btn:active,
+    .btn-abonner:active,
+    .icon-circle:active,
+    .theme-toggle:active,
+    .menu-btn:active,
+    .main-nav a:active {
+        transform: none;
+    }
+
+    .save-btn.just-saved svg,
+    .new-badge,
+    .card-time {
+        animation: none;
+    }
+
+    .menu-links a:hover {
+        transform: none;
+    }
+}

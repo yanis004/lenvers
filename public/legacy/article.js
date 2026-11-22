@@ -4,7 +4,27 @@
     const body = document.getElementById("article-content");
     const params = new URLSearchParams(window.location.search);
     const slug = params.get("slug");
-    const article = slug ? getArticleBySlug(slug) : null;
+    // Aperçu depuis l'administration : article lu dans le stockage local, non publié.
+    let previewArticle = null;
+    if (params.has("preview")) {
+        try {
+            const stored = JSON.parse(window.localStorage.getItem("lenvers-admin-preview") || "null");
+            if (stored?.article && Array.isArray(stored.article.sections)) previewArticle = stored.article;
+        } catch { /* aperçu illisible : page « introuvable » */ }
+        if (previewArticle) {
+            document.documentElement.classList.add("is-preview");
+            const banner = document.createElement("div");
+            banner.className = "preview-banner";
+            banner.setAttribute("role", "status");
+            banner.textContent = "Aperçu — cet article n’est pas encore publié. Les lecteurs le verront ainsi.";
+            document.body.prepend(banner);
+            const robots = document.createElement("meta");
+            robots.name = "robots";
+            robots.content = "noindex";
+            document.head.append(robots);
+        }
+    }
+    const article = previewArticle || (slug ? getArticleBySlug(slug) : null);
 
     if (!article) {
         document.title = "Article introuvable — L’envers";

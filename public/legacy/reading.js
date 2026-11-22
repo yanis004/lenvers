@@ -224,6 +224,33 @@
             end.append(nextLink);
         }
 
+        // Alertes : seulement si le navigateur peut les recevoir (ou iPhone avec l'appli à installer).
+        const push = window.lenversPush;
+        if (push) {
+            const alerts = el("div", { className: "article-end-alerts", hidden: true });
+            const alertsText = el("p", { text: "Recevez une alerte sur cet appareil quand un article important sort." });
+            const alertsButton = el("button", { type: "button", className: "end-btn" });
+            const refresh = async () => {
+                const state = await push.state().catch(() => "unsupported");
+                alerts.hidden = state === "unsupported";
+                alertsButton.dataset.state = state;
+                alertsButton.disabled = state === "blocked";
+                alertsButton.textContent = state === "on" ? "Alertes activées ✓"
+                    : state === "blocked" ? "Bloquées par le navigateur"
+                    : state === "needs-install" ? "Installer l’appli pour les alertes"
+                    : "Activer les alertes";
+            };
+            alertsButton.addEventListener("click", async () => {
+                alertsButton.disabled = true;
+                await push.toggle();
+                refresh();
+            });
+            window.addEventListener("lenvers:push-changed", refresh);
+            alerts.append(alertsText, alertsButton);
+            end.append(alerts);
+            refresh();
+        }
+
         const letter = el("form", { className: "article-end-letter", noValidate: true });
         const emailId = "end-letter-email";
         const status = el("p", { className: "article-end-status", role: "status", ariaLive: "polite" });

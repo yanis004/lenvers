@@ -6,6 +6,18 @@ export async function proxy(request) {
     const { pathname } = request.nextUrl;
     const loginPath = "/adminlogin";
 
+    // Page article : servie avec ses balises de partage et de référencement (titre, photo, résumé).
+    // Réécriture interne, l'adresse affichée reste la même. « shell=1 » donne la page statique d'origine.
+    if (pathname === "/legacy/article.html") {
+        const slug = request.nextUrl.searchParams.get("slug");
+        if (!slug || request.nextUrl.searchParams.has("shell") || request.nextUrl.searchParams.has("preview")) {
+            return NextResponse.next();
+        }
+        const target = new URL("/api/article-page", request.url);
+        target.searchParams.set("slug", slug);
+        return NextResponse.rewrite(target);
+    }
+
     if (pathname === "/adminlogin.html" || pathname === "/legacy/adminlogin.html") {
         const loginUrl = new URL(loginPath, request.url);
         loginUrl.searchParams.set("next", "admin");
@@ -71,6 +83,7 @@ export async function proxy(request) {
 
 export const config = {
     matcher: [
+        "/legacy/article.html",
         "/admin/:path*",
         "/admin.html",
         "/adminlogin.html",

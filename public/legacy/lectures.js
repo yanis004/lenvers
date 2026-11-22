@@ -160,6 +160,10 @@ const savedArticles = (() => {
                 document.querySelectorAll(`.save-btn[data-slug="${CSS.escape(slug)}"]`).forEach((other) => {
                     syncButton(other, result.saved);
                 });
+                if (result.saved) {
+                    button.classList.add("just-saved");
+                    window.setTimeout(() => button.classList.remove("just-saved"), 500);
+                }
                 announce(result.saved
                     ? result.accountSynced
                         ? "Article ajouté à tes lectures synchronisées."

@@ -111,6 +111,13 @@
     installButton.textContent = "Installer l’application";
     installButton.hidden = true;
 
+    // Bouton « Activer les alertes » (notifications push), lui aussi dans le menu.
+    const alertsButton = document.createElement("button");
+    alertsButton.type = "button";
+    alertsButton.className = "menu-link-aside menu-install menu-alerts";
+    alertsButton.textContent = "Activer les alertes";
+    alertsButton.hidden = true;
+
     if (menuPanel && menuButton) {
         const menu = document.createElement("nav");
         menu.className = "menu-links";
@@ -133,7 +140,7 @@
         readerLink.className = "menu-link-aside";
         readerLink.textContent = "Synchroniser mes lectures";
         menu.append(readerLink);
-        menu.append(installButton);
+        menu.append(installButton, alertsButton);
 
         // Lecteur connecté : le lien de synchronisation devient « Se déconnecter ».
         Promise.resolve(window.savedArticlesReady).then(() => {
@@ -167,7 +174,7 @@
             });
             menu.append(savedLink);
             menu.append(readerLink);
-            menu.append(installButton);
+            menu.append(installButton, alertsButton);
         });
 
         menuButton.addEventListener("click", () => {
@@ -622,6 +629,118 @@
         dialog.showModal();
     }
 
+    // ── Alertes (notifications push) ──
+    // iPhone/iPad : uniquement depuis l'application installée (exigence d'Apple, iOS 16.4+).
+    const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+        && (location.protocol === "https:" || location.hostname === "localhost");
+    const toast = (message, kind = "") => {
+        let box = document.querySelector(".site-toast");
+        if (!box) {
+            box = document.createElement("div");
+            box.className = "site-toast";
+            box.setAttribute("role", "status");
+            box.setAttribute("aria-live", "polite");
+            document.body.append(box);
+        }
+        box.textContent = message;
+        box.dataset.kind = kind;
+        box.classList.remove("is-visible");
+        void box.offsetWidth;
+        box.classList.add("is-visible");
+        window.clearTimeout(box._timer);
+        box._timer = window.setTimeout(() => box.classList.remove("is-visible"), 4200);
+    };
+    window.lenversToast = toast;
+    const keyToBytes = (base64) => {
+        const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+        return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+    };
+    const currentSubscription = async () => {
+        if (!pushSupported) return null;
+        const registration = await navigator.serviceWorker.ready;
+        return registration.pushManager.getSubscription();
+    };
+    const lenversPush = {
+        // « unsupported », « needs-install » (iPhone hors appli), « blocked », « on », « off »
+        async state() {
+            if (!pushSupported) return isAppleMobile && !isInstalled ? "needs-install" : "unsupported";
+            if (Notification.permission === "denied") return "blocked";
+            return (await currentSubscription()) ? "on" : "off";
+        },
+        async enable() {
+            const permission = await Notification.requestPermission();
+            if (permission !== "granted") {
+                throw new Error(permission === "denied"
+                    ? "Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur."
+                    : "Autorisation non accordée.");
+            }
+            const keyResponse = await fetch("/api/push/key");
+            const keyResult = await keyResponse.json().catch(() => ({}));
+            if (!keyResponse.ok) throw new Error(keyResult.error || "Les alertes ne sont pas disponibles.");
+            const registration = await navigator.serviceWorker.ready;
+            const subscription = await registration.pushManager.getSubscription()
+                || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(keyResult.publicKey) });
+            const response = await fetch("/api/push/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ subscription: subscription.toJSON() })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                // Pas enregistré côté serveur : on retire aussi l'abonnement local pour rester cohérent.
+                await subscription.unsubscribe().catch(() => {});
+                throw new Error(result.error || "Activation impossible. Réessaie dans un instant.");
+            }
+            return result.message;
+        },
+        async disable() {
+            const subscription = await currentSubscription();
+            if (!subscription) return "Alertes désactivées.";
+            await fetch("/api/push/subscribe", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ endpoint: subscription.endpoint })
+            }).catch(() => {});
+            await subscription.unsubscribe();
+            return "Alertes désactivées sur cet appareil.";
+        },
+        async toggle() {
+            const state = await this.state();
+            if (state === "needs-install") {
+                showAppleInstallHelp();
+                return state;
+            }
+            try {
+                if (state === "on") toast(await this.disable());
+                else toast(await this.enable(), "success");
+            } catch (error) {
+                toast(error.message, "error");
+            }
+            window.dispatchEvent(new CustomEvent("lenvers:push-changed"));
+            return this.state();
+        }
+    };
+    window.lenversPush = lenversPush;
+
+    const updateAlertsButton = async () => {
+        const state = await lenversPush.state().catch(() => "unsupported");
+        alertsButton.hidden = state === "unsupported";
+        alertsButton.dataset.state = state;
+        alertsButton.textContent = state === "on" ? "Alertes activées · désactiver"
+            : state === "blocked" ? "Alertes bloquées par le navigateur"
+            : state === "needs-install" ? "Activer les alertes (appli)"
+            : "Activer les alertes";
+        alertsButton.disabled = state === "blocked";
+    };
+    alertsButton.addEventListener("click", async () => {
+        alertsButton.disabled = true;
+        await lenversPush.toggle();
+        alertsButton.disabled = false;
+        updateAlertsButton();
+    });
+    window.addEventListener("lenvers:push-changed", updateAlertsButton);
+    updateAlertsButton();
+
     installButton.addEventListener("click", async () => {
         if (installPrompt) {
             try {
@@ -650,6 +769,58 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
     document.body.append(backToTop);
+
+    // ── Micro-animation : halo lumineux qui suit la souris sur les cartes (ordinateur seulement) ──
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const glowCards = ".home-article-card, .rub-card, .related-card, .fil-card, .article-end-next, .market-card";
+        let glowFrame = 0;
+        document.addEventListener("pointermove", (event) => {
+            if (glowFrame) return;
+            glowFrame = requestAnimationFrame(() => {
+                glowFrame = 0;
+                const card = event.target.closest?.(glowCards);
+                if (!card) return;
+                const box = card.getBoundingClientRect();
+                card.style.setProperty("--glow-x", `${event.clientX - box.left}px`);
+                card.style.setProperty("--glow-y", `${event.clientY - box.top}px`);
+            });
+        }, { passive: true });
+    }
+
+    // ── Préchargement au survol (ou au toucher) ──
+    // Chrome et Edge préparent déjà la page grâce aux « speculation rules » des pages.
+    // Ailleurs (Safari, Firefox), on télécharge la page visée dès que le pointeur s'y pose :
+    // au clic, elle est déjà là.
+    const supportsSpeculation = typeof HTMLScriptElement !== "undefined"
+        && typeof HTMLScriptElement.supports === "function"
+        && HTMLScriptElement.supports("speculationrules");
+    const prefetched = new Set();
+    const saveData = navigator.connection?.saveData === true;
+    const prefetchLink = (event) => {
+        const link = event.target.closest?.("a[href]");
+        if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+        let url;
+        try { url = new URL(link.href, location.href); } catch { return; }
+        if (url.origin !== location.origin || !url.pathname.startsWith("/legacy/") || /admin/i.test(url.pathname)) return;
+        if (url.pathname === location.pathname && url.search === location.search) return;
+        const key = url.pathname + url.search;
+        if (prefetched.has(key) || prefetched.size > 40) return;
+        prefetched.add(key);
+        const hint = document.createElement("link");
+        hint.rel = "prefetch";
+        hint.href = key;
+        document.head.append(hint);
+    };
+    if (!supportsSpeculation && !saveData) {
+        let hoverTimer = 0;
+        document.addEventListener("pointerover", (event) => {
+            window.clearTimeout(hoverTimer);
+            hoverTimer = window.setTimeout(() => prefetchLink(event), 80);
+        }, { passive: true });
+        document.addEventListener("touchstart", prefetchLink, { passive: true });
+        document.addEventListener("focusin", prefetchLink);
+    }
 
     // Lien d'évitement pour le clavier et les lecteurs d'écran : premier élément atteint avec Tab.
     const mainContent = document.querySelector("main");

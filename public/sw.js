@@ -2,7 +2,7 @@
 // — Pages : réseau d'abord (toujours l'actu la plus fraîche), copie en cache si hors ligne.
 // — Styles, scripts, images, polices : cache d'abord, rafraîchi en arrière-plan.
 // — API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v5";
+const VERSION = "lenvers-v6";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE_URL = "/legacy/hors-ligne.html";
@@ -120,4 +120,40 @@ self.addEventListener("fetch", (event) => {
         || (request.destination === "image" && url.protocol === "https:")) {
         event.respondWith(staleWhileRevalidate(request));
     }
+});
+
+// ── Notifications push : alerte envoyée depuis l'administration ──
+self.addEventListener("push", (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch {
+        data = { title: "L’envers", body: event.data ? event.data.text() : "" };
+    }
+    const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/legacy/index.html";
+    event.waitUntil(self.registration.showNotification(data.title || "L’envers", {
+        body: data.body || "",
+        icon: "/legacy/images/icons/icon-192.png",
+        badge: "/legacy/images/icons/icon-192.png",
+        image: data.image || undefined,
+        tag: data.tag || undefined,
+        lang: "fr",
+        data: { url }
+    }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url || "/legacy/index.html", self.location.origin).href;
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        const same = windows.find((client) => client.url === target);
+        if (same) return same.focus();
+        const any = windows.find((client) => new URL(client.url).origin === self.location.origin);
+        if (any && "navigate" in any) {
+            await any.focus();
+            return any.navigate(target);
+        }
+        return self.clients.openWindow(target);
+    })());
 });
