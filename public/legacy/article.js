@@ -202,8 +202,16 @@
 
     const related = document.getElementById("related-articles");
     related.replaceChildren();
-    homeArticles.filter((item) => item.slug !== article.slug).slice(0, 3)
-        .forEach((item) => related.append(createRelatedCard(item)));
+    // D'abord la même rubrique (les plus récents), puis on complète avec les autres articles récents.
+    const others = homeArticles.filter((item) => item.slug !== article.slug);
+    const sameSection = others.filter((item) => item.categoryKey && item.categoryKey === article.categoryKey);
+    const picks = [...sameSection, ...others.filter((item) => !sameSection.includes(item))].slice(0, 3);
+    picks.forEach((item) => related.append(createRelatedCard(item)));
+    const relatedTitle = document.getElementById("related-title");
+    if (relatedTitle) {
+        const sectionName = article.categoryTitle || article.categorie;
+        relatedTitle.textContent = sameSection.length >= 2 && sectionName ? `Aussi en ${sectionName}` : "À découvrir aussi";
+    }
     if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
     };
 

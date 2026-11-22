@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
 import { generateDraftArticles } from "../../../../lib/news/generate";
 import { importPodcastEpisodes } from "../../../../lib/news/podcasts";
+import { cleanupDrafts, cleanupPodcastEpisodes } from "../../../../lib/news/cleanup";
 
 // Appelée par la tâche planifiée (Netlify Scheduled Function ou Vercel Cron).
 // Protégée par CRON_SECRET, envoyé dans l'en-tête « Authorization: Bearer … ».
@@ -34,7 +35,17 @@ async function handle(request) {
         console.error("Import planifié des podcasts impossible.", error);
     }
 
-    // 2. Articles : brouillons générés à partir des flux d'actualité.
+    // 2. Ménage : vieux brouillons IA et épisodes de podcast au-delà des 20 derniers par flux.
+    let cleanup = null;
+    try {
+        const supabase = createServiceSupabaseClient();
+        cleanup = { drafts: await cleanupDrafts(supabase), episodes: await cleanupPodcastEpisodes(supabase) };
+    } catch (error) {
+        cleanup = { error: "Ménage automatique impossible." };
+        console.error("Ménage automatique impossible.", error);
+    }
+
+    // 3. Articles : brouillons générés à partir des flux d'actualité.
     const limit = Math.min(5, Math.max(1, Number.parseInt(process.env.ARTICLES_PER_RUN || "1", 10) || 1));
     try {
         const report = await generateDraftArticles({
@@ -42,7 +53,7 @@ async function handle(request) {
             limit,
             timeBudgetMs: 45000
         });
-        return Response.json({ ...report, podcasts });
+        return Response.json({ ...report, podcasts, cleanup });
     } catch (error) {
         console.error("La génération planifiée d’articles a échoué.", error);
         if (error?.code === "CONFIG") {

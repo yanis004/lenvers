@@ -315,7 +315,7 @@
         editorDirty = false;
         editorHeading.textContent = "Nouvel article";
         saveButton.textContent = "Créer l’article";
-        imageFileName.textContent = "JPG, PNG, WebP ou AVIF · 4 Mo max.";
+        imageFileName.textContent = "JPG, PNG, WebP ou AVIF · allégée automatiquement";
         uploadButton.disabled = true;
         boxList.replaceChildren();
         refreshCounters();
@@ -631,7 +631,7 @@
     imageFile.addEventListener("change", () => {
         const file = imageFile.files[0];
         uploadButton.disabled = !file;
-        imageFileName.textContent = file ? file.name : "JPG, PNG, WebP ou AVIF · 4 Mo max.";
+        imageFileName.textContent = file ? file.name : "JPG, PNG, WebP ou AVIF · allégée automatiquement";
         if (file) uploadImage();
     });
     uploadButton.addEventListener("click", uploadImage);
@@ -643,21 +643,21 @@
             imageFile.focus();
             return;
         }
-        // Vercel refuse les requêtes de plus de 4,5 Mo : on prévient avant l'envoi.
-        if (file.size > 4 * 1024 * 1024) {
-            setStatus("L’image doit peser au maximum 4 Mo. Compresse-la ou réduis sa taille avant de l’envoyer.", "error");
-            return;
-        }
         uploadButton.disabled = true;
-        setStatus("Envoi de l’image…");
+        setStatus("Optimisation de l’image…");
         try {
+            // Photo allégée avant l'envoi (2000 px maximum, WebP) : pages plus rapides.
+            const light = await compressImage(file);
+            setStatus("Envoi de l’image…");
             const formData = new FormData();
-            formData.append("file", file);
+            formData.append("file", light);
             const result = await requestJson("/api/admin/images", { method: "POST", body: formData });
             fields.image.value = result.url;
             editorDirty = true;
             updateImagePreview();
-            imageFileName.textContent = `${file.name} · envoyée`;
+            imageFileName.textContent = light === file
+                ? `${file.name} · envoyée`
+                : `${file.name} · envoyée, allégée de ${formatSize(file.size)} à ${formatSize(light.size)}`;
             setStatus("Image envoyée et ajoutée à l’article.");
         } catch (error) {
             setStatus(error.message, "error");
@@ -908,7 +908,51 @@
                     mediaStatus.textContent = error.message;
                 }
             });
-            actions.append(toggle);
+            // Titre, description et durée modifiables après publication.
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.textContent = "Modifier";
+            edit.addEventListener("click", () => {
+                if (row.querySelector(".admin-media-edit")) return;
+                const editor = document.createElement("form");
+                editor.className = "admin-media-edit";
+                editor.innerHTML = `
+                    <label><span>Titre</span><input name="title" type="text" maxlength="160" required></label>
+                    <label><span>Description <span class="admin-optional">(facultatif)</span></span><textarea name="description" rows="2" maxlength="600"></textarea></label>
+                    <label><span>Durée <span class="admin-optional">(facultatif)</span></span><input name="durationLabel" type="text" maxlength="20" placeholder="Ex. 3 min"></label>
+                    <div class="admin-form-actions">
+                        <button class="admin-button" type="submit">Enregistrer</button>
+                        <button class="admin-button is-secondary" type="button" data-cancel>Annuler</button>
+                    </div>`;
+                editor.elements.title.value = item.title || "";
+                editor.elements.description.value = item.description || "";
+                editor.elements.durationLabel.value = item.durationLabel || "";
+                editor.querySelector("[data-cancel]").addEventListener("click", () => editor.remove());
+                editor.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    const save = editor.querySelector("button[type='submit']");
+                    save.disabled = true;
+                    try {
+                        Object.assign(item, await requestJson(`/api/admin/media/${encodeURIComponent(item.id)}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                title: editor.elements.title.value.trim(),
+                                description: editor.elements.description.value.trim(),
+                                durationLabel: editor.elements.durationLabel.value.trim()
+                            })
+                        }));
+                        renderMedia();
+                        mediaStatus.textContent = `« ${item.title} » est modifié.`;
+                    } catch (error) {
+                        mediaStatus.textContent = error.message;
+                        save.disabled = false;
+                    }
+                });
+                row.append(editor);
+                editor.elements.title.focus();
+            });
+            actions.append(edit, toggle);
             // Vidéo : la vignette affichée sur le site peut être remplacée à tout moment.
             if (item.kind === "video") {
                 const thumbInput = Object.assign(document.createElement("input"), {
@@ -1024,9 +1068,46 @@
     }
 
     // Envoi d'une image (vignette) par la même route que les photos d'articles.
-    async function uploadImageFile(file) {
-        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error("La vignette doit être une image JPG, PNG, WebP ou AVIF.");
-        if (file.size > 4 * 1024 * 1024) throw new Error("La vignette doit peser au maximum 4 Mo.");
+    // Allège une photo dans le navigateur : 2000 px maximum sur le grand côté, WebP qualité 82
+    // (JPEG si le navigateur ne sait pas produire de WebP). Une image déjà légère reste telle quelle.
+    async function compressImage(file, { maxSide = 2000, quality = 0.82 } = {}) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) {
+            throw new Error("Choisis une image JPG, PNG, WebP ou AVIF.");
+        }
+        if (file.size > 30 * 1024 * 1024) throw new Error("Cette image est trop lourde (30 Mo maximum).");
+        let bitmap;
+        try {
+            bitmap = await createImageBitmap(file);
+        } catch {
+            throw new Error("Cette image n’a pas pu être lue. Essaie un autre fichier.");
+        }
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        if (scale === 1 && file.size <= 450 * 1024) {
+            bitmap.close?.();
+            return file;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";   // fond blanc pour les PNG transparents passés en JPEG
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+        let blob = await toBlob("image/webp");
+        if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg");
+        if (!blob) return file;
+        // On garde l'original s'il est déjà plus léger que la version recompressée.
+        if (blob.size >= file.size && scale === 1) return file;
+        if (blob.size > 4 * 1024 * 1024) throw new Error("Même allégée, l’image dépasse 4 Mo. Essaie une photo plus petite.");
+        const extension = blob.type === "image/webp" ? "webp" : "jpg";
+        return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + extension, { type: blob.type });
+    }
+
+    async function uploadImageFile(original) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(original.type)) throw new Error("La vignette doit être une image JPG, PNG, WebP ou AVIF.");
+        const file = await compressImage(original, { maxSide: 1600 });
         const form = new FormData();
         form.append("file", file);
         const result = await requestJson("/api/admin/images", { method: "POST", body: form });

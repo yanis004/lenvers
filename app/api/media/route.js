@@ -7,22 +7,26 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     try {
         const supabase = createPublicSupabaseClient();
-        const { data, error } = await supabase
+        // Une requête par type : sinon les nombreux épisodes importés par flux RSS
+        // occupent toute la liste et les vidéos n'apparaissent plus.
+        const latest = (kind) => supabase
             .from("media_items")
             .select("*")
             .eq("is_published", true)
+            .eq("kind", kind)
             .order("published_at", { ascending: false })
-            .limit(30);
+            .limit(6);
+        const [podcasts, videos] = await Promise.all([latest("podcast"), latest("video")]);
+        const error = podcasts.error || videos.error;
         if (error) {
             // Migration pas encore appliquée : pas de média, sans erreur pour le visiteur.
             if (mediaTableMissing(error)) return Response.json({ podcasts: [], videos: [] });
             throw error;
         }
-        const items = data.map(mapMediaRow);
         return Response.json(
             {
-                podcasts: items.filter((item) => item.kind === "podcast").slice(0, 6),
-                videos: items.filter((item) => item.kind === "video").slice(0, 6)
+                podcasts: podcasts.data.map(mapMediaRow),
+                videos: videos.data.map(mapMediaRow)
             },
             { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
         );

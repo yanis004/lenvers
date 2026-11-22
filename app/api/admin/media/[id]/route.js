@@ -32,6 +32,20 @@ export async function PATCH(request, { params }) {
         if (image.protocol !== "https:") return Response.json({ error: "La vignette doit être en HTTPS." }, { status: 400 });
         update.image_url = image.href;
     }
+    // Textes modifiables après publication : titre, description, durée.
+    if (body?.title !== undefined) {
+        const title = typeof body.title === "string" ? body.title.trim() : "";
+        if (!title || title.length > 160) return Response.json({ error: "Le titre est obligatoire (160 caractères maximum)." }, { status: 400 });
+        update.title = title;
+    }
+    if (body?.description !== undefined) {
+        if (typeof body.description !== "string" || body.description.length > 600) return Response.json({ error: "La description est trop longue (600 caractères maximum)." }, { status: 400 });
+        update.description = body.description.trim();
+    }
+    if (body?.durationLabel !== undefined) {
+        if (typeof body.durationLabel !== "string" || body.durationLabel.length > 20) return Response.json({ error: "La durée est trop longue (ex. « 18 min »)." }, { status: 400 });
+        update.duration_label = body.durationLabel.trim();
+    }
     if (!Object.keys(update).length) return Response.json({ error: "Aucune modification demandée." }, { status: 400 });
 
     const { data, error } = await auth.supabase

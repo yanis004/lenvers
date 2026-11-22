@@ -452,11 +452,45 @@
         }
     }
 
+    // Météo de Lille par défaut : on ne demande la position que si le visiteur clique
+    // (ou s'il l'a déjà autorisée une fois), pour ne pas l'interrompre à son arrivée.
     if (weatherLabel && weatherIcon) {
-        locateVisitor().then((location) => {
+        let currentLocation = fallbackLocation;
+        const refresh = (location) => {
+            currentLocation = location;
             updateWeather(location);
-            window.setInterval(() => updateWeather(location), 30 * 60 * 1000);
-        });
+        };
+        window.setInterval(() => updateWeather(currentLocation), 30 * 60 * 1000);
+
+        (async () => {
+            try {
+                const permission = await navigator.permissions?.query({ name: "geolocation" });
+                if (permission?.state === "granted") {
+                    refresh(await locateVisitor());
+                    return;
+                }
+            } catch { /* API des permissions indisponible : météo de Lille */ }
+            refresh(fallbackLocation);
+        })();
+
+        const weatherBox = document.getElementById("weather");
+        if (weatherBox) {
+            weatherBox.setAttribute("role", "button");
+            weatherBox.tabIndex = 0;
+            weatherBox.title = "Afficher la météo de ma position";
+            weatherBox.classList.add("is-clickable");
+            const askLocation = async () => {
+                weatherLabel.textContent = "Localisation…";
+                refresh(await locateVisitor());
+            };
+            weatherBox.addEventListener("click", askLocation);
+            weatherBox.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    askLocation();
+                }
+            });
+        }
     }
 
     const newsletterForm = document.getElementById("newsletter-form");

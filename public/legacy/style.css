@@ -9371,3 +9371,68 @@ main .section-title-header,
 :root[data-theme="dark"] .fil-matin .sur-titre {
     color: rgba(255, 255, 255, 0.72);
 }
+
+/* Admin : modification d'un podcast ou d'une vidéo déjà publié(e) */
+.admin-media-edit {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 10px;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.admin-media-edit label {
+    display: grid;
+    gap: 5px;
+    color: var(--ink);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.admin-media-edit input,
+.admin-media-edit textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+:root[data-theme="dark"] .admin-media-edit input,
+:root[data-theme="dark"] .admin-media-edit textarea {
+    background: var(--blue);
+}
+
+.admin-media-edit input:focus,
+.admin-media-edit textarea:focus {
+    border-color: var(--wine);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(115, 39, 45, 0.13);
+}
+
+/* Média masqué : seul le texte est estompé, pas le formulaire de modification. */
+.admin-app .admin-source.is-paused {
+    opacity: 1;
+}
+
+.admin-app .admin-source.is-paused > .admin-article-copy,
+.admin-app .admin-source.is-paused > .admin-media-thumb {
+    opacity: 0.6;
+}
+
+/* Météo : cliquable pour afficher celle de sa position */
+.weather.is-clickable {
+    cursor: pointer;
+    border-radius: 6px;
+    transition: color var(--fast) ease;
+}
+
+.weather.is-clickable:hover {
+    color: var(--wine);
+}
