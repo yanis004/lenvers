@@ -192,11 +192,19 @@
                         <p class="sur-titre">Automatique</p>
                         <h1 id="generation-heading">Génération IA</h1>
                         <p class="admin-view-intro">
-                            Toutes les heures, le site lit les flux ci-dessous et fait rédiger par OpenAI un article original
-                            à partir d’une nouvelle actualité. Il arrive en <strong>brouillon</strong> dans Articles : relis-le, puis publie-le.
+                            Toutes les heures, le site lit les flux ci-dessous et fait rédiger par OpenAI un ou plusieurs articles originaux
+                            à partir des nouvelles actualités. Ils arrivent en <strong>brouillon</strong> dans Articles : relis-les, puis publie-les.
                         </p>
                     </div>
-                    <button class="admin-button admin-button-lg" id="generate-now" type="button">Générer maintenant</button>
+                    <div class="admin-generate-actions">
+                        <label class="visually-hidden" for="generate-count">Nombre d’articles à générer</label>
+                        <select id="generate-count" class="admin-generate-count">
+                            <option value="1">1 article</option>
+                            <option value="3" selected>3 articles</option>
+                            <option value="5">5 articles</option>
+                        </select>
+                        <button class="admin-button admin-button-lg" id="generate-now" type="button">Générer maintenant</button>
+                    </div>
                 </div>
                 <p class="admin-status" id="generate-status" role="status" aria-live="polite"></p>
 

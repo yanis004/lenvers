@@ -800,26 +800,81 @@
         }
     });
 
+    const generateCount = document.getElementById("generate-count");
+    let generatePoll = 0;
+
+    async function reloadAdminArticles() {
+        const articles = await requestJson("/api/admin/articles", { cache: "no-store" });
+        homeArticles.splice(0, homeArticles.length, ...articles);
+        renderArticles();
+        return articles;
+    }
+
+    // Plusieurs articles : ils sont rédigés un par un en arrière-plan ; on rafraîchit la liste
+    // régulièrement pour les montrer dès qu'ils arrivent.
+    function followBatch(count, knownSlugs) {
+        window.clearInterval(generatePoll);
+        const startedAt = Date.now();
+        const maxWait = count * 60000 + 60000;
+        let arrived = [];
+        const tick = async () => {
+            try {
+                const articles = await reloadAdminArticles();
+                arrived = articles.filter((article) => !knownSlugs.has(article.slug));
+            } catch { /* nouvel essai au prochain passage */ }
+            const done = arrived.length >= count || Date.now() - startedAt > maxWait;
+            generateStatus.textContent = done
+                ? (arrived.length
+                    ? `${arrived.length} nouveau${arrived.length > 1 ? "x" : ""} brouillon${arrived.length > 1 ? "s" : ""} prêt${arrived.length > 1 ? "s" : ""} dans Articles.${arrived.length < count ? " Les flux n’avaient pas plus d’actualités exploitables pour le moment." : ""}`
+                    : "Aucun nouveau brouillon : les flux n’ont pas d’actualité exploitable pour le moment (doublons, articles payants ou trop anciens).")
+                : `Rédaction en cours… ${arrived.length}/${count} brouillon${count > 1 ? "s" : ""} arrivé${arrived.length > 1 ? "s" : ""}.`;
+            if (done) {
+                window.clearInterval(generatePoll);
+                generateButton.disabled = false;
+                generateCount.disabled = false;
+                await loadSources().catch(() => {});
+            }
+        };
+        generatePoll = window.setInterval(tick, 12000);
+    }
+
     generateButton.addEventListener("click", async () => {
+        const count = Number(generateCount?.value || 1);
         generateButton.disabled = true;
-        generateStatus.textContent = "Lecture des flux et rédaction en cours… (jusqu’à une minute)";
+        if (generateCount) generateCount.disabled = true;
+        generateStatus.textContent = count === 1
+            ? "Lecture des flux et rédaction en cours… (jusqu’à une minute)"
+            : `Lancement de la rédaction de ${count} articles…`;
+        let batchStarted = false;
         try {
-            const report = await requestJson("/api/admin/generate", { method: "POST" });
+            const knownSlugs = new Set(homeArticles.map((article) => article.slug));
+            const report = await requestJson("/api/admin/generate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ count })
+            });
+            if (report.queued) {
+                batchStarted = true;
+                generateStatus.textContent = `Rédaction en cours… 0/${report.queued} brouillon arrivé. ${report.message}`;
+                followBatch(report.queued, knownSlugs);
+                return;
+            }
             const problems = report.failed?.length
                 ? ` ${report.failed.length} problème(s) : ${report.failed.map((item) => item.error).slice(0, 2).join(" · ")}`
                 : "";
             generateStatus.textContent = `${report.message}${problems}`;
             if (report.generated?.length) {
-                const articles = await requestJson("/api/admin/articles", { cache: "no-store" });
-                homeArticles.splice(0, homeArticles.length, ...articles);
-                renderArticles();
+                await reloadAdminArticles();
                 setStatus(`Nouveau brouillon : « ${report.generated[0].title} ». Relis-le puis publie-le.`);
             }
             await loadSources();
         } catch (error) {
             generateStatus.textContent = error.message;
         } finally {
-            generateButton.disabled = false;
+            if (!batchStarted) {
+                generateButton.disabled = false;
+                if (generateCount) generateCount.disabled = false;
+            }
         }
     });
 

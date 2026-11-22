@@ -26,9 +26,12 @@ async function handle(request) {
         return Response.json({ error: "Accès refusé." }, { status: 401 });
     }
 
+    // « ?mode=articles » : appels suivants d'une génération en série, on ne fait que rédiger.
+    const articlesOnly = new URL(request.url).searchParams.get("mode") === "articles";
+
     // 1. Podcasts : nouveaux épisodes des flux suivis (indépendant d'OpenAI).
     let podcasts = null;
-    try {
+    if (!articlesOnly) try {
         podcasts = await importPodcastEpisodes(createServiceSupabaseClient());
     } catch (error) {
         podcasts = { error: error?.code === "PGRST205" ? "Migration des podcasts non appliquée." : "Import des podcasts impossible." };
@@ -37,7 +40,7 @@ async function handle(request) {
 
     // 2. Ménage : vieux brouillons IA et épisodes de podcast au-delà des 20 derniers par flux.
     let cleanup = null;
-    try {
+    if (!articlesOnly) try {
         const supabase = createServiceSupabaseClient();
         cleanup = { drafts: await cleanupDrafts(supabase), episodes: await cleanupPodcastEpisodes(supabase) };
     } catch (error) {
@@ -46,11 +49,12 @@ async function handle(request) {
     }
 
     // 3. Articles : brouillons générés à partir des flux d'actualité.
-    const limit = Math.min(5, Math.max(1, Number.parseInt(process.env.ARTICLES_PER_RUN || "1", 10) || 1));
+    // Un brouillon par appel (la rédaction prend ~30 s, la plateforme coupe à 60 s).
+    // Pour en faire plusieurs, la fonction en arrière-plan enchaîne les appels.
     try {
         const report = await generateDraftArticles({
             supabase: createServiceSupabaseClient(),
-            limit,
+            limit: 1,
             timeBudgetMs: 45000
         });
         return Response.json({ ...report, podcasts, cleanup });

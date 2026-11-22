@@ -1,5 +1,6 @@
-// Tâche planifiée Netlify : toutes les heures, demande au site de générer
-// des brouillons d'articles à partir des flux d'actualité suivis.
+// Tâche planifiée Netlify : toutes les heures, lance la génération de brouillons d'articles
+// à partir des flux d'actualité suivis. Le travail est confié à la fonction en arrière-plan
+// (jusqu'à 15 minutes) pour pouvoir rédiger plusieurs articles (ARTICLES_PER_RUN, 1 à 5).
 // Netlify ne l'exécute que sur le déploiement publié (pas en local).
 export default async () => {
     const siteUrl = process.env.URL;
@@ -8,22 +9,21 @@ export default async () => {
         console.error("Génération planifiée ignorée : URL ou CRON_SECRET manquant.");
         return;
     }
+    const count = Math.min(5, Math.max(1, Number.parseInt(process.env.ARTICLES_PER_RUN || "1", 10) || 1));
 
-    // Les fonctions planifiées sont limitées à 30 s : au-delà de 25 s on rend la main,
-    // la génération continue côté site et le brouillon apparaîtra dans l'admin.
     try {
-        const response = await fetch(`${siteUrl}/api/cron/generate-articles`, {
+        const response = await fetch(`${siteUrl}/.netlify/functions/generate-batch-background`, {
             method: "POST",
-            headers: { Authorization: `Bearer ${secret}` },
-            signal: AbortSignal.timeout(25000)
+            headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ count, full: true }),
+            signal: AbortSignal.timeout(20000)
         });
-        const report = await response.json().catch(() => ({}));
-        console.log(`Génération planifiée : statut ${response.status}`, JSON.stringify(report));
-    } catch (error) {
-        if (error?.name === "TimeoutError") {
-            console.log("Génération planifiée lancée (toujours en cours après 25 s).");
+        if (response.status !== 202) {
+            console.error(`Génération planifiée : la fonction en arrière-plan a répondu ${response.status}.`);
             return;
         }
+        console.log(`Génération planifiée lancée : ${count} article(s) au maximum.`);
+    } catch (error) {
         console.error("Génération planifiée impossible.", error);
     }
 };
