@@ -213,6 +213,10 @@
         relatedTitle.textContent = sameSection.length >= 2 && sectionName ? `Aussi en ${sectionName}` : "À découvrir aussi";
     }
     if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
+    // Signal pour les outils de lecture (écoute, taille du texte, fin d'article…).
+    window.currentArticle = article;
+    window.currentArticleNext = sameSection[0] || others[0] || null;
+    window.dispatchEvent(new CustomEvent("lenvers:article-ready", { detail: { article } }));
     };
 
     function createRelatedCard(item) {

@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
     <script src="theme.js"></script>
+    <script>document.documentElement.classList.add("data-pending");setTimeout(function(){document.documentElement.classList.remove("data-pending")},8000);</script>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
@@ -72,14 +73,24 @@
         <a href="rubrique.html?cat=sports">Sports</a>
     </nav>
 
-    <main class="container">
+    <main class="container" id="main">
         <!-- FIL D'ARIANE ET TITRE DE RUBRIQUE -->
         <div class="rubrique-header">
             <div class="breadcrumb">
-                <a href="index.html">Accueil</a> <span class="separator">›</span> <span class="current" id="ariane-current">Politique</span>
+                <a href="index.html">Accueil</a> <span class="separator">›</span> <span class="current" id="ariane-current"></span>
             </div>
             <div class="title-and-subnav">
-                <h1 id="rubrique-title">Politique</h1>
+                <h1 id="rubrique-title"></h1>
+                <script>
+                    /* Titre posé avant l'affichage, d'après l'adresse : pas de « Politique » furtif. */
+                    (function () {
+                        var RUBRIC_TITLES = { politique: "Politique", international: "International", societe: "Société", economie: "Économie", culture: "Culture", region: "Région", sports: "Sports", planete: "Planète" };
+                        var name = RUBRIC_TITLES[new URLSearchParams(location.search).get("cat") || "politique"] || "";
+                        document.getElementById("rubrique-title").textContent = name;
+                        document.getElementById("ariane-current").textContent = name;
+                        if (name) document.title = "L’envers — " + name;
+                    })();
+                </script>
             </div>
         </div>
 

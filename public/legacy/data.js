@@ -277,6 +277,72 @@ window.siteDataReady = (async () => {
     }
 })();
 
+// Fin du chargement : les blocs d'attente laissent place au vrai contenu (après le rendu des pages).
+window.siteDataReady.finally(() => {
+    window.setTimeout(() => document.documentElement.classList.remove("data-pending"), 0);
+});
+
+// ── Heures relatives et articles nouveaux depuis la dernière visite ──
+// La « dernière visite » est figée pour toute la session de navigation : un article reste
+// marqué « Nouveau » tant que la personne n'a pas fermé l'onglet.
+const previousVisit = (() => {
+    const key = "lenvers-last-visit";
+    try {
+        let previous = window.sessionStorage.getItem(key);
+        if (previous === null) {
+            previous = window.localStorage.getItem(key) || "0";
+            window.sessionStorage.setItem(key, previous);
+        }
+        window.localStorage.setItem(key, String(Date.now()));
+        return Number(previous) || 0;
+    } catch {
+        return 0;
+    }
+})();
+
+function parisDayNumber(date) {
+    const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(date).split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+// « à l’instant », « il y a 12 min », « il y a 3 h », « hier », « il y a 4 jours », puis la date.
+function relativeTime(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const dateOnly = !/T\d/.test(String(value));
+    const days = parisDayNumber(new Date()) - parisDayNumber(date);
+    if (!dateOnly) {
+        const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+        if (minutes < 1) return "à l’instant";
+        if (minutes < 60) return `il y a ${minutes} min`;
+        if (minutes < 60 * 12 || (days === 0 && minutes < 60 * 24)) return `il y a ${Math.floor(minutes / 60)} h`;
+    } else if (days === 0) {
+        return "aujourd’hui";
+    }
+    if (days === 1) return "hier";
+    if (days > 1 && days < 7) return `il y a ${days} jours`;
+    return new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "short",
+        ...(days > 300 ? { year: "numeric" } : {}),
+        timeZone: "Europe/Paris"
+    }).format(date);
+}
+
+function isNewSinceLastVisit(value) {
+    if (!previousVisit || !value || !/T\d/.test(String(value))) return false;
+    const time = Date.parse(value);
+    return Number.isFinite(time) && time > previousVisit && Date.now() - time < 3 * 86400000;
+}
+
+function createNewBadge() {
+    const badge = document.createElement("span");
+    badge.className = "new-badge";
+    badge.textContent = "Nouveau";
+    return badge;
+}
+
 function slugifyArticle(title) {
     return title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -442,6 +508,7 @@ async function renderCategoryPage() {
             categorie: article.categorie || data.titre,
             type: article.type || "",
             image: photoForArticle(source, data, index),
+            dateISO: source.dateISO || source.date || article.dateISO || "",
             href: `article.html?slug=${encodeURIComponent(slug)}`
         };
     });
@@ -511,6 +578,15 @@ async function renderCategoryPage() {
         const more = document.createElement("span");
         more.className = "rub-card-more";
         more.append("Lire", Object.assign(document.createElement("span"), { textContent: "→" }));
+        const when = relativeTime(article.dateISO);
+        if (when) {
+            const time = document.createElement("time");
+            time.className = "card-time";
+            time.dateTime = article.dateISO;
+            time.textContent = when;
+            if (isNewSinceLastVisit(article.dateISO)) time.prepend(createNewBadge());
+            copy.append(time);
+        }
         copy.append(heading, summary, more);
         card.append(media, copy);
         return card;

@@ -1,4 +1,33 @@
 (() => {
+    // ── Photos : apparition en fondu une fois chargées (plus de cadre qui se remplit par morceaux) ──
+    const prepareImage = (image) => {
+        if (image.dataset.fade === "off" || image.closest("header, .site-footer, footer, .menu-panel, .radio-bar")) return;
+        if (image.complete && image.naturalWidth > 0) return;
+        image.classList.add("is-loading-img");
+        image.classList.remove("is-loaded-img");
+        const done = () => {
+            image.classList.remove("is-loading-img");
+            image.classList.add("is-loaded-img");
+        };
+        image.addEventListener("load", done, { once: true });
+        // Une photo cassée ne doit jamais rester invisible : le repli de la rubrique prend le relais.
+        image.addEventListener("error", () => image.classList.remove("is-loading-img"), { once: true });
+    };
+    document.querySelectorAll("img").forEach(prepareImage);
+    new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.type === "attributes") {
+                prepareImage(mutation.target);
+                return;
+            }
+            mutation.addedNodes.forEach((node) => {
+                if (node.nodeType !== 1) return;
+                if (node.tagName === "IMG") prepareImage(node);
+                else node.querySelectorAll?.("img").forEach(prepareImage);
+            });
+        });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+
     // Toutes les rubriques connues (y compris Planète), dans l'ordre des données.
     let categories = Object.entries(mediaData).map(([key, category]) => ({ key, label: category.titre }));
 
@@ -194,6 +223,10 @@
 
         // Index de recherche actif, mis à jour à chaque frappe
         let activeIndex = -1;
+        // Vrai quand la personne a choisi un résultat aux flèches : Entrée l'ouvre.
+        // Sinon, Entrée mène à la page de résultats complète.
+        let userPicked = false;
+        const fullResultsUrl = () => `recherche.html?q=${encodeURIComponent(input.value.trim())}`;
 
         // Surligne les occurrences de la recherche sans jamais injecter de HTML :
         // le texte est découpé puis réassemblé en nœuds de texte et en <mark>.
@@ -239,11 +272,17 @@
             activeIndex = -1;
             input.removeAttribute("aria-activedescendant");
             if (!query) return;
-            const matches = articles.filter((article) => article.searchText.includes(query)).slice(0, 8);
+            const allMatches = articles.filter((article) => article.searchText.includes(query));
+            const matches = allMatches.slice(0, 8);
+            userPicked = false;
             if (matches.length === 0) {
                 const empty = document.createElement("li");
                 empty.className = "search-empty";
-                empty.textContent = "Aucun article trouvé.";
+                empty.textContent = "Aucun titre ne correspond. ";
+                const deep = document.createElement("a");
+                deep.href = fullResultsUrl();
+                deep.textContent = "Chercher dans le texte des articles";
+                empty.append(deep);
                 results.append(empty);
                 return;
             }
@@ -261,7 +300,13 @@
                 item.append(link);
                 results.append(item);
             });
-            setActive(0);
+            const allItem = document.createElement("li");
+            allItem.className = "search-all";
+            const allLink = document.createElement("a");
+            allLink.href = fullResultsUrl();
+            allLink.textContent = `Voir tous les résultats${allMatches.length > matches.length ? ` (${allMatches.length})` : ""} →`;
+            allItem.append(allLink);
+            results.append(allItem);
         };
 
         window.addEventListener("lenvers:data-loaded", () => {
@@ -302,22 +347,22 @@
             const items = [...results.querySelectorAll("li > a")];
             if (event.key === "ArrowDown") {
                 event.preventDefault();
+                userPicked = true;
                 setActive(activeIndex + 1);
             } else if (event.key === "ArrowUp") {
                 event.preventDefault();
+                userPicked = true;
                 setActive(activeIndex - 1);
-            } else if (event.key === "Enter" && input.value.trim() && items[activeIndex]) {
+            } else if (event.key === "Enter" && input.value.trim()) {
                 event.preventDefault();
-                window.location.href = items[activeIndex].href;
+                window.location.href = userPicked && items[activeIndex] ? items[activeIndex].href : fullResultsUrl();
             }
         });
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
             if (!input.value.trim()) return;
-            const items = [...results.querySelectorAll("li > a")];
-            const target = items[activeIndex] || items[0];
-            if (target) window.location.href = target.href;
+            window.location.href = fullResultsUrl();
         });
 
         // La touche « / » ouvre la recherche depuis n'importe où, comme sur les
@@ -605,6 +650,31 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
     document.body.append(backToTop);
+
+    // Lien d'évitement pour le clavier et les lecteurs d'écran : premier élément atteint avec Tab.
+    const mainContent = document.querySelector("main");
+    if (mainContent && !document.querySelector(".skip-link")) {
+        if (!mainContent.id) mainContent.id = "main";
+        if (!mainContent.hasAttribute("tabindex")) mainContent.setAttribute("tabindex", "-1");
+        const skip = document.createElement("a");
+        skip.className = "skip-link";
+        skip.href = `#${mainContent.id}`;
+        skip.textContent = "Aller au contenu";
+        skip.addEventListener("click", (event) => {
+            event.preventDefault();
+            mainContent.focus({ preventScroll: true });
+            mainContent.scrollIntoView({ block: "start" });
+        });
+        document.body.prepend(skip);
+    }
+
+    // Hauteur réelle de l'en-tête (elle change au défilement) : sert au ruban des rubriques collant sur mobile.
+    const mainHeader = document.querySelector(".main-header");
+    if (mainHeader && "ResizeObserver" in window) {
+        new ResizeObserver(() => {
+            document.documentElement.style.setProperty("--header-h", `${Math.round(mainHeader.getBoundingClientRect().height)}px`);
+        }).observe(mainHeader);
+    }
 
     let headerScrollScheduled = false;
     const updateHeaderState = () => {

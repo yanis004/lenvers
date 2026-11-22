@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
     <script src="theme.js"></script>
+    <script>document.documentElement.classList.add("data-pending");setTimeout(function(){document.documentElement.classList.remove("data-pending")},8000);</script>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
@@ -85,7 +86,7 @@
         <a href="rubrique.html?cat=sports">Sports</a>
     </nav>
 
-    <main class="container">
+    <main class="container" id="main">
         <section class="live-ticker" id="live-ticker" aria-label="Fil d’info en continu" hidden>
             <div class="ticker-left"><span class="dot-red" aria-hidden="true"></span> En ce moment</div>
             <div class="ticker-viewport">

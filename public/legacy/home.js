@@ -47,6 +47,18 @@
         if (categoryLabel) categoryLabel.textContent = article.categorie || category?.titre || "";
         if (title) title.textContent = article.titre;
         if (summary) summary.textContent = article.desc || "";
+        const copy = card.querySelector(".fil-card-copy");
+        const stamp = article.dateISO || article.date;
+        const when = relativeTime(stamp);
+        copy?.querySelector(".card-time")?.remove();
+        if (copy && when) {
+            const time = document.createElement("time");
+            time.className = "card-time";
+            time.dateTime = stamp;
+            time.textContent = when;
+            if (isNewSinceLastVisit(stamp)) time.prepend(createNewBadge());
+            copy.prepend(time);
+        }
     });
 
     const dateFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -91,10 +103,18 @@
         description.textContent = article.desc;
         const details = document.createElement("p");
         details.className = "home-article-meta";
-        const date = new Date(article.dateISO || article.date);
-        details.textContent = Number.isNaN(date.getTime())
-            ? `${readTime} min de lecture`
-            : `${dateFormat.format(date)} · ${readTime} min de lecture`;
+        const stamp = article.dateISO || article.date;
+        const when = relativeTime(stamp);
+        if (when) {
+            const time = document.createElement("time");
+            time.dateTime = stamp;
+            time.title = dateFormat.format(new Date(stamp));
+            time.textContent = when;
+            details.append(time, ` · ${readTime} min de lecture`);
+        } else {
+            details.textContent = `${readTime} min de lecture`;
+        }
+        if (isNewSinceLastVisit(stamp)) metadata.prepend(createNewBadge());
 
         content.append(metadata, heading, description, details);
         link.append(image, content);
