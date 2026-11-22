@@ -9436,3 +9436,20 @@ main .section-title-header,
 .weather.is-clickable:hover {
     color: var(--wine);
 }
+
+/* Bloc newsletter : un seul bordeaux, de bord à bord (plus de bandes plus foncées sur les côtés). */
+footer#newsletter .footer-top {
+    background: transparent;
+}
+
+footer#newsletter {
+    background: var(--wine);
+}
+
+:root[data-theme="dark"] footer#newsletter {
+    background: #4a1a1f;
+}
+
+footer#newsletter .footer-bottom {
+    background: var(--blue);
+}
