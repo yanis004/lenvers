@@ -405,7 +405,8 @@ function articleImageUrl(article, width = 800) {
     if (!article.slug || article.isPublished === false || /admin/i.test(location.pathname)
         || new URLSearchParams(location.search).has("preview")) return src;
     const version = Date.parse(article.updatedAt || article.dateISO || "") || 0;
-    return `/api/img?slug=${encodeURIComponent(article.slug)}&w=${width}&v=${version.toString(36)}`;
+    // Tout dans le chemin : le cache Netlify ignore les paramètres « ?… » et confondrait les photos.
+    return `/api/img/${encodeURIComponent(article.slug)}/${width}/${version.toString(36)}`;
 }
 
 function slugifyArticle(title) {

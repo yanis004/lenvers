@@ -17,6 +17,23 @@
         link.href = `article.html?slug=${encodeURIComponent(lead.slug)}`;
         image.src = articleImageUrl(lead, 1200);
         image.alt = lead.alt || `Illustration : ${lead.titre}`;
+        // Ligne d'informations sous le chapô : rubrique · fraîcheur · temps de lecture.
+        let leadMeta = hero.querySelector(".hero-meta");
+        if (!leadMeta) {
+            leadMeta = document.createElement("p");
+            leadMeta.className = "hero-meta";
+            link.before(leadMeta);
+        }
+        const leadWords = (lead.sections || []).flatMap((section) => section.paragraphes || []).join(" ").split(/s+/).filter(Boolean).length;
+        leadMeta.replaceChildren(...[
+            lead.categoryTitle || lead.categorie,
+            relativeTime(lead.dateISO || lead.date),
+            leadWords ? `${Math.max(1, Math.ceil(leadWords / 220))} min de lecture` : ""
+        ].filter(Boolean).flatMap((part, index) => {
+            const span = document.createElement("span");
+            span.textContent = part;
+            return index ? [Object.assign(document.createElement("span"), { className: "hero-meta-dot", textContent: "·" }), span] : [span];
+        }));
     } else if (hero) {
         hero.hidden = true;
     }
@@ -138,10 +155,12 @@
     }
     const moreButton = moreWrap.querySelector("button");
     const showMore = (count) => {
-        const batch = homeArticles.slice(shown, shown + count);
+        // L'article à la une n'est pas répété dans la grille.
+        const pool = homeArticles.filter((article) => article !== lead);
+        const batch = pool.slice(shown, shown + count);
         batch.forEach((article) => container.append(createCard(article)));
         shown += batch.length;
-        moreWrap.hidden = shown >= homeArticles.length;
+        moreWrap.hidden = shown >= pool.length;
         // Les cartes sont créées après le passage initial de lectures.js :
         // on leur ajoute ici le bouton « Lire plus tard ».
         if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
