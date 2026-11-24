@@ -1,4 +1,60 @@
 (() => {
+    // Colonne « Aussi à la une » à côté du grand sujet.
+    function renderSecondary(hero, articles) {
+        hero.querySelector(".une-side")?.remove();
+        if (!articles.length) return;
+        const side = document.createElement("aside");
+        side.className = "une-side";
+        side.setAttribute("aria-labelledby", "une-side-title");
+        const heading = document.createElement("h2");
+        heading.className = "une-side-title";
+        heading.id = "une-side-title";
+        heading.textContent = "Aussi à la une";
+        const list = document.createElement("ol");
+        list.className = "une-side-list";
+        articles.forEach((article) => {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.className = "une-item";
+            link.href = `article.html?slug=${encodeURIComponent(article.slug)}`;
+            const image = document.createElement("img");
+            image.src = articleImageUrl(article, 400);
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            const fallback = mediaData[article.categoryKey]?.image;
+            image.addEventListener("error", () => {
+                if (article.image && image.src !== article.image && !image.dataset.retried) {
+                    image.dataset.retried = "1";
+                    image.src = article.image;
+                } else if (fallback && image.src !== fallback) image.src = fallback;
+            });
+            const copy = document.createElement("span");
+            copy.className = "une-item-copy";
+            const category = document.createElement("span");
+            category.className = "une-item-category";
+            category.textContent = article.categoryTitle || article.categorie || "";
+            const title = document.createElement("span");
+            title.className = "une-item-title";
+            title.textContent = article.titre;
+            const when = relativeTime(article.dateISO || article.date);
+            copy.append(category, title);
+            if (when) {
+                const time = document.createElement("time");
+                time.className = "une-item-time";
+                time.dateTime = article.dateISO || article.date;
+                time.textContent = when;
+                copy.append(time);
+            }
+            link.append(copy, image);
+            item.append(link);
+            list.append(item);
+        });
+        side.append(heading, list);
+        hero.append(side);
+        if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
+    }
+
     const render = async () => {
     await window.siteDataReady;
     const container = document.getElementById("home-articles");
@@ -6,6 +62,9 @@
 
     const hero = document.querySelector(".hero-section");
     const lead = homeArticles[0];
+    // « Aussi à la une » : les trois sujets suivants, affichés à côté du grand sujet.
+    const secondary = homeArticles.slice(1, 4);
+    const alreadyShown = new Set([lead, ...secondary].filter(Boolean));
     container.replaceChildren();
     if (hero && lead) {
         const title = hero.querySelector("#lead-title");
@@ -34,6 +93,7 @@
             span.textContent = part;
             return index ? [Object.assign(document.createElement("span"), { className: "hero-meta-dot", textContent: "·" }), span] : [span];
         }));
+        renderSecondary(hero, secondary);
     } else if (hero) {
         hero.hidden = true;
     }
@@ -41,7 +101,7 @@
     // « En direct » : les derniers articles publiés (hors article à la une),
     // pour qu'une publication depuis l'admin apparaisse immédiatement.
     const byDate = (a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
-    const latest = homeArticles.filter((article) => article !== lead).sort(byDate);
+    const latest = homeArticles.filter((article) => !alreadyShown.has(article)).sort(byDate);
     document.querySelectorAll(".fil-card").forEach((card, index) => {
         const fallbackKey = card.dataset.categoryKey;
         const article = latest[index] || homeArticles.find((item) => item.categoryKey === fallbackKey);
@@ -156,7 +216,7 @@
     const moreButton = moreWrap.querySelector("button");
     const showMore = (count) => {
         // L'article à la une n'est pas répété dans la grille.
-        const pool = homeArticles.filter((article) => article !== lead);
+        const pool = homeArticles.filter((article) => !alreadyShown.has(article));
         const batch = pool.slice(shown, shown + count);
         batch.forEach((article) => container.append(createCard(article)));
         shown += batch.length;

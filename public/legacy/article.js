@@ -121,7 +121,21 @@
 
     // Signature : « Par Prénom Nom » quand l'article est signé, sinon la rédaction.
     const bylineAuthor = document.querySelector(".article-byline > span:first-child");
-    if (bylineAuthor) bylineAuthor.textContent = article.author ? `Par ${article.author}` : "La rédaction de L’envers";
+    if (bylineAuthor) {
+        // Pastille aux initiales de l'auteur (ou « L’ » pour la rédaction), puis le nom.
+        const initials = article.author
+            ? article.author.split(/[\s-]+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase()
+            : "L’";
+        const badge = document.createElement("span");
+        badge.className = "byline-avatar";
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = initials;
+        const name = document.createElement("span");
+        name.className = "byline-name";
+        name.textContent = article.author ? `Par ${article.author}` : "La rédaction de L’envers";
+        bylineAuthor.classList.add("byline-author");
+        bylineAuthor.replaceChildren(badge, name);
+    }
     // « Mis à jour » : quand l'article a été modifié au moins 10 minutes après sa publication.
     document.querySelector(".article-updated")?.remove();
     const editedTime = Date.parse(article.editedAt || "");
@@ -175,6 +189,23 @@
             sectionElement.classList.add("is-intro");
         }
         section.paragraphes.forEach((text) => {
+            // Citation mise en valeur : paragraphe qui commence par « > », auteur après « — ».
+            const quote = /^>\s*/.test(text) ? text.replace(/^>\s*/, "") : null;
+            if (quote !== null) {
+                const block = document.createElement("blockquote");
+                block.className = "article-quote";
+                const split = quote.match(/^(.*\S)\s+[—–-]\s+([^—–]{2,80})$/);
+                const words = document.createElement("p");
+                appendRichText(words, split ? split[1] : quote);
+                block.append(words);
+                if (split) {
+                    const who = document.createElement("footer");
+                    who.textContent = split[2].trim();
+                    block.append(who);
+                }
+                sectionElement.append(block);
+                return;
+            }
             const paragraph = document.createElement("p");
             appendRichText(paragraph, text);
             sectionElement.append(paragraph);

@@ -323,6 +323,28 @@
         editorDirty = true;
     });
 
+    // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
+    document.getElementById("insert-quote")?.addEventListener("click", () => {
+        const area = fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        const selected = area.value.slice(start, end).trim().replace(/^[«"“]\s*|\s*[»"”]$/g, "");
+        const words = selected || "La phrase forte à mettre en avant";
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        const quote = `> « ${words} » — Nom de la personne`;
+        const gap = "\n\n";
+        area.value = `${before}${before ? gap : ""}${quote}${after ? gap : ""}${after}`;
+        const quoteStart = before.length + (before ? 2 : 0);
+        area.focus();
+        // Sélectionne le nom à remplacer (ou la citation si elle était vide).
+        const nameStart = quoteStart + quote.indexOf("Nom de la personne");
+        if (selected) area.setSelectionRange(nameStart, nameStart + "Nom de la personne".length);
+        else area.setSelectionRange(quoteStart + 4, quoteStart + 4 + words.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    });
+
     function resetEditor() {
         form.reset();
         editingSlug = null;

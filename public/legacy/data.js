@@ -562,6 +562,26 @@ async function renderCategoryPage() {
     document.title = `L’envers — ${data.titre}`;
     document.getElementById("ariane-current").textContent = data.titre;
     titleElement.textContent = data.titre;
+    document.documentElement.dataset.rubrique = cat;
+    // Chapô de rubrique : la ligne éditoriale enregistrée pour chaque rubrique.
+    document.querySelector(".rubrique-intro")?.remove();
+    if (data.citation || data.signature) {
+        const intro = document.createElement("div");
+        intro.className = "rubrique-intro";
+        if (data.citation) {
+            const deck = document.createElement("p");
+            deck.className = "rubrique-deck";
+            deck.textContent = data.citation;
+            intro.append(deck);
+        }
+        if (data.signature) {
+            const line = document.createElement("p");
+            line.className = "rubrique-line";
+            line.textContent = data.signature;
+            intro.append(line);
+        }
+        titleElement.after(intro);
+    }
 
     const publishedBySlug = new Map(homeArticles.map((article) => [article.slug, article]));
     const articles = data.articles.map((article, index) => {

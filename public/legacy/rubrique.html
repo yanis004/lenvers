@@ -98,6 +98,7 @@
                         document.getElementById("rubrique-title").textContent = name;
                         document.getElementById("ariane-current").textContent = name;
                         if (name) document.title = "L’envers — " + name;
+                        if (name) document.documentElement.dataset.rubrique = new URLSearchParams(location.search).get("cat") || "politique";
                     })();
                 </script>
             </div>

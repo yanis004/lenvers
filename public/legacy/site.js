@@ -13,6 +13,18 @@
         // Une photo cassée ne doit jamais rester invisible : le repli de la rubrique prend le relais.
         image.addEventListener("error", () => image.classList.remove("is-loading-img"), { once: true });
     };
+    // Filet de sécurité : si la version allégée d'une photo échoue, on affiche la photo d'origine.
+    document.addEventListener("error", (event) => {
+        const image = event.target;
+        if (!(image instanceof HTMLImageElement) || image.dataset.originalTried) return;
+        const match = image.src.match(/\/api\/img\/([^/]+)\//);
+        if (!match || typeof homeArticles === "undefined") return;
+        const slug = decodeURIComponent(match[1]);
+        const article = homeArticles.find((item) => item.slug === slug);
+        if (!article?.image) return;
+        image.dataset.originalTried = "1";
+        image.src = article.image;
+    }, true);
     document.querySelectorAll("img").forEach(prepareImage);
     new MutationObserver((mutations) => {
         mutations.forEach((mutation) => {
