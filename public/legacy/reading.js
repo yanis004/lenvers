@@ -51,6 +51,188 @@
         flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
     };
 
+    ICONS.story = '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/>';
+
+    // ── Image de story Instagram (1080 × 1920) ──
+    const loadImage = (src, cors) => new Promise((resolve, reject) => {
+        const image = new Image();
+        if (cors) image.crossOrigin = "anonymous";
+        image.decoding = "async";
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`Image introuvable : ${src}`));
+        image.src = src;
+    });
+
+    const wrapLines = (context, text, maxWidth) => {
+        const words = String(text || "").split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        words.forEach((word) => {
+            const attempt = line ? `${line} ${word}` : word;
+            if (context.measureText(attempt).width > maxWidth && line) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = attempt;
+            }
+        });
+        if (line) lines.push(line);
+        return lines;
+    };
+
+    const roundRect = (context, x, y, width, height, radius) => {
+        context.beginPath();
+        context.moveTo(x + radius, y);
+        context.arcTo(x + width, y, x + width, y + height, radius);
+        context.arcTo(x + width, y + height, x, y + height, radius);
+        context.arcTo(x, y + height, x, y, radius);
+        context.arcTo(x, y, x + width, y, radius);
+        context.closePath();
+    };
+
+    async function buildStoryImage(article, url) {
+        const W = 1080;
+        const H = 1920;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const context = canvas.getContext("2d");
+        const display = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
+        const body = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim() || "sans-serif";
+        await Promise.all([
+            document.fonts?.load(`800 90px ${display}`),
+            document.fonts?.load(`700 40px ${body}`)
+        ].filter(Boolean)).catch(() => {});
+
+        // Fond : la photo de l'article en plein cadre (sinon un dégradé bordeaux).
+        context.fillStyle = "#551a20";
+        context.fillRect(0, 0, W, H);
+        let photo = null;
+        if (article.image) {
+            try {
+                photo = await loadImage(article.image, true);
+            } catch {
+                photo = null; // photo d'un autre site sans autorisation de réutilisation : fond uni
+            }
+        }
+        if (photo) {
+            const scale = Math.max(W / photo.naturalWidth, H / photo.naturalHeight);
+            const width = photo.naturalWidth * scale;
+            const height = photo.naturalHeight * scale;
+            context.drawImage(photo, (W - width) / 2, (H - height) / 2, width, height);
+        } else {
+            const gradient = context.createLinearGradient(0, 0, W, H);
+            gradient.addColorStop(0, "#8d3a40");
+            gradient.addColorStop(1, "#2a0d10");
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, W, H);
+        }
+        // Voile sombre pour que le texte reste lisible.
+        const veil = context.createLinearGradient(0, 0, 0, H);
+        veil.addColorStop(0, "rgba(10, 8, 10, 0.55)");
+        veil.addColorStop(0.28, "rgba(10, 8, 10, 0.05)");
+        veil.addColorStop(0.5, "rgba(10, 8, 10, 0.25)");
+        veil.addColorStop(1, "rgba(10, 8, 10, 0.92)");
+        context.fillStyle = veil;
+        context.fillRect(0, 0, W, H);
+
+        // Logo en blanc, en haut.
+        try {
+            const logo = await loadImage(new URL("images/logo.png", window.location.href).href, false);
+            const logoWidth = 520;
+            const logoHeight = logoWidth * (logo.naturalHeight / logo.naturalWidth);
+            const tinted = document.createElement("canvas");
+            tinted.width = logoWidth;
+            tinted.height = logoHeight;
+            const tint = tinted.getContext("2d");
+            tint.drawImage(logo, 0, 0, logoWidth, logoHeight);
+            tint.globalCompositeOperation = "source-in";
+            tint.fillStyle = "#ffffff";
+            tint.fillRect(0, 0, logoWidth, logoHeight);
+            context.drawImage(tinted, (W - logoWidth) / 2, 230);
+        } catch {
+            context.fillStyle = "#ffffff";
+            context.font = `800 96px ${display}`;
+            context.textAlign = "center";
+            context.fillText("L’ENVERS", W / 2, 330);
+        }
+
+        // Rubrique, titre, chapô et appel à lire, ancrés en bas.
+        const margin = 84;
+        const maxWidth = W - margin * 2;
+        let size = 96;
+        let lines;
+        do {
+            context.font = `800 ${size}px ${display}`;
+            lines = wrapLines(context, article.titre, maxWidth);
+            size -= 4;
+        } while (lines.length > 6 && size > 56);
+        const titleSize = size + 4;
+        const lineHeight = titleSize * 1.08;
+
+        context.font = `600 38px ${body}`;
+        const deckLines = wrapLines(context, article.desc, maxWidth).slice(0, 3);
+        if (wrapLines(context, article.desc, maxWidth).length > 3) {
+            deckLines[2] = `${deckLines[2].replace(/[\s,.;:]+\S*$/, "")}…`;
+        }
+
+        // Zone basse laissée libre pour la barre « Envoyer un message » d'Instagram.
+        const footerTop = H - 400;
+        const deckHeight = deckLines.length ? deckLines.length * 54 + 36 : 0;
+        const titleTop = footerTop - deckHeight - lines.length * lineHeight - 40;
+
+        // Pastille de rubrique.
+        const category = String(article.categorie || "").toUpperCase();
+        if (category) {
+            context.font = `700 30px ${body}`;
+            const pillWidth = context.measureText(category).width + 56;
+            roundRect(context, margin, titleTop - 96, pillWidth, 60, 30);
+            context.fillStyle = "#73272d";
+            context.fill();
+            context.fillStyle = "#ffffff";
+            context.textAlign = "left";
+            context.textBaseline = "middle";
+            context.fillText(category, margin + 28, titleTop - 66);
+        }
+
+        context.textAlign = "left";
+        context.textBaseline = "alphabetic";
+        context.fillStyle = "#ffffff";
+        context.font = `800 ${titleSize}px ${display}`;
+        context.shadowColor = "rgba(0, 0, 0, 0.35)";
+        context.shadowBlur = 24;
+        lines.forEach((line, index) => context.fillText(line, margin, titleTop + titleSize + index * lineHeight));
+        context.shadowBlur = 0;
+
+        context.font = `600 38px ${body}`;
+        context.fillStyle = "rgba(255, 255, 255, 0.86)";
+        const deckTop = titleTop + lines.length * lineHeight + 40 + 38;
+        deckLines.forEach((line, index) => context.fillText(line, margin, deckTop + index * 54));
+
+        // Bandeau d'appel à lire.
+        roundRect(context, margin, footerTop + 40, maxWidth, 116, 58);
+        context.fillStyle = "#ffffff";
+        context.fill();
+        context.fillStyle = "#551a20";
+        context.font = `700 38px ${body}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("Lire l’article sur L’envers  →", W / 2, footerTop + 98);
+        context.font = `600 28px ${body}`;
+        context.fillStyle = "rgba(255, 255, 255, 0.75)";
+        context.fillText(new URL(url).host, W / 2, footerTop + 200);
+
+        const blob = await new Promise((resolve, reject) => {
+            try {
+                canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Image vide."))), "image/png");
+            } catch (error) {
+                reject(error);
+            }
+        });
+        const name = `lenvers-${String(article.slug || "article").slice(0, 60)}-story.png`;
+        return new File([blob], name, { type: "image/png" });
+    }
+
     function setup(article) {
         const body = document.getElementById("article-content");
         const byline = document.querySelector(".article-byline");
@@ -206,6 +388,71 @@
             window.setTimeout(() => { label.textContent = "Copier le lien"; }, 2200);
         });
         shareRow.append(copy);
+
+        // Story Instagram : image verticale 1080 × 1920 (photo, titre, logo) préparée à l'avance,
+        // pour que le menu de partage du téléphone s'ouvre dès le toucher (Safari l'exige).
+        const story = el("button", { type: "button", className: "end-btn is-story" }, [icon(ICONS.story), el("span", { text: "Story Instagram" })]);
+        let storyFile = null;
+        let storyPromise = null;
+        const prepareStory = () => {
+            if (!storyPromise) {
+                storyPromise = buildStoryImage(article, url)
+                    .then((file) => { storyFile = file; return file; })
+                    .catch((error) => {
+                        console.error("Image de story impossible.", error);
+                        storyPromise = null;
+                        return null;
+                    });
+            }
+            return storyPromise;
+        };
+        // Préparée quand le bloc de partage approche de l'écran (ou au survol).
+        if ("IntersectionObserver" in window) {
+            const storyObserver = new IntersectionObserver((entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    storyObserver.disconnect();
+                    prepareStory();
+                }
+            }, { rootMargin: "600px 0px" });
+            storyObserver.observe(share);
+        }
+        story.addEventListener("pointerenter", prepareStory, { once: true });
+        story.addEventListener("click", async () => {
+            const label = story.querySelector("span");
+            // Le lien part dans le presse-papiers : à coller avec le sticker « Lien » d'Instagram.
+            const linkCopied = navigator.clipboard?.writeText(url).then(() => true, () => false) || Promise.resolve(false);
+            const file = storyFile || await prepareStory();
+            if (!file) {
+                window.lenversToast?.("Impossible de préparer l’image pour le moment. Réessaie dans un instant.", "error");
+                return;
+            }
+            // Menu de partage seulement sur téléphone/tablette (Instagram n'existe pas sur ordinateur).
+            const canShareFile = window.matchMedia("(pointer: coarse)").matches
+                && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+            if (canShareFile) {
+                try {
+                    await navigator.share({ files: [file], title: article.titre });
+                    window.lenversToast?.((await linkCopied)
+                        ? "Lien copié : dans Instagram, ajoute-le avec le sticker « Lien »."
+                        : "Dans Instagram, ajoute le lien de l’article avec le sticker « Lien ».", "success");
+                } catch (error) {
+                    if (error?.name !== "AbortError") window.lenversToast?.("Partage impossible sur cet appareil.", "error");
+                }
+                return;
+            }
+            // Ordinateur : l'image est téléchargée, à publier ensuite depuis le téléphone.
+            const download = document.createElement("a");
+            download.href = URL.createObjectURL(file);
+            download.download = file.name;
+            document.body.append(download);
+            download.click();
+            download.remove();
+            window.setTimeout(() => URL.revokeObjectURL(download.href), 4000);
+            label.textContent = "Image téléchargée";
+            window.setTimeout(() => { label.textContent = "Story Instagram"; }, 2600);
+            window.lenversToast?.("Image de story téléchargée : publie-la depuis ton téléphone, avec le lien en sticker.", "success");
+        });
+        shareRow.append(story);
         share.append(shareRow);
         end.append(share);
 

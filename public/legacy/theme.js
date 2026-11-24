@@ -114,3 +114,16 @@
         setupToggle();
     }
 })();
+
+// Transitions entre les pages : une animation interrompue (clic rapide, retour arrière)
+// est annulée par le navigateur. On l'ignore proprement au lieu de laisser une erreur dans la console.
+(() => {
+    const quiet = (transition) => {
+        if (!transition) return;
+        transition.ready?.catch(() => {});
+        transition.finished?.catch(() => {});
+        transition.updateCallbackDone?.catch(() => {});
+    };
+    window.addEventListener("pagereveal", (event) => quiet(event.viewTransition));
+    window.addEventListener("pageswap", (event) => quiet(event.viewTransition));
+})();

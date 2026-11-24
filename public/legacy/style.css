@@ -10551,3 +10551,143 @@ html[data-theme="dark"] .market-card::after {
         transform: none;
     }
 }
+
+/* Bouton « Story Instagram » */
+.end-btn.is-story svg {
+    color: #d62976;
+}
+
+.end-btn.is-story:hover {
+    border-color: transparent;
+    background:
+        linear-gradient(var(--paper), var(--paper)) padding-box,
+        linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5) border-box;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OPTIMISATION TÉLÉPHONE
+   Zones tactiles d'au moins 40 px (sans décaler la mise en page : la marge négative
+   compense le rembourrage) et textes d'au moins 11 px.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 800px) {
+    .weather,
+    .main-header .logo,
+    .link-arrow,
+    .text-link,
+    .article-end-report {
+        padding-block: 11px;
+        margin-block: -11px;
+    }
+
+    .main-header .logo {
+        display: inline-block;
+    }
+
+    .article-footer a,
+    .footer-legal a,
+    .footer-nav-bottom a,
+    .footer-bottom a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    .podcast-seek {
+        min-height: 32px;
+    }
+
+    /* Textes trop petits pour un écran de téléphone */
+    .masthead-meta,
+    .masthead-date,
+    .weather,
+    .weather-icon {
+        font-size: 0.72rem;
+    }
+
+    .ticker-left,
+    .tag-category,
+    .tag-type,
+    .sur-titre,
+    .card-category,
+    .rub-card-badge,
+    .article-end-label {
+        font-size: max(0.7rem, 11px);
+    }
+
+    /* Saisie : 16 px minimum, sinon iPhone zoome tout seul sur le champ */
+    input[type="email"],
+    input[type="search"],
+    input[type="text"],
+    textarea,
+    select {
+        font-size: max(16px, 1em);
+    }
+}
+
+/* Très petits écrans (≤ 380 px) : « S'abonner » devient une icône enveloppe lisible */
+@media (max-width: 380px) {
+    .main-header .btn-abonner {
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 0;
+    }
+
+    .main-header .btn-abonner::before {
+        width: 18px;
+        height: 18px;
+        background: currentColor;
+        content: "";
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+}
+
+/* Petits libellés encore sous 11 px sur téléphone */
+@media (max-width: 800px) {
+    .ticker-source,
+    .live-ticker time,
+    .badge-blue,
+    .article-count,
+    .rub-card-more,
+    .market-state,
+    .legal-updated,
+    .legal-facts,
+    .home-article-meta,
+    .masthead-meta span {
+        font-size: max(0.7rem, 11px);
+    }
+
+    /* Bourse : le type de valeur passe sous le nom au lieu d'être coupé */
+    .market-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .market-kind {
+        flex: initial;
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 800px) {
+    .menu-btn span,
+    .article-byline,
+    .article-byline > *,
+    .related-card > span,
+    .card-category,
+    .fil-card-link,
+    .legal-toc p {
+        font-size: max(0.72rem, 11.5px);
+    }
+}
