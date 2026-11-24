@@ -135,12 +135,16 @@
         savedLink.className = "menu-link-aside";
         savedLink.textContent = "Mes lectures";
         menu.append(savedLink);
+        const aboutLink = document.createElement("a");
+        aboutLink.href = "qui-sommes-nous.html";
+        aboutLink.className = "menu-link-aside";
+        aboutLink.textContent = "Qui sommes-nous";
         const readerLink = document.createElement("a");
         readerLink.href = "/reader-access?next=%2Flegacy%2Flectures.html";
         readerLink.className = "menu-link-aside";
         readerLink.textContent = "Synchroniser mes lectures";
         menu.append(readerLink);
-        menu.append(installButton, alertsButton);
+        menu.append(aboutLink, installButton, alertsButton);
 
         // Lecteur connecté : le lien de synchronisation devient « Se déconnecter ».
         Promise.resolve(window.savedArticlesReady).then(() => {
@@ -174,7 +178,7 @@
             });
             menu.append(savedLink);
             menu.append(readerLink);
-            menu.append(installButton, alertsButton);
+            menu.append(aboutLink, installButton, alertsButton);
         });
 
         menuButton.addEventListener("click", () => {

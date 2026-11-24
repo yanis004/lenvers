@@ -219,6 +219,12 @@
         link.rel = "noopener noreferrer";
         link.textContent = article.sourceName || new URL(sourceHref).hostname;
         credit.append(link, ".");
+        if (article.generatedBy) {
+            const charter = document.createElement("a");
+            charter.href = "qui-sommes-nous.html#charte-ia";
+            charter.textContent = "Notre charte IA";
+            credit.append(" ", charter, ".");
+        }
         body.append(credit);
     }
 

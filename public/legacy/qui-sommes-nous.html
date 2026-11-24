@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="Qui fait L’envers, nos engagements éditoriaux et notre charte d’utilisation de l’intelligence artificielle.">
+    <title>Qui sommes-nous — L’envers</title>
+    <link rel="canonical" href="https://lenvers.netlify.app/legacy/qui-sommes-nous.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="L’envers">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Qui sommes-nous — L’envers">
+    <meta property="og:description" content="Qui fait L’envers, nos engagements éditoriaux et notre charte d’utilisation de l’intelligence artificielle.">
+    <meta property="og:url" content="https://lenvers.netlify.app/legacy/qui-sommes-nous.html">
+    <meta property="og:image" content="https://lenvers.netlify.app/legacy/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="L’envers">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+    <script src="intro.js"></script>
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span><span>Menu</span>
+            </button>
+        </div>
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="index.html#newsletter">S’abonner</a>
+        </div>
+    </header>
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading"><button class="theme-toggle menu-theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span class="menu-theme-label">Thème</span></button><button class="panel-close" type="button" aria-label="Fermer le menu">×</button></div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <main class="container legal-page about-page" id="main">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
+            <span class="current">Qui sommes-nous</span>
+        </nav>
+
+        <header class="about-hero">
+            <p class="sur-titre">Le média</p>
+            <h1>L’actualité qui retourne la tête.</h1>
+            <p class="about-lead">L’envers est un média indépendant et généraliste, ancré dans la région lilloise. Notre idée : prendre le temps d’expliquer l’actualité plutôt que de la survoler, et regarder chaque sujet sous un autre angle — son envers.</p>
+        </header>
+
+        <div class="legal-layout">
+            <nav class="legal-toc" aria-label="Sommaire">
+                <p>Sommaire</p>
+                <a href="#projet">Le projet</a>
+                <a href="#equipe">L’équipe</a>
+                <a href="#engagements">Nos engagements</a>
+                <a href="#charte-ia">Charte IA</a>
+                <a href="#contact">Nous écrire</a>
+            </nav>
+
+            <div class="legal-body">
+                <section id="projet">
+                    <h2>Le projet</h2>
+                    <p>Politique, international, société, économie, culture, région, sports, planète : L’envers couvre l’actualité générale, avec une attention particulière pour ce qui se passe près de chez nous, dans le Nord.</p>
+                    <p>Le site réunit des articles, des podcasts, des vidéos, un fil d’information en continu, une radio, des directs lors des grands événements et une lettre du soir, envoyée chaque jour à 18&nbsp;h. Il est gratuit et sans publicité.</p>
+                </section>
+
+                <section id="equipe">
+                    <h2>L’équipe</h2>
+                    <ul class="about-team">
+                        <li class="about-member">
+                            <span class="about-avatar" aria-hidden="true">AK</span>
+                            <div>
+                                <p class="about-name">Anaëlle Kaden</p>
+                                <p class="about-role">Directrice de la publication · rédaction</p>
+                            </div>
+                        </li>
+                        <li class="about-member">
+                            <span class="about-avatar" aria-hidden="true">CE</span>
+                            <div>
+                                <p class="about-name">Charlotte Esteve</p>
+                                <p class="about-role">Directrice de la publication · rédaction</p>
+                            </div>
+                        </li>
+                        <li class="about-member">
+                            <span class="about-avatar" aria-hidden="true">LP</span>
+                            <div>
+                                <p class="about-name">Lola Pierkot</p>
+                                <p class="about-role">Directrice de la publication · rédaction</p>
+                            </div>
+                        </li>
+                        <li class="about-member">
+                            <span class="about-avatar" aria-hidden="true">YB</span>
+                            <div>
+                                <p class="about-name">Yanis Boukherchoufa</p>
+                                <p class="about-role">Éditeur · conception et développement du site</p>
+                            </div>
+                        </li>
+                    </ul>
+                    <p>Les articles signés portent le nom de leur auteur ou de leur autrice. Les autres sont signés « La rédaction de L’envers ».</p>
+                </section>
+
+                <section id="engagements">
+                    <h2>Nos engagements</h2>
+                    <ol class="about-pledges">
+                        <li><strong>Des faits vérifiés.</strong> Nous distinguons ce qui est établi de ce qui est annoncé, supposé ou encore incertain.</li>
+                        <li><strong>Des sources citées.</strong> Quand une information vient d’un autre média, il est nommé et un lien mène vers son article.</li>
+                        <li><strong>Un ton neutre.</strong> Pas de sensationnalisme ni de parti pris : nos analyses expliquent, elles ne militent pas.</li>
+                        <li><strong>Des erreurs corrigées.</strong> Chaque article propose « Signaler une erreur ». Une correction apparaît avec la mention « Mis à jour ».</li>
+                        <li><strong>Des images créditées.</strong> L’auteur ou le média d’origine de chaque photo est indiqué sous l’image. Tout ayant droit peut demander un retrait.</li>
+                    </ol>
+                </section>
+
+                <section id="charte-ia">
+                    <h2>Charte d’utilisation de l’intelligence artificielle</h2>
+                    <p>Nous utilisons l’intelligence artificielle comme un outil, jamais comme un journaliste. Voici exactement comment.</p>
+
+                    <div class="about-charter">
+                        <article>
+                            <span class="about-step" aria-hidden="true">1</span>
+                            <h3>Ce que fait l’IA</h3>
+                            <p>À partir d’actualités publiées par d’autres médias (via leurs flux d’information), un modèle d’OpenAI propose un premier jet d’article. Sa consigne : n’utiliser que les faits de la source, ne rien inventer — ni chiffre, ni nom, ni citation — et tout reformuler.</p>
+                        </article>
+                        <article>
+                            <span class="about-step" aria-hidden="true">2</span>
+                            <h3>Rien n’est publié sans nous</h3>
+                            <p>Ces textes arrivent en <strong>brouillon</strong> dans notre espace de rédaction. Un membre de l’équipe les relit, les vérifie, les corrige si besoin, puis décide de les publier ou non. Aucun article ne part en ligne automatiquement.</p>
+                        </article>
+                        <article>
+                            <span class="about-step" aria-hidden="true">3</span>
+                            <h3>Toujours signalé</h3>
+                            <p>Un article préparé avec l’IA l’indique en bas de page : « Article rédigé avec l’aide d’une IA puis relu par la rédaction », avec le nom et le lien du média qui a publié l’information d’origine.</p>
+                        </article>
+                        <article>
+                            <span class="about-step" aria-hidden="true">4</span>
+                            <h3>Ce que l’IA ne fait pas</h3>
+                            <p>Elle ne fabrique pas d’images, ne réalise pas d’interviews et n’écrit pas nos reportages, nos portraits, nos podcasts ni nos vidéos maison : ce travail est fait par l’équipe. Elle ne reçoit aucune donnée sur nos lecteurs.</p>
+                        </article>
+                        <article>
+                            <span class="about-step" aria-hidden="true">5</span>
+                            <h3>Écouter un article</h3>
+                            <p>Le bouton « Écouter » utilise la voix de synthèse de votre propre téléphone ou ordinateur. Le texte n’est envoyé à aucun service extérieur.</p>
+                        </article>
+                        <article>
+                            <span class="about-step" aria-hidden="true">6</span>
+                            <h3>Notre responsabilité</h3>
+                            <p>Un article publié engage la rédaction, qu’il ait été préparé avec ou sans IA. Si vous repérez une erreur, nous la corrigeons.</p>
+                        </article>
+                    </div>
+                    <p class="legal-updated">Charte en vigueur depuis le 24 novembre 2026.</p>
+                </section>
+
+                <section id="contact">
+                    <h2>Nous écrire</h2>
+                    <p>Une remarque, une correction, une idée de sujet ? Écrivez-nous à <a href="mailto:lenvers.redaction@gmail.com">lenvers.redaction@gmail.com</a>.</p>
+                    <p>Pour recevoir l’essentiel chaque soir : <a href="index.html#newsletter">la lettre du soir</a>. Les informations légales sont dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="article-footer">
+        <a class="footer-logo" href="index.html"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></a>
+        <a href="index.html#newsletter">La lettre du soir</a>
+        <nav class="footer-legal" aria-label="Informations légales">
+            <a href="qui-sommes-nous.html">Qui sommes-nous</a>
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="confidentialite.html">Confidentialité</a>
+            <a href="adminlogin.html">Administration</a>
+        </nav>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="lectures.js"></script>
+    <script src="site.js"></script>
+    <script src="radio.js"></script>
+</body>
+</html>

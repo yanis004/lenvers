@@ -9,6 +9,7 @@ export default async function sitemap() {
     const base = siteUrl();
     const entries = [
         { url: `${base}/legacy/index.html`, changeFrequency: "hourly", priority: 1 },
+        { url: `${base}/legacy/qui-sommes-nous.html`, changeFrequency: "monthly", priority: 0.4 },
         { url: `${base}/legacy/mentions-legales.html`, changeFrequency: "yearly", priority: 0.1 },
         { url: `${base}/legacy/confidentialite.html`, changeFrequency: "yearly", priority: 0.1 }
     ];
