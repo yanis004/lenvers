@@ -62,6 +62,13 @@
             if (currentCategory === key) link.classList.add("active");
             nav.append(link);
         });
+        // Les jeux du jour, après les rubriques.
+        const games = document.createElement("a");
+        games.href = "jeux.html";
+        games.className = "nav-games";
+        games.textContent = "Jeux";
+        if (location.pathname.endsWith("/jeux.html")) games.classList.add("active");
+        nav.append(games);
         centerActiveRubric();
     }
 
@@ -142,10 +149,15 @@
         });
 
         // Accès aux articles mis de côté, détaché des rubriques
+        const gamesLink = document.createElement("a");
+        gamesLink.href = "jeux.html";
+        gamesLink.className = "menu-link-aside menu-games";
+        gamesLink.textContent = "Les jeux du jour";
         const savedLink = document.createElement("a");
         savedLink.href = "lectures.html";
         savedLink.className = "menu-link-aside";
         savedLink.textContent = "Mes lectures";
+        menu.append(gamesLink);
         menu.append(savedLink);
         const aboutLink = document.createElement("a");
         aboutLink.href = "qui-sommes-nous.html";
@@ -188,6 +200,7 @@
                 link.textContent = label;
                 menu.append(link);
             });
+            menu.append(gamesLink);
             menu.append(savedLink);
             menu.append(readerLink);
             menu.append(aboutLink, installButton, alertsButton);
