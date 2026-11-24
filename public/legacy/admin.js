@@ -19,7 +19,21 @@
         image: document.getElementById("article-image-input"),
         alt: document.getElementById("article-alt-input"),
         credit: document.getElementById("article-credit-input"),
-        content: document.getElementById("article-content-input")
+        content: document.getElementById("article-content-input"),
+        author: document.getElementById("article-author-input"),
+        schedule: document.getElementById("article-schedule-input")
+    };
+    const scheduleCard = document.getElementById("schedule-card");
+    const scheduleLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    // Valeur pour un champ « date et heure » (heure locale de l'ordinateur, sans fuseau).
+    const toLocalInput = (iso) => {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "";
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    };
+    const setScheduleMinimum = () => {
+        if (fields.schedule) fields.schedule.min = toLocalInput(new Date(Date.now() + 5 * 60000).toISOString());
     };
     const newArticleButton = document.getElementById("new-article");
     const navDrafts = document.getElementById("nav-drafts");
@@ -318,6 +332,8 @@
         imageFileName.textContent = "JPG, PNG, WebP ou AVIF · allégée automatiquement";
         uploadButton.disabled = true;
         boxList.replaceChildren();
+        if (scheduleCard) scheduleCard.hidden = false;
+        setScheduleMinimum();
         refreshCounters();
         updateImagePreview();
     }
@@ -333,6 +349,10 @@
         fields.image.value = article.image;
         fields.alt.value = article.alt;
         fields.credit.value = article.imageCredit || "";
+        if (fields.author) fields.author.value = article.author || "";
+        // La programmation concerne les brouillons ; un article déjà en ligne n'est pas reprogrammé ici.
+        if (scheduleCard) scheduleCard.hidden = article.isPublished !== false;
+        if (fields.schedule) fields.schedule.value = article.scheduledAt ? toLocalInput(article.scheduledAt) : "";
         fields.content.value = serializeSections(article.sections.filter((section) => !section.encadre));
         article.sections.filter((section) => section.encadre).forEach((box) => addBoxEditor(box));
         const isDraft = article.isPublished === false;
@@ -423,6 +443,12 @@
                 badge.className = "admin-draft-badge";
                 badge.textContent = article.generatedBy ? "Brouillon IA" : "Brouillon";
                 category.append(" ", badge);
+                if (article.scheduledAt) {
+                    const planned = document.createElement("span");
+                    planned.className = "admin-scheduled-badge";
+                    planned.textContent = `Programmé · ${scheduleLabel.format(new Date(article.scheduledAt))}`;
+                    badge.replaceWith(planned);
+                }
             }
             const title = document.createElement("h3");
             const titleButton = document.createElement("button");
@@ -462,7 +488,7 @@
             const publishButton = document.createElement("button");
             publishButton.type = "button";
             publishButton.className = isDraft ? "publish-article" : "unpublish-article";
-            publishButton.textContent = isDraft ? "Publier" : "Dépublier";
+            publishButton.textContent = isDraft ? (article.scheduledAt ? "Publier maintenant" : "Publier") : "Dépublier";
             publishButton.addEventListener("click", () => setPublished(article, isDraft, publishButton));
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
@@ -615,6 +641,7 @@
             sourceName: existing?.sourceName || null,
             generatedBy: existing?.generatedBy || null,
             dateISO: existing?.dateISO || new Date().toISOString(),
+            author: fields.author?.value.trim() || null,
             sections
         };
         try {
@@ -675,8 +702,17 @@
             image: imageUrl.href,
             alt: fields.alt.value.trim(),
             credit: fields.credit.value.trim(),
+            author: fields.author ? fields.author.value.trim() : undefined,
+            ...(scheduleCard && !scheduleCard.hidden
+                ? { scheduledAt: fields.schedule.value ? new Date(fields.schedule.value).toISOString() : "" }
+                : {}),
             sections
         };
+        if (article.scheduledAt && Date.parse(article.scheduledAt) < Date.now() + 60000) {
+            setStatus("Choisis une heure de sortie dans le futur (au moins dans quelques minutes).", "error");
+            fields.schedule.focus();
+            return;
+        }
         saveButton.disabled = true;
         try {
             const saved = await requestJson(
@@ -694,7 +730,8 @@
             } else {
                 homeArticles.unshift(saved);
             }
-            setStatus(!existing ? "Article créé et publié."
+            setStatus(saved.scheduledAt ? `Article programmé : il sortira ${scheduleLabel.format(new Date(saved.scheduledAt))}.`
+                : !existing ? "Article créé et publié."
                 : saved.isPublished === false ? "Brouillon enregistré. Clique sur « Publier » pour le mettre en ligne."
                 : "Article modifié.");
             resetEditor();

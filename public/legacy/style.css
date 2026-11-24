@@ -10691,3 +10691,740 @@ html[data-theme="dark"] .market-card::after {
         font-size: max(0.72rem, 11.5px);
     }
 }
+
+/* Admin : aides sous les champs, badge « Programmé » */
+.admin-hint {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.admin-scheduled-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #2f5d8a;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    vertical-align: 1px;
+}
+
+/* Article : « Mis à jour à… » */
+.article-updated {
+    color: var(--wine);
+    font-weight: 700;
+}
+
+/* ── Bandeaux « Alerte info » et « En direct » ── */
+.antenne-banner {
+    position: relative;
+    z-index: 26;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 8px var(--page-gutter);
+    color: #fff;
+    font: 600 0.92rem/1.35 var(--font-body);
+    text-decoration: none;
+}
+
+.antenne-banner.is-breaking {
+    background: #b3121f;
+}
+
+.antenne-banner.is-live {
+    background: #73272d;
+}
+
+html[data-theme="dark"] .antenne-banner.is-live {
+    background: #4a1a1f;
+}
+
+.antenne-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.antenne-tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: #b3121f;
+    font: 800 0.7rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.antenne-banner.is-live .antenne-tag {
+    color: #73272d;
+}
+
+.antenne-tag::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+    animation: new-badge-pulse 1.4s ease-in-out infinite;
+}
+
+.antenne-text {
+    flex: 1;
+    min-width: 0;
+}
+
+a.antenne-main:hover .antenne-text,
+a.antenne-banner:hover .antenne-text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.antenne-arrow {
+    flex: none;
+    font-size: 1.1rem;
+}
+
+.antenne-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -6px -10px -6px 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.antenne-close:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+@media (max-width: 560px) {
+    .antenne-banner {
+        align-items: flex-start;
+        font-size: 0.88rem;
+    }
+
+    .antenne-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .antenne-tag::before {
+        animation: none;
+    }
+}
+
+/* ── Sondage de la semaine ── */
+.poll-section {
+    margin: clamp(48px, 7vw, 88px) 0 clamp(32px, 5vw, 56px);
+}
+
+.poll-card {
+    max-width: 760px;
+    margin-top: 22px;
+    padding: clamp(20px, 3.5vw, 32px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--paper);
+    box-shadow: 0 18px 40px rgba(23, 25, 28, 0.06);
+}
+
+.poll-question {
+    margin: 0 0 18px;
+    font: 800 clamp(1.3rem, 2.6vw, 1.75rem)/1.2 var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+.poll-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+}
+
+.poll-option {
+    min-height: 52px;
+    padding: 12px 18px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: transparent;
+    color: var(--ink);
+    font: 700 0.98rem/1.3 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.poll-option:hover:not(:disabled) {
+    border-color: var(--wine);
+    background: color-mix(in srgb, var(--wine) 6%, transparent);
+}
+
+.poll-option:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.poll-option:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 2px;
+}
+
+.poll-option.is-choosing {
+    border-color: var(--wine);
+    background: var(--wine);
+    color: #fff;
+}
+
+.poll-option:disabled:not(.is-choosing) {
+    opacity: 0.55;
+}
+
+.poll-results {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.poll-result {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 50px;
+    overflow: hidden;
+    padding: 0 16px;
+    border-radius: var(--radius-m);
+    background: var(--blue-pale);
+    font: 700 0.96rem/1.3 var(--font-body);
+}
+
+.poll-result-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--share, 0%);
+    background: color-mix(in srgb, var(--wine) 16%, transparent);
+    transition: width 900ms var(--ease-out);
+}
+
+.poll-result.is-leading .poll-result-bar {
+    background: color-mix(in srgb, var(--wine) 26%, transparent);
+}
+
+.poll-result.is-mine .poll-result-label::after {
+    margin-left: 8px;
+    color: var(--wine);
+    content: "✓ ton choix";
+    font-size: 0.78rem;
+}
+
+.poll-result-label,
+.poll-result-value {
+    position: relative;
+}
+
+.poll-result-value {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.poll-total,
+.poll-status {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font: 600 0.86rem/1.4 var(--font-body);
+}
+
+.poll-status:empty {
+    display: none;
+}
+
+.poll-status {
+    color: #b3121f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .poll-result-bar {
+        transition: none;
+    }
+}
+
+/* ── Page « En direct » ── */
+.live-page {
+    max-width: 860px;
+    padding-bottom: clamp(48px, 8vw, 96px);
+}
+
+.live-header {
+    margin: clamp(18px, 3vw, 30px) 0 26px;
+}
+
+.live-header h1 {
+    margin: 12px 0 10px;
+    font: 800 clamp(2rem, 5.4vw, 3.4rem)/1.05 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.live-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font: 800 0.74rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.live-state.is-live {
+    background: #b3121f;
+    color: #fff;
+}
+
+.live-state.is-live::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    content: "";
+    animation: new-badge-pulse 1.4s ease-in-out infinite;
+}
+
+.live-state.is-ended {
+    background: var(--blue-deep);
+    color: var(--ink);
+}
+
+.live-deck {
+    margin: 0 0 10px;
+    color: color-mix(in srgb, var(--ink) 80%, var(--blue));
+    font-size: 1.12rem;
+    line-height: 1.6;
+}
+
+.live-meta {
+    margin: 0;
+    color: var(--muted);
+    font: 600 0.86rem/1.4 var(--font-body);
+}
+
+.live-new {
+    position: sticky;
+    top: calc(var(--header-h, 80px) + 12px);
+    z-index: 20;
+    display: block;
+    margin: 0 auto 14px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #b3121f;
+    color: #fff;
+    font: 700 0.9rem/1 var(--font-body);
+    box-shadow: 0 10px 24px rgba(179, 18, 31, 0.3);
+    cursor: pointer;
+}
+
+.live-feed {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 26px;
+    list-style: none;
+}
+
+.live-feed::before {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 6px;
+    width: 2px;
+    background: var(--line-strong);
+    content: "";
+}
+
+.live-post {
+    position: relative;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.live-post::before {
+    position: absolute;
+    top: 26px;
+    left: -25px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--blue);
+    border-radius: 50%;
+    background: var(--wine);
+    content: "";
+}
+
+.live-post.is-new {
+    animation: live-in 700ms var(--ease-out);
+}
+
+@keyframes live-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+}
+
+.live-time {
+    padding-top: 2px;
+    color: var(--wine);
+    font: 800 0.95rem/1.3 var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.live-body p {
+    margin: 0 0 10px;
+    font-size: 1.02rem;
+    line-height: 1.7;
+}
+
+.live-body p:last-child {
+    margin-bottom: 0;
+}
+
+.live-body a {
+    color: var(--wine);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.live-post.is-important {
+    margin: 6px 0;
+    padding: 18px 16px;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: color-mix(in srgb, #b3121f 8%, var(--paper));
+}
+
+.live-post.is-important::before {
+    left: -25px;
+    background: #b3121f;
+}
+
+.live-post.is-important .live-body p {
+    font-weight: 700;
+}
+
+.live-flag {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #b3121f;
+    color: #fff;
+    font: 800 0.68rem/1.2 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.live-author {
+    color: var(--muted);
+    font-size: 0.84rem !important;
+    font-weight: 600;
+}
+
+.live-day {
+    padding: 22px 0 6px;
+    color: var(--muted);
+    font: 800 0.78rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.live-empty {
+    padding: 22px 0;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+@media (max-width: 560px) {
+    .live-post {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+
+    .live-post::before {
+        top: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-state.is-live::before,
+    .live-post.is-new {
+        animation: none;
+    }
+}
+
+/* ── Admin : section Antenne ── */
+.antenne-card {
+    margin-bottom: 20px;
+}
+
+.antenne-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.antenne-card-head select {
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 600 0.86rem/1 var(--font-body);
+}
+
+.antenne-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.antenne-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    align-items: end;
+}
+
+.antenne-counter {
+    float: right;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.78rem;
+}
+
+.antenne-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font: 600 0.9rem/1.35 var(--font-body);
+    cursor: pointer;
+}
+
+.antenne-check input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--wine);
+}
+
+#breaking-current.is-on {
+    padding: 10px 14px;
+    border-radius: var(--radius-m);
+    background: #b3121f;
+    color: #fff;
+    font-weight: 700;
+}
+
+.antenne-live-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 4px;
+    font-size: 1.05rem;
+}
+
+.antenne-posts {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.antenne-post {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 4px 12px;
+    align-items: start;
+    padding: 12px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-m);
+    background: var(--paper);
+}
+
+.antenne-post.is-important {
+    border-color: #b3121f;
+    background: color-mix(in srgb, #b3121f 6%, var(--paper));
+}
+
+.antenne-post time {
+    color: var(--wine);
+    font-weight: 800;
+}
+
+.antenne-post p {
+    margin: 0;
+    white-space: pre-line;
+    line-height: 1.55;
+}
+
+.antenne-post-meta {
+    grid-column: 2;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.antenne-post-meta:empty {
+    display: none;
+}
+
+.antenne-post-delete {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: 600 0.8rem/1 var(--font-body);
+    cursor: pointer;
+}
+
+.antenne-post-delete:hover {
+    color: #b3121f;
+}
+
+.antenne-empty {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.antenne-new {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line-strong);
+}
+
+.antenne-new summary {
+    color: var(--wine);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.antenne-poll-question {
+    margin: 6px 0 12px;
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.antenne-poll-results {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.antenne-poll-results li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-m);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--wine) 18%, transparent) var(--share), var(--blue-pale) var(--share));
+    font-weight: 600;
+}
+
+@media (max-width: 560px) {
+    .antenne-post {
+        grid-template-columns: 1fr auto;
+    }
+
+    .antenne-post p,
+    .antenne-post-meta {
+        grid-column: 1 / -1;
+    }
+
+    .antenne-post-delete {
+        grid-column: 2;
+    }
+}
+
+/* ── Radio en écoute continue : la page s'affiche dans un cadre, le lecteur reste en place ── */
+html.radio-shell,
+html.radio-shell body {
+    height: 100%;
+    overflow: hidden;
+}
+
+html.radio-shell body {
+    margin: 0;
+    padding: 0;
+}
+
+.radio-shell-frame {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--blue);
+}
+
+/* Dans le cadre : pas de second lecteur, ni d'animation d'ouverture */
+html.in-radio-shell .radio-dock {
+    display: none;
+}
+
+.live-new[hidden] {
+    display: none;
+}
+
+@media (max-width: 800px) {
+    .fil-card-media .card-category,
+    .podcast-episode-meta {
+        font-size: max(0.72rem, 11.5px);
+    }
+}
+
+@media (max-width: 800px) {
+    .video-badge,
+    .video-meta,
+    .video-action,
+    .footer-copyright,
+    .footer-copyright span {
+        font-size: max(0.72rem, 11.5px);
+    }
+}

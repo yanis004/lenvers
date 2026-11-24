@@ -362,14 +362,14 @@
                 setActive(activeIndex - 1);
             } else if (event.key === "Enter" && input.value.trim()) {
                 event.preventDefault();
-                window.location.href = userPicked && items[activeIndex] ? items[activeIndex].href : fullResultsUrl();
+                (window.lenversGo || ((url) => { window.location.href = url; }))(userPicked && items[activeIndex] ? items[activeIndex].href : fullResultsUrl());
             }
         });
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
             if (!input.value.trim()) return;
-            window.location.href = fullResultsUrl();
+            (window.lenversGo || ((url) => { window.location.href = url; }))(fullResultsUrl());
         });
 
         // La touche « / » ouvre la recherche depuis n'importe où, comme sur les
@@ -769,6 +769,64 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
     document.body.append(backToTop);
+
+    // ── Bandeaux « Alerte info » et « En direct », en haut de toutes les pages ──
+    const renderAntenne = () => {
+        document.querySelectorAll(".antenne-banner").forEach((node) => node.remove());
+        const antenne = window.siteAntenne || {};
+        const banners = [];
+        const live = antenne.live;
+        const onLivePage = location.pathname.endsWith("/direct.html");
+        if (live && !onLivePage) {
+            const link = document.createElement("a");
+            link.className = "antenne-banner is-live";
+            link.href = `direct.html?slug=${encodeURIComponent(live.slug)}`;
+            const tag = document.createElement("span");
+            tag.className = "antenne-tag";
+            tag.textContent = "En direct";
+            const text = document.createElement("span");
+            text.className = "antenne-text";
+            text.textContent = live.title;
+            const arrow = document.createElement("span");
+            arrow.className = "antenne-arrow";
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "→";
+            link.append(tag, text, arrow);
+            banners.push(link);
+        }
+        const breaking = antenne.breaking;
+        let dismissed = "";
+        try { dismissed = sessionStorage.getItem("lenvers-breaking-dismissed") || ""; } catch { /* stockage indisponible */ }
+        if (breaking && Date.parse(breaking.until) > Date.now() && dismissed !== breaking.id) {
+            const box = document.createElement("div");
+            box.className = "antenne-banner is-breaking";
+            box.setAttribute("role", "status");
+            const inner = document.createElement(breaking.url ? "a" : "span");
+            inner.className = "antenne-main";
+            if (breaking.url) inner.href = breaking.url;
+            const tag = document.createElement("span");
+            tag.className = "antenne-tag";
+            tag.textContent = "Alerte info";
+            const text = document.createElement("span");
+            text.className = "antenne-text";
+            text.textContent = breaking.text;
+            inner.append(tag, text);
+            const close = document.createElement("button");
+            close.type = "button";
+            close.className = "antenne-close";
+            close.setAttribute("aria-label", "Masquer l’alerte");
+            close.textContent = "×";
+            close.addEventListener("click", () => {
+                try { sessionStorage.setItem("lenvers-breaking-dismissed", breaking.id); } catch { /* idem */ }
+                box.remove();
+            });
+            box.append(inner, close);
+            banners.unshift(box);
+        }
+        const anchor = document.querySelector(".masthead-meta") || document.querySelector(".main-header");
+        if (anchor && banners.length) anchor.before(...banners);
+    };
+    window.siteDataReady.then(renderAntenne);
 
     // ── Micro-animation : halo lumineux qui suit la souris sur les cartes (ordinateur seulement) ──
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches

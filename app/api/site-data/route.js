@@ -1,4 +1,28 @@
-import { createPublicSupabaseClient, mapArticleRow, mapCategoryRow } from "../../../lib/supabase/server";
+import { createPublicSupabaseClient, createServiceSupabaseClient, mapArticleRow, mapCategoryRow } from "../../../lib/supabase/server";
+import { activeBreaking, mapLiveEvent, tableMissing } from "../../../lib/antenne";
+
+// Alerte info en cours (réglage lu par le serveur) et direct en cours. Facultatifs :
+// une erreur ici n'empêche jamais l'affichage des articles.
+async function readAntenne(supabase) {
+    const antenne = { breaking: null, live: null };
+    try {
+        const { data, error } = await createServiceSupabaseClient().from("site_settings")
+            .select("value").eq("key", "breaking_news").maybeSingle();
+        if (error && !tableMissing(error)) throw error;
+        antenne.breaking = activeBreaking(data?.value);
+    } catch (error) {
+        console.error("Alerte info illisible.", error?.message || error);
+    }
+    try {
+        const { data, error } = await supabase.from("live_events").select("*")
+            .eq("status", "live").order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (error && !tableMissing(error)) throw error;
+        antenne.live = data ? mapLiveEvent(data) : null;
+    } catch (error) {
+        console.error("Direct en cours illisible.", error?.message || error);
+    }
+    return antenne;
+}
 
 export async function GET() {
     try {
@@ -39,7 +63,8 @@ export async function GET() {
             }
         ]));
 
-        return Response.json({ categories: mappedCategories, articles: mappedArticles });
+        const antenne = await readAntenne(supabase);
+        return Response.json({ categories: mappedCategories, articles: mappedArticles, ...antenne });
     } catch (error) {
         console.error("Impossible de charger le contenu éditorial Supabase.", error);
         return Response.json(

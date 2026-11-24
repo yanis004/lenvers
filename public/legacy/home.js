@@ -15,7 +15,7 @@
         title.textContent = lead.titre;
         description.textContent = lead.desc;
         link.href = `article.html?slug=${encodeURIComponent(lead.slug)}`;
-        image.src = lead.image;
+        image.src = articleImageUrl(lead, 1200);
         image.alt = lead.alt || `Illustration : ${lead.titre}`;
     } else if (hero) {
         hero.hidden = true;
@@ -41,7 +41,7 @@
         const title = card.querySelector(".fil-card-title");
         const summary = card.querySelector(".fil-card-summary");
         if (image) {
-            image.src = article.image || category?.image || image.src;
+            image.src = (article.image ? articleImageUrl(article, 800) : category?.image) || image.src;
             image.alt = article.alt || `Illustration : ${article.titre}`;
         }
         if (categoryLabel) categoryLabel.textContent = article.categorie || category?.titre || "";
@@ -79,7 +79,7 @@
         link.className = "home-article-link";
         link.href = `article.html?slug=${encodeURIComponent(article.slug)}`;
         const image = document.createElement("img");
-        image.src = article.image;
+        image.src = articleImageUrl(article, 800);
         image.alt = article.alt;
         image.loading = "lazy";
         image.decoding = "async";

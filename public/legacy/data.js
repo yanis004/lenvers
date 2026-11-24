@@ -244,6 +244,8 @@ function installSiteData(data) {
     Object.keys(mediaData).forEach((key) => delete mediaData[key]);
     Object.assign(mediaData, data.categories);
     homeArticles.splice(0, homeArticles.length, ...data.articles);
+    // Alerte info et direct en cours (affichés par site.js en haut des pages).
+    window.siteAntenne = { breaking: data.breaking || null, live: data.live || null };
 }
 
 // Typographie française : espace insécable avant « : ; ! ? » et dans les guillemets,
@@ -383,6 +385,27 @@ function createNewBadge() {
     badge.className = "new-badge";
     badge.textContent = "Nouveau";
     return badge;
+}
+
+// Photo d'article allégée, à la largeur affichée : /api/img la redimensionne et la convertit en WebP.
+// Les photos Unsplash (rubriques) ont leur propre réglage de largeur. Aperçu et admin : photo d'origine.
+function articleImageUrl(article, width = 800) {
+    const src = article?.image || "";
+    if (!src) return src;
+    if (src.startsWith("https://images.unsplash.com/")) {
+        try {
+            const url = new URL(src);
+            url.searchParams.set("w", String(width));
+            url.searchParams.set("auto", "format");
+            return url.href;
+        } catch {
+            return src;
+        }
+    }
+    if (!article.slug || article.isPublished === false || /admin/i.test(location.pathname)
+        || new URLSearchParams(location.search).has("preview")) return src;
+    const version = Date.parse(article.updatedAt || article.dateISO || "") || 0;
+    return `/api/img?slug=${encodeURIComponent(article.slug)}&w=${width}&v=${version.toString(36)}`;
 }
 
 function slugifyArticle(title) {
@@ -549,7 +572,7 @@ async function renderCategoryPage() {
             desc: article.desc || source.desc || "",
             categorie: article.categorie || data.titre,
             type: article.type || "",
-            image: photoForArticle(source, data, index),
+            image: source.image ? articleImageUrl({ ...source, slug }, index === 0 ? 1200 : 800) : photoForArticle(source, data, index),
             dateISO: source.dateISO || source.date || article.dateISO || "",
             href: `article.html?slug=${encodeURIComponent(slug)}`
         };

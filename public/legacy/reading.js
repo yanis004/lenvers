@@ -582,7 +582,7 @@
                 hint.style.setProperty("--swipe", "0");
                 if (tracking && dx < -120) {
                     hint.classList.add("is-going");
-                    window.location.href = `article.html?slug=${encodeURIComponent(next.slug)}`;
+                    (window.lenversGo || ((url) => { window.location.href = url; }))(`article.html?slug=${encodeURIComponent(next.slug)}`);
                 }
                 tracking = false;
             }, { passive: true });

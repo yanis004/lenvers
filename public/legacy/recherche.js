@@ -44,6 +44,7 @@
                 fallbackImage: category?.image || "",
                 alt: article.alt || "",
                 dateISO: article.dateISO || article.date || "",
+                updatedAt: article.updatedAt || "",
                 foldedTitle: fold(article.titre),
                 foldedDesc: fold(article.desc),
                 foldedBody: fold(body)
@@ -121,7 +122,7 @@
         link.className = "home-article-link";
         link.href = `article.html?slug=${encodeURIComponent(entry.slug)}`;
         const image = document.createElement("img");
-        image.src = entry.image;
+        image.src = articleImageUrl(entry, 800);
         image.alt = entry.alt;
         image.loading = "lazy";
         image.decoding = "async";

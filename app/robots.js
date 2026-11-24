@@ -6,7 +6,8 @@ export default function robots() {
     return {
         rules: {
             userAgent: "*",
-            allow: "/",
+            // Les images de partage doivent rester lisibles par les robots de X, Facebook, WhatsApp…
+            allow: ["/", "/api/share-image"],
             disallow: ["/admin", "/adminlogin", "/legacy/admin-content.html", "/legacy/adminlogin.html", "/api/", "/auth/", "/reader-access", "/reset-password"]
         },
         sitemap: `${base}/sitemap.xml`

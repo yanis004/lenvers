@@ -93,7 +93,15 @@
             image.closest("figure")?.setAttribute("hidden", "");
         }
     });
-    image.src = article.image || (category && category.image) || "";
+    // Photo allégée ; si elle échoue, la photo d'origine, puis celle de la rubrique.
+    const originalImage = article.image || "";
+    image.addEventListener("error", () => {
+        if (originalImage && image.src !== originalImage && !image.dataset.triedOriginal) {
+            image.dataset.triedOriginal = "1";
+            image.src = originalImage;
+        }
+    }, { capture: true });
+    image.src = (article.image ? articleImageUrl(article, 1600) : "") || (category && category.image) || "";
     image.alt = article.alt || `Illustration de la rubrique ${article.categorie}`;
 
     const date = document.getElementById("article-date");
@@ -109,6 +117,26 @@
         }).format(parsedDate);
     } else {
         date.textContent = "";
+    }
+
+    // Signature : « Par Prénom Nom » quand l'article est signé, sinon la rédaction.
+    const bylineAuthor = document.querySelector(".article-byline > span:first-child");
+    if (bylineAuthor) bylineAuthor.textContent = article.author ? `Par ${article.author}` : "La rédaction de L’envers";
+    // « Mis à jour » : quand l'article a été modifié au moins 10 minutes après sa publication.
+    document.querySelector(".article-updated")?.remove();
+    const editedTime = Date.parse(article.editedAt || "");
+    const publishedTime = Date.parse(article.dateISO || article.date || "");
+    if (Number.isFinite(editedTime) && (!Number.isFinite(publishedTime) || editedTime - publishedTime > 10 * 60000)) {
+        const updated = document.createElement("time");
+        updated.className = "article-updated";
+        updated.dateTime = article.editedAt;
+        const edited = new Date(editedTime);
+        const sameDay = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Europe/Paris" }).format(edited)
+            === new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Europe/Paris" }).format(new Date());
+        const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(edited).replace(":", " h ");
+        const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(edited);
+        updated.textContent = sameDay ? `Mis à jour à ${hour}` : `Mis à jour le ${day} à ${hour}`;
+        date.after(updated);
     }
 
     // Texte avec liens : « [mots](https://adresse) » devient un lien cliquable.
@@ -244,7 +272,7 @@
         link.className = "related-card";
         link.href = `article.html?slug=${encodeURIComponent(item.slug)}`;
         const img = document.createElement("img");
-        img.src = item.image;
+        img.src = articleImageUrl(item, 800);
         img.alt = item.alt || "";
         img.loading = "lazy";
         const label = document.createElement("span");

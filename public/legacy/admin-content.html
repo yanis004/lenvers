@@ -52,6 +52,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
                 <span>Newsletter</span>
             </a>
+            <a class="admin-nav-link" href="#antenne" data-view-link="antenne">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+                <span>Antenne</span>
+            </a>
         </nav>
 
         <main class="admin-main">
@@ -151,6 +155,26 @@
                                         <option value="Critique"></option>
                                         <option value="Portrait"></option>
                                     </datalist>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="article-author-input">Signé par</label>
+                                    <input id="article-author-input" name="author" type="text" maxlength="80" placeholder="La rédaction" list="article-author-suggestions" autocomplete="off">
+                                    <datalist id="article-author-suggestions">
+                                        <option value="Anaëlle Kaden"></option>
+                                        <option value="Charlotte Esteve"></option>
+                                        <option value="Lola Pierkot"></option>
+                                        <option value="Yanis Boukherchoufa"></option>
+                                    </datalist>
+                                    <p class="admin-hint">Laisse vide pour signer « La rédaction de L’envers ».</p>
+                                </div>
+                            </div>
+
+                            <div class="admin-card" id="schedule-card">
+                                <h2 class="admin-card-title">Publication</h2>
+                                <div class="admin-field">
+                                    <label for="article-schedule-input">Programmer la sortie</label>
+                                    <input id="article-schedule-input" name="scheduledAt" type="datetime-local">
+                                    <p class="admin-hint" id="article-schedule-hint">Vide : l’article sort dès l’enregistrement (ou reste en brouillon). Avec une date : il sortira tout seul à cette heure (heure de Paris, à 5 minutes près).</p>
                                 </div>
                             </div>
 
@@ -352,6 +376,128 @@
             </section>
 
             <!-- ── Newsletter ── -->
+            <section class="admin-view" data-view="antenne" aria-labelledby="antenne-heading" hidden>
+                <div class="admin-view-head">
+                    <div>
+                        <p class="sur-titre">En temps réel</p>
+                        <h1 id="antenne-heading">Antenne</h1>
+                        <p class="admin-view-intro">Alerte info en haut du site, direct minute par minute et sondage de la semaine.</p>
+                    </div>
+                </div>
+                <p class="admin-status is-error" id="antenne-setup" role="status" hidden></p>
+
+                <div class="admin-card antenne-card" id="breaking-card">
+                    <h2 class="admin-card-title">Alerte info</h2>
+                    <p class="admin-hint" id="breaking-current">Aucune alerte en cours.</p>
+                    <form class="antenne-form" id="breaking-form">
+                        <div class="admin-field">
+                            <label for="breaking-text">Texte du bandeau <span class="antenne-counter" id="breaking-count">0 / 140</span></label>
+                            <input id="breaking-text" type="text" maxlength="140" required placeholder="Ex. : Le gouvernement annonce sa démission">
+                        </div>
+                        <div class="antenne-row">
+                            <div class="admin-field">
+                                <label for="breaking-link">Lien</label>
+                                <select id="breaking-link"><option value="">Pas de lien</option></select>
+                            </div>
+                            <div class="admin-field">
+                                <label for="breaking-hours">Affichée pendant</label>
+                                <select id="breaking-hours">
+                                    <option value="1">1 heure</option>
+                                    <option value="3" selected>3 heures</option>
+                                    <option value="6">6 heures</option>
+                                    <option value="12">12 heures</option>
+                                    <option value="24">24 heures</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="antenne-check"><input type="checkbox" id="breaking-notify"> Envoyer aussi une notification aux abonnés des alertes</label>
+                        <div class="admin-form-actions">
+                            <button class="admin-button" type="submit" id="breaking-send">Diffuser l’alerte</button>
+                            <button class="admin-button is-secondary" type="button" id="breaking-remove" hidden>Retirer l’alerte</button>
+                        </div>
+                        <p class="admin-status" id="breaking-status" role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+
+                <div class="admin-card antenne-card" id="live-card">
+                    <div class="antenne-card-head">
+                        <h2 class="admin-card-title">Direct</h2>
+                        <select id="live-select" aria-label="Choisir un direct" hidden></select>
+                    </div>
+                    <div id="live-panel" hidden>
+                        <div class="antenne-live-head">
+                            <span class="live-state" id="live-admin-state"></span>
+                            <strong id="live-admin-title"></strong>
+                        </div>
+                        <div class="admin-form-actions">
+                            <a class="admin-button is-secondary" id="live-view" target="_blank" rel="noopener">Voir la page</a>
+                            <button class="admin-button is-secondary" type="button" id="live-toggle">Terminer le direct</button>
+                            <button class="admin-button is-secondary" type="button" id="live-delete">Supprimer</button>
+                        </div>
+                        <form class="antenne-form" id="live-post-form">
+                            <div class="admin-field">
+                                <label for="live-post-text">Nouveau message <span class="antenne-counter" id="live-post-count">0 / 2000</span></label>
+                                <textarea id="live-post-text" rows="4" maxlength="2000" required placeholder="Ce qu’il se passe, en quelques phrases. Lien : [texte](https://…)"></textarea>
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field">
+                                    <label for="live-post-author">Signé par</label>
+                                    <input id="live-post-author" type="text" maxlength="80" list="article-author-suggestions" placeholder="Facultatif">
+                                </div>
+                                <label class="antenne-check antenne-important"><input type="checkbox" id="live-post-important"> Message important (mis en avant)</label>
+                            </div>
+                            <div class="admin-form-actions">
+                                <button class="admin-button" type="submit" id="live-post-send">Publier le message</button>
+                                <span class="admin-hint">Ctrl + Entrée pour publier</span>
+                            </div>
+                            <p class="admin-status" id="live-status" role="status" aria-live="polite"></p>
+                        </form>
+                        <ol class="antenne-posts" id="live-posts"></ol>
+                    </div>
+                    <details class="antenne-new" id="live-new-wrap">
+                        <summary>Lancer un nouveau direct</summary>
+                        <form class="antenne-form" id="live-create-form">
+                            <div class="admin-field">
+                                <label for="live-new-title">Titre du direct</label>
+                                <input id="live-new-title" type="text" maxlength="160" required placeholder="Ex. : Municipales à Lille, la soirée électorale en direct">
+                            </div>
+                            <div class="admin-field">
+                                <label for="live-new-desc">Chapô (facultatif)</label>
+                                <textarea id="live-new-desc" rows="2" maxlength="500"></textarea>
+                            </div>
+                            <button class="admin-button" type="submit">Ouvrir le direct</button>
+                        </form>
+                    </details>
+                </div>
+
+                <div class="admin-card antenne-card" id="poll-card-admin">
+                    <h2 class="admin-card-title">Sondage de la semaine</h2>
+                    <div id="poll-current"></div>
+                    <details class="antenne-new" id="poll-new-wrap">
+                        <summary>Lancer un nouveau sondage</summary>
+                        <form class="antenne-form" id="poll-form">
+                            <div class="admin-field">
+                                <label for="poll-question">Question</label>
+                                <input id="poll-question" type="text" maxlength="200" required placeholder="Ex. : Faut-il rendre les transports gratuits à Lille ?">
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field"><label for="poll-option-1">Réponse 1</label><input id="poll-option-1" type="text" maxlength="80" required value="Oui"></div>
+                                <div class="admin-field"><label for="poll-option-2">Réponse 2</label><input id="poll-option-2" type="text" maxlength="80" required value="Non"></div>
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field"><label for="poll-option-3">Réponse 3 (facultative)</label><input id="poll-option-3" type="text" maxlength="80" value="Sans avis"></div>
+                                <div class="admin-field"><label for="poll-option-4">Réponse 4 (facultative)</label><input id="poll-option-4" type="text" maxlength="80"></div>
+                            </div>
+                            <div class="admin-form-actions">
+                                <button class="admin-button" type="submit">Lancer le sondage</button>
+                                <span class="admin-hint">Le sondage en cours sera clos et remplacé.</span>
+                            </div>
+                        </form>
+                    </details>
+                    <p class="admin-status" id="poll-status" role="status" aria-live="polite"></p>
+                </div>
+            </section>
+
             <section class="admin-view" data-view="newsletter" aria-labelledby="newsletter-heading" hidden>
                 <div class="admin-view-head">
                     <div>
@@ -449,5 +595,6 @@
 
     <script src="data.js"></script>
     <script src="admin.js"></script>
+    <script src="admin-antenne.js"></script>
 </body>
 </html>

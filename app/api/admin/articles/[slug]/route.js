@@ -1,4 +1,4 @@
-import { validateArticle, missingColumnMessage } from "../../../../../lib/articles";
+import { validateArticle, missingColumnMessage, scheduledDate } from "../../../../../lib/articles";
 import { requireAdmin, mapArticleRow } from "../../../../../lib/supabase/server";
 
 export async function PATCH(request, { params }) {
@@ -52,12 +52,43 @@ export async function PATCH(request, { params }) {
         ...(publishing ? { published_at: new Date().toISOString() } : {})
     };
 
+    // Programmation : une date future met l'article en attente (non publié) jusqu'à l'heure choisie.
+    // « Publier » à la main ou une date vidée annule la programmation.
+    const hasScheduleColumn = "scheduled_at" in existing;
+    const scheduled = scheduledDate(body);
+    const schedule = !hasScheduleColumn ? {}
+        : scheduled && !publishing ? { scheduled_at: scheduled, is_published: false }
+        : (publishing || body.scheduledAt === "" || body.scheduledAt === null) && existing.scheduled_at ? { scheduled_at: null }
+        : {};
+    if (scheduled && !hasScheduleColumn) {
+        return Response.json({ error: missingColumnMessage({ code: "PGRST204" }) }, { status: 503 });
+    }
+
+    // Signature : modifiable, vidée si on efface le champ.
+    const hasAuthorColumn = "author" in existing;
+    const author = typeof body.author === "string" && body.author.trim() ? body.author.trim() : null;
+    const authorFields = !hasAuthorColumn || body.author === undefined ? {} : { author };
+    if (author && !hasAuthorColumn) {
+        return Response.json({ error: missingColumnMessage({ code: "PGRST204" }) }, { status: 503 });
+    }
+
+    // « Mis à jour à… » : seulement quand le contenu d'un article déjà en ligne change vraiment.
+    const contentChanged = existing.title !== body.title.trim()
+        || existing.deck !== body.deck.trim()
+        || existing.image_url !== body.image.trim()
+        || JSON.stringify(existing.sections) !== JSON.stringify(body.sections);
+    const edited = "edited_at" in existing && existing.is_published && !publishing && contentChanged
+        ? { edited_at: new Date().toISOString() } : {};
+
     const { data, error } = await auth.supabase
         .from("articles")
         .update({
             category_key: body.categoryKey,
             ...(categoryChanged ? { category: category.title } : {}),
             ...publication,
+            ...schedule,
+            ...authorFields,
+            ...edited,
             type: body.type.trim(),
             title: body.title.trim(),
             deck: body.deck.trim(),

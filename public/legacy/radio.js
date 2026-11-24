@@ -18,6 +18,36 @@
         try { return sessionStorage.getItem(PLAYING_KEY) === "1"; } catch { return false; }
     };
 
+    // ── Écoute continue ──
+    // Une page qui change coupe forcément le son. Pendant l'écoute, la page suivante s'ouvre donc
+    // dans un cadre plein écran, et le lecteur reste en place dans la fenêtre principale.
+    const insideShell = (() => {
+        try {
+            return window.top !== window && window.top.__lenversRadioShell === true;
+        } catch {
+            return false;
+        }
+    })();
+    if (insideShell) {
+        document.documentElement.classList.add("in-radio-shell");
+        // Liens qui sortent du site public (administration, connexion) : ouverts en pleine page.
+        document.addEventListener("click", (event) => {
+            const link = event.target.closest?.("a[href]");
+            if (!link || event.defaultPrevented || link.target === "_blank") return;
+            let url;
+            try { url = new URL(link.href, location.href); } catch { return; }
+            if (url.origin !== location.origin) return;
+            if (!url.pathname.startsWith("/legacy/") || /admin/i.test(url.pathname)) {
+                event.preventDefault();
+                window.top.location.href = url.href;
+            }
+        });
+        window.lenversGo = (url) => { location.href = url; };
+        try { window.top.__lenversRadioFrameReady?.(); } catch { /* fenêtre principale fermée */ }
+        return;
+    }
+    window.__lenversRadioShell = false;
+
     const dock = document.createElement("div");
     dock.className = "radio-dock";
     dock.innerHTML = `
@@ -63,11 +93,86 @@
     let current = null;
 
     const setStatus = (text) => { status.textContent = text; dock.classList.toggle("has-status", Boolean(text)); };
+    let frame = null;
     const syncOffset = () => {
         const open = !bar.hidden;
+        const height = open ? `${bar.offsetHeight}px` : "0px";
         document.documentElement.classList.toggle("radio-open", open);
-        document.documentElement.style.setProperty("--radio-height", open ? `${bar.offsetHeight}px` : "0px");
+        document.documentElement.style.setProperty("--radio-height", height);
+        // La page affichée dans le cadre laisse aussi la place au lecteur.
+        try {
+            const inner = frame?.contentDocument?.documentElement;
+            if (inner) {
+                inner.classList.toggle("radio-open", open);
+                inner.style.setProperty("--radio-height", height);
+            }
+        } catch { /* page en cours de chargement */ }
     };
+    const isPlaying = () => dock.classList.contains("is-playing") || dock.classList.contains("is-loading");
+
+    // Bascule en écoute continue : le contenu de la page est remplacé par un cadre plein écran
+    // qui affiche la page demandée ; le lecteur (et le son) restent dans cette fenêtre.
+    function enterShell(url) {
+        frame = document.createElement("iframe");
+        frame.className = "radio-shell-frame";
+        frame.title = "L’envers";
+        frame.allow = "fullscreen; clipboard-write; web-share; autoplay; geolocation";
+        window.__lenversRadioShell = true;
+        window.__lenversRadioFrameReady = syncOffset;
+        document.documentElement.classList.add("radio-shell");
+        history.pushState({ lenversShell: true }, "", url);
+        [...document.body.children].forEach((node) => {
+            if (node !== dock && node.tagName !== "SCRIPT") node.remove();
+        });
+        document.body.prepend(frame);
+        frame.addEventListener("load", () => {
+            try {
+                const inner = frame.contentWindow;
+                if (inner.location.href === "about:blank") return;
+                // L'adresse et le titre de l'onglet suivent la page affichée (partage, favoris, rechargement).
+                history.replaceState(history.state, "", inner.location.href);
+                document.title = inner.document.title;
+                if (inner.document.documentElement.dataset.theme) {
+                    document.documentElement.dataset.theme = inner.document.documentElement.dataset.theme;
+                }
+            } catch { /* page d'un autre site : impossible ici, les liens externes s'ouvrent à part */ }
+            syncOffset();
+        });
+        frame.src = url;
+    }
+
+    // Retour arrière jusqu'à la page de départ : le cadre la réaffiche.
+    window.addEventListener("popstate", () => {
+        if (!frame) return;
+        try {
+            if (frame.contentWindow.location.href !== location.href) frame.contentWindow.location.replace(location.href);
+        } catch {
+            location.reload();
+        }
+    });
+
+    // Navigation demandée par le site (recherche, glissement vers l'article suivant…).
+    const keepsRadio = (url) => url.origin === location.origin && url.pathname.startsWith("/legacy/") && !/admin/i.test(url.pathname);
+    window.lenversGo = (target) => {
+        let url;
+        try { url = new URL(target, location.href); } catch { location.href = target; return; }
+        if (isPlaying() && !frame && keepsRadio(url)) enterShell(url.href);
+        else location.href = url.href;
+    };
+
+    // Clic sur un lien du site pendant l'écoute : on garde le son.
+    document.addEventListener("click", (event) => {
+        if (frame || !isPlaying() || event.defaultPrevented || event.button !== 0
+            || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest?.("a[href]");
+        if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+        let url;
+        try { url = new URL(link.href, location.href); } catch { return; }
+        if (!keepsRadio(url)) return;
+        if (url.pathname === location.pathname && url.search === location.search) return; // ancre sur la même page
+        event.preventDefault();
+        enterShell(url.href);
+    });
 
     function setOpen(open) {
         bar.hidden = !open;
@@ -128,6 +233,12 @@
         stop();
         setStatus("");
         setOpen(false);
+        if (frame) {
+            let current = location.href;
+            try { current = frame.contentWindow.location.href; } catch { /* adresse de la fenêtre */ }
+            location.replace(current);
+            return;
+        }
         pill.focus();
     });
     select.addEventListener("change", () => {
