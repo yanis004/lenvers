@@ -12877,3 +12877,407 @@ main .hero-section .badge-blue {
 .jeux-game-head {
     margin-bottom: 18px;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   JEUX — habillage « L'envers » : bandeau bordeaux, tuiles de couleur,
+   aperçus qui se retournent au survol (comme les lettres du logo).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.jeux-page {
+    max-width: 1120px;
+}
+
+.jeux-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+    align-items: end;
+    gap: 28px;
+    margin: clamp(14px, 2.5vw, 26px) 0 22px;
+    padding: clamp(26px, 4.5vw, 52px);
+    overflow: hidden;
+    border-radius: 26px;
+    background:
+        radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.14), transparent 42%),
+        linear-gradient(135deg, #82303a, #551a20 70%);
+    color: #fff;
+    isolation: isolate;
+}
+
+/* Grand « Ǝ » retourné en filigrane */
+.jeux-hero::after {
+    position: absolute;
+    right: -0.06em;
+    bottom: -0.32em;
+    z-index: -1;
+    color: rgba(255, 255, 255, 0.07);
+    content: "E";
+    font: 800 clamp(14rem, 34vw, 26rem)/1 var(--font-display);
+    transform: scaleX(-1);
+}
+
+:root[data-theme="dark"] .jeux-hero {
+    background:
+        radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.08), transparent 42%),
+        linear-gradient(135deg, #5a1f26, #2c0e12 75%);
+}
+
+.jeux-hero-kicker {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font: 800 0.76rem/1 var(--font-body);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.jeux-hero-title {
+    display: flex;
+    margin: 10px 0 14px;
+    color: #fff;
+    font: 800 clamp(4.2rem, 14vw, 9.5rem)/0.85 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.jeux-hero-title span {
+    display: inline-block;
+}
+
+.jeux-hero-title .is-flipped {
+    color: #d3e4f1;
+    transform: scaleX(-1);
+}
+
+.jeux-hero-lead {
+    max-width: 44ch;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: clamp(1rem, 1.5vw, 1.12rem);
+    line-height: 1.55;
+}
+
+.jeux-hero-meta {
+    display: grid;
+    gap: 8px;
+    justify-items: end;
+    text-align: right;
+}
+
+.jeux-hero-date {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-weight: 700;
+}
+
+.jeux-hero-date::first-letter {
+    text-transform: uppercase;
+}
+
+.jeux-hero-score {
+    margin: 0;
+    font-weight: 600;
+}
+
+.jeux-hero-score strong {
+    display: block;
+    font: 800 clamp(2.6rem, 6vw, 3.6rem)/1 var(--font-display);
+}
+
+.jeux-hero-streak {
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+/* Tuiles des jeux */
+.jeux-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.jeux-tile {
+    --tile: #73272d;
+    --tile-ink: #fff;
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 18px;
+    min-height: 330px;
+    padding: clamp(20px, 3vw, 28px);
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--tile);
+    color: var(--tile-ink);
+    text-decoration: none;
+    isolation: isolate;
+    animation: jeux-rise 600ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+    transition: transform var(--smooth) var(--ease-out), box-shadow var(--smooth) var(--ease-out);
+}
+
+.jeux-tile::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 85% 0%, rgba(255, 255, 255, 0.16), transparent 50%);
+    content: "";
+}
+
+.jeux-tile.is-sudoku { --tile: #2f5d8a; }
+.jeux-tile.is-meles { --tile: #1f6f6a; }
+.jeux-tile.is-quiz { --tile: #d3e4f1; --tile-ink: #17191c; }
+
+:root[data-theme="dark"] .jeux-tile.is-quiz { --tile: #1d2631; --tile-ink: #eef1f4; }
+
+.jeux-tile:hover {
+    transform: translateY(-5px) rotate(-0.4deg);
+    box-shadow: 0 30px 60px -30px rgba(23, 25, 28, 0.55);
+}
+
+.jeux-tile:active {
+    transform: scale(0.985);
+}
+
+@keyframes jeux-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+.jeux-tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.jeux-tile-number {
+    font: 800 0.9rem/1 var(--font-display);
+    opacity: 0.6;
+}
+
+.jeux-tile-status {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tile-ink) 16%, transparent);
+    font: 800 0.7rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.jeux-tile-status.is-done {
+    background: var(--tile-ink);
+    color: var(--tile);
+}
+
+.jeux-tile-title {
+    display: block;
+    font: 800 clamp(1.6rem, 3vw, 2.2rem)/1 var(--font-display);
+    letter-spacing: -0.035em;
+}
+
+.jeux-tile-text {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.96rem;
+    line-height: 1.45;
+    opacity: 0.85;
+}
+
+.jeux-tile-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.jeux-tile-cta {
+    display: inline-flex;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--tile-ink);
+    color: var(--tile);
+    font: 800 0.9rem/1 var(--font-body);
+    transition: transform var(--fast) var(--ease);
+}
+
+.jeux-tile:hover .jeux-tile-cta {
+    transform: translateX(4px);
+}
+
+.jeux-tile-streak {
+    font-size: 0.84rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+/* Aperçus : ils se retournent (« la tête à l'envers ») au survol */
+.jeux-preview {
+    align-self: center;
+    justify-self: start;
+    transition: transform 700ms var(--ease-out);
+}
+
+.jeux-tile:hover .jeux-preview {
+    transform: rotate(180deg);
+}
+
+.jeux-preview.is-mot {
+    display: flex;
+    gap: 6px;
+}
+
+.jeux-preview.is-mot span {
+    display: grid;
+    place-items: center;
+    width: clamp(40px, 6vw, 52px);
+    aspect-ratio: 1;
+    border-radius: 10px;
+    font: 800 clamp(1.2rem, 2.4vw, 1.6rem)/1 var(--font-display);
+}
+
+.jeux-preview.is-mot .is-good { background: #fff; color: #73272d; }
+.jeux-preview.is-mot .is-near { background: #2f5d8a; color: #fff; }
+.jeux-preview.is-mot .is-absent { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+.jeux-preview.is-sudoku {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: clamp(120px, 16vw, 150px);
+    overflow: hidden;
+    border: 2px solid #fff;
+    border-radius: 12px;
+}
+
+.jeux-preview.is-sudoku span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-right: 1px solid rgba(255, 255, 255, 0.35);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    font: 800 1.3rem/1 var(--font-display);
+}
+
+.jeux-preview.is-sudoku span:nth-child(3n) { border-right: 0; }
+.jeux-preview.is-sudoku span:nth-last-child(-n + 3) { border-bottom: 0; }
+.jeux-preview.is-sudoku .is-empty { background: rgba(255, 255, 255, 0.1); }
+
+.jeux-preview.is-meles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    width: clamp(130px, 17vw, 160px);
+}
+
+.jeux-preview.is-meles span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    font: 800 0.92rem/1 var(--font-body);
+    opacity: 0.75;
+}
+
+.jeux-preview.is-meles .is-hit {
+    background: #fff;
+    color: #1f6f6a;
+    opacity: 1;
+}
+
+.jeux-preview.is-quiz {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.jeux-preview-q {
+    display: grid;
+    place-items: center;
+    width: clamp(54px, 7vw, 66px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #73272d;
+    color: #fff;
+    font: 800 2rem/1 var(--font-display);
+}
+
+.jeux-preview-line {
+    font: 800 clamp(1.05rem, 2vw, 1.3rem)/1.2 var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+/* En-tête des pages de jeu : bandeau à la couleur du jeu */
+.jeux-game-head {
+    --tile: #73272d;
+    display: grid;
+    gap: 10px;
+    margin: clamp(12px, 2vw, 22px) 0 22px;
+    padding: clamp(18px, 3vw, 28px) clamp(20px, 3.5vw, 34px);
+    border-radius: 22px;
+    background: var(--tile);
+    color: #fff;
+}
+
+.jeux-game-head.is-sudoku { --tile: #2f5d8a; }
+.jeux-game-head.is-meles { --tile: #1f6f6a; }
+.jeux-game-head.is-quiz { --tile: #17191c; }
+
+.jeux-game-head .jeux-back {
+    justify-self: start;
+    min-height: 32px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.9rem;
+}
+
+.jeux-game-head h1 {
+    margin: 6px 0 4px;
+    color: #fff;
+    font: 800 clamp(2rem, 5vw, 3.2rem)/1 var(--font-display);
+    letter-spacing: -0.04em;
+}
+
+.jeux-game-date {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-weight: 600;
+}
+
+.jeux-game-date::first-letter {
+    text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+    .jeux-hero {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .jeux-hero-meta {
+        justify-items: start;
+        text-align: left;
+    }
+
+    .jeux-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .jeux-tile {
+        min-height: 280px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jeux-tile,
+    .jeux-preview {
+        animation: none;
+        transition: none;
+    }
+
+    .jeux-tile:hover .jeux-preview {
+        transform: none;
+    }
+}
+
+.jeux-hero::after {
+    content: none;
+}

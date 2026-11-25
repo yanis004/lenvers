@@ -92,36 +92,84 @@
         { id: "quiz", titre: "Le quiz de l’actu", texte: "Cinq questions sur l’actualité de la semaine.", icone: "?" }
     ];
 
+    // Titre « JƎUX » : le E retourné, comme dans le logo L'ENVƎЯS.
+    function flippedTitle(className) {
+        const title = el("h1", className);
+        title.setAttribute("aria-label", "Jeux");
+        [["J", false], ["E", true], ["U", false], ["X", false]].forEach(([letter, flipped]) => {
+            const span = el("span", flipped ? "is-flipped" : "", letter);
+            span.setAttribute("aria-hidden", "true");
+            title.append(span);
+        });
+        return title;
+    }
+
+    // Aperçu miniature de chaque jeu (décoratif), qui se retourne au survol.
+    function preview(id) {
+        const box = el("span", `jeux-preview is-${id}`);
+        box.setAttribute("aria-hidden", "true");
+        if (id === "mot") {
+            [["P", "good"], ["L", "absent"], ["U", "near"], ["M", "absent"], ["E", "good"]]
+                .forEach(([letter, state]) => box.append(el("span", `is-${state}`, letter)));
+        } else if (id === "sudoku") {
+            ["5", "", "3", "", "7", "", "9", "", "1"].forEach((digit) => box.append(el("span", digit ? "" : "is-empty", digit)));
+        } else if (id === "meles") {
+            "VOTELEIRSENTUDAPLMOAIXREN".split("").forEach((letter, index) => box.append(el("span", [0, 6, 12, 18, 24].includes(index) ? "is-hit" : "", letter)));
+        } else {
+            box.append(el("span", "jeux-preview-q", "?"), el("span", "jeux-preview-line", "Le ______ du jour"));
+        }
+        return box;
+    }
+
     function renderHub() {
         document.title = "Jeux — L’envers";
-        const head = el("header", "jeux-head");
-        head.append(el("p", "sur-titre", "Jeux"), el("h1", "", "Les jeux du jour"),
-            el("p", "jeux-intro", `Nouvelles parties chaque jour à minuit · ${todayLabel}`));
+        const totalStreak = Math.max(0, ...GAMES.map((game) => store.get(`${game.id}-stats`)?.streak || 0));
+        const doneCount = GAMES.filter((game) => store.get(`${game.id}-done-${today}`)).length;
+
+        const hero = el("header", "jeux-hero");
+        const heroText = el("div", "jeux-hero-text");
+        heroText.append(
+            el("p", "jeux-hero-kicker", "Les jeux du jour"),
+            flippedTitle("jeux-hero-title"),
+            el("p", "jeux-hero-lead", "L’actualité qui retourne la tête… et quatre défis pour la remettre à l’endroit. Nouvelles parties chaque jour à minuit.")
+        );
+        const heroMeta = el("div", "jeux-hero-meta");
+        const dateLine = el("p", "jeux-hero-date", todayLabel);
+        const score = el("p", "jeux-hero-score");
+        score.append(el("strong", "", `${doneCount}/${GAMES.length}`), el("span", "", " jeux terminés aujourd’hui"));
+        heroMeta.append(dateLine, score);
+        if (totalStreak > 1) heroMeta.append(el("p", "jeux-hero-streak", `🔥 Meilleure série en cours : ${totalStreak} jours`));
+        hero.append(heroText, heroMeta);
+
         const grid = el("div", "jeux-grid");
-        GAMES.forEach((game) => {
-            const card = el("a", `jeux-card is-${game.id}`);
+        GAMES.forEach((game, index) => {
+            const card = el("a", `jeux-tile is-${game.id}`);
             card.href = `#${game.id}`;
-            const icon = el("span", "jeux-card-icon", game.icone);
-            icon.setAttribute("aria-hidden", "true");
+            card.style.setProperty("--i", String(index));
             const done = store.get(`${game.id}-done-${today}`);
             const stats = store.get(`${game.id}-stats`);
-            const status = el("span", "jeux-card-status", done ? "✓ Joué aujourd’hui" : "À jouer");
-            if (done) status.classList.add("is-done");
-            const body = el("span", "jeux-card-body");
-            body.append(el("span", "jeux-card-title", game.titre), el("span", "jeux-card-text", game.texte));
-            if (stats?.streak > 1) body.append(el("span", "jeux-card-streak", `Série : ${stats.streak} jours`));
-            card.append(icon, body, status);
+            const top = el("span", "jeux-tile-top");
+            const status = el("span", `jeux-tile-status${done ? " is-done" : ""}`, done ? "✓ Joué" : "Nouveau");
+            top.append(el("span", "jeux-tile-number", `0${index + 1}`), status);
+            const body = el("span", "jeux-tile-body");
+            body.append(el("span", "jeux-tile-title", game.titre), el("span", "jeux-tile-text", game.texte));
+            const foot = el("span", "jeux-tile-foot");
+            foot.append(el("span", "jeux-tile-cta", done ? "Revoir ma partie →" : "Jouer →"));
+            if (stats?.streak > 1) foot.append(el("span", "jeux-tile-streak", `Série ${stats.streak} j`));
+            card.append(top, preview(game.id), body, foot);
             grid.append(card);
         });
-        app.replaceChildren(head, grid);
+        app.replaceChildren(hero, grid);
     }
 
     function gameShell(game, ...content) {
         document.title = `${game.titre} — Jeux — L’envers`;
         const back = el("a", "jeux-back", "← Tous les jeux");
         back.href = "#";
-        const head = el("header", "jeux-game-head");
-        head.append(back, el("h1", "", game.titre), el("p", "jeux-intro", todayLabel));
+        const head = el("header", `jeux-game-head is-${game.id}`);
+        const titles = el("div", "jeux-game-titles");
+        titles.append(el("p", "jeux-hero-kicker", "Jeux · L’envers"), el("h1", "", game.titre), el("p", "jeux-game-date", todayLabel));
+        head.append(back, titles);
         app.replaceChildren(head, ...content);
         window.scrollTo({ top: 0 });
     }
