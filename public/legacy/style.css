@@ -14333,3 +14333,23 @@ html.has-action-bar .article-footer {
 :root[data-theme="dark"] .ticker-item.is-hot time {
     color: #ff8a80;
 }
+
+/* Espace avant la lettre du soir, quelle que soit la dernière section visible */
+main.container {
+    padding-bottom: var(--section-gap);
+}
+
+main.container > section:last-of-type {
+    margin-bottom: 0;
+}
+
+/* Vidéos : centrées quand elles tiennent à l'écran, défilement normal sinon */
+.video-grid.shorts-track {
+    justify-content: safe center;
+}
+
+@media (max-width: 640px) {
+    .video-grid.shorts-track {
+        justify-content: start;
+    }
+}
