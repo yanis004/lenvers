@@ -288,7 +288,7 @@ function writeSiteDataCache(data) {
 }
 
 async function fetchSiteData() {
-    const response = await fetch("/api/site-data", { cache: "no-store" });
+    const response = await fetch("/api/site-data");
     if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || `Chargement Supabase impossible (${response.status}).`);
@@ -298,7 +298,29 @@ async function fetchSiteData() {
     return data;
 }
 
+// Données livrées avec la page par le serveur (pages servies déjà remplies) : aucune attente.
+function readInlineSiteData() {
+    const node = document.getElementById("lenvers-site-data");
+    if (!node || /admin/i.test(location.pathname)) return null;
+    try {
+        return JSON.parse(node.textContent);
+    } catch {
+        return null;
+    }
+}
+
 window.siteDataReady = (async () => {
+    const inline = readInlineSiteData();
+    if (inline) {
+        try {
+            writeSiteDataCache(inline);
+            installSiteData(inline);
+            window.dispatchEvent(new CustomEvent("lenvers:data-loaded"));
+            return { source: "page" };
+        } catch {
+            /* données incomplètes : on lit le serveur */
+        }
+    }
     const cached = readSiteDataCache();
     if (cached) {
         try {
@@ -644,7 +666,7 @@ async function renderCategoryPage() {
         summary.textContent = article.desc;
         const more = document.createElement("span");
         more.className = "rub-card-more";
-        more.append("Lire", Object.assign(document.createElement("span"), { textContent: "→" }));
+        more.append("Lire", Object.assign(document.createElement("span"), { textContent: "→", ariaHidden: "true" }));
         const when = relativeTime(article.dateISO);
         if (when) {
             const time = document.createElement("time");

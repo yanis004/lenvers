@@ -224,9 +224,9 @@
         return card;
     };
 
-    // 10 articles d'abord, puis 9 de plus à chaque clic sur « Voir plus d'articles ».
-    const FIRST_BATCH = 10;
-    const NEXT_BATCH = 9;
+    // 5 articles d’abord (une grande carte + 4 : deux rangées pleines), puis 6 de plus à chaque clic sur « Voir plus d'articles ».
+    const FIRST_BATCH = 5;
+    const NEXT_BATCH = 6;
     let shown = 0;
     let moreWrap = document.querySelector(".home-more");
     if (!moreWrap) {

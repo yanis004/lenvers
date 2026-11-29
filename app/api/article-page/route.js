@@ -1,5 +1,6 @@
 import { createPublicSupabaseClient, mapArticleRow } from "../../../lib/supabase/server";
 import { articleHeadTags, escapeHtml, siteUrl } from "../../../lib/seo";
+import { injectSiteData, lightImagePath, PAGE_HEADERS } from "../../../lib/page-shell";
 
 // Page article servie avec son titre, sa description et son aperçu de partage déjà dans le HTML.
 // Le middleware (proxy.js) y redirige en interne /legacy/article.html?slug=… : l'adresse ne change pas.
@@ -59,12 +60,13 @@ export async function GET(request) {
         html = html.replace("</head>", `    <meta name="robots" content="noindex">\n</head>`);
     }
 
-    return new Response(html, {
-        status: 200,
-        headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            // Une minute en cache sur le réseau Netlify, puis rafraîchi en arrière-plan.
-            "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600"
-        }
-    });
+    // Données du site et photo de l'article dans la page : affichage immédiat, sans attendre l'API.
+    const filled = await injectSiteData(html);
+    const hero = article ? lightImagePath(article, 1600) : "";
+    const page = hero
+        ? filled.html.replace("</head>", `    <link rel="preload" as="image" href="${escapeHtml(hero)}" fetchpriority="high">
+</head>`)
+        : filled.html;
+    // Netlify-Vary : chaque ?slug=… a sa propre copie en cache (sinon un article pourrait en afficher un autre).
+    return new Response(page, { status: 200, headers: PAGE_HEADERS });
 }

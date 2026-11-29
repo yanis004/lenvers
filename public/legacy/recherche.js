@@ -140,7 +140,7 @@
         tags.append(category);
         if (isNewSinceLastVisit(entry.dateISO)) tags.prepend(createNewBadge());
 
-        const heading = document.createElement("h3");
+        const heading = document.createElement("h2");
         heading.append(highlight(entry.titre, terms));
         const desc = document.createElement("p");
         desc.className = "home-article-desc";

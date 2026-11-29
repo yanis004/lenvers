@@ -6,6 +6,16 @@ export async function proxy(request) {
     const { pathname } = request.nextUrl;
     const loginPath = "/adminlogin";
 
+    // Accueil et rubriques : servis déjà remplis avec les données du site (affichage immédiat).
+    if (pathname === "/legacy/index.html" || pathname === "/legacy/rubrique.html") {
+        // Gabarit d'origine demandé par le serveur (« shell=1 ») : servi tel quel, sans contrôle d'accès.
+        if (request.nextUrl.searchParams.has("shell")) return NextResponse.next();
+        // Nom de page dans le chemin : la réécriture garde les paramètres d'origine (?cat=…).
+        const target = new URL(`/api/page/${pathname.endsWith("index.html") ? "index" : "rubrique"}`, request.url);
+        target.search = request.nextUrl.search;
+        return NextResponse.rewrite(target);
+    }
+
     // Page article : servie avec ses balises de partage et de référencement (titre, photo, résumé).
     // Réécriture interne, l'adresse affichée reste la même. « shell=1 » donne la page statique d'origine.
     if (pathname === "/legacy/article.html") {
@@ -84,6 +94,8 @@ export async function proxy(request) {
 export const config = {
     matcher: [
         "/legacy/article.html",
+        "/legacy/index.html",
+        "/legacy/rubrique.html",
         "/admin/:path*",
         "/admin.html",
         "/adminlogin.html",

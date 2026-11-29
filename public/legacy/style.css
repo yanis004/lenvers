@@ -1348,7 +1348,7 @@ button.text-link {
     color: var(--muted);
 }
 
-.home-article-copy h3,
+.home-article-copy :is(h2, h3),
 .related-card h3 {
     margin-bottom: 10px;
     color: var(--wine);
@@ -1368,7 +1368,7 @@ button.text-link {
     font-size: 0.68rem;
 }
 
-.home-article-card:nth-child(1) .home-article-copy h3 {
+.home-article-card:nth-child(1) .home-article-copy :is(h2, h3) {
     font-size: clamp(1.8rem, 3vw, 3rem);
 }
 
@@ -2029,7 +2029,7 @@ footer#newsletter {
     padding: clamp(24px, 3.4vw, 50px);
 }
 
-.rub-featured-copy h3 {
+.rub-featured-copy :is(h2, h3) {
     margin-bottom: 14px;
     color: var(--wine);
     font-size: clamp(1.9rem, 3.4vw, 3.2rem);
@@ -3475,7 +3475,7 @@ footer#newsletter {
         aspect-ratio: 1.45;
     }
 
-    .home-article-card:nth-child(1) .home-article-copy h3 {
+    .home-article-card:nth-child(1) .home-article-copy :is(h2, h3) {
         font-size: 2rem;
     }
 
@@ -5069,12 +5069,12 @@ button:active:not(:disabled),
     aspect-ratio: auto;
 }
 
-.home-article-copy h3 {
+.home-article-copy :is(h2, h3) {
     font-size: clamp(1.3rem, 1.7vw, 1.65rem);
     line-height: 1.1;
 }
 
-.home-article-grid > .home-article-card:first-child .home-article-copy h3 {
+.home-article-grid > .home-article-card:first-child .home-article-copy :is(h2, h3) {
     font-size: clamp(1.8rem, 2.6vw, 2.7rem);
 }
 
@@ -5164,7 +5164,7 @@ button:active:not(:disabled),
         aspect-ratio: 16 / 10;
     }
 
-    .home-article-grid > .home-article-card:first-child .home-article-copy h3 {
+    .home-article-grid > .home-article-card:first-child .home-article-copy :is(h2, h3) {
         font-size: clamp(1.6rem, 7vw, 2rem);
     }
 }
@@ -8890,7 +8890,7 @@ h2 {
 .home-article-card h3,
 .related-card h3,
 .rub-card-title,
-.rub-featured-copy h3 {
+.rub-featured-copy :is(h2, h3) {
     font-family: var(--font-display);
     font-weight: 700;
     letter-spacing: -0.025em;
@@ -8905,8 +8905,8 @@ h2 {
     font-size: clamp(1.08rem, 1.4vw, 1.26rem);
 }
 
-.home-article-card:nth-child(1) .home-article-copy h3,
-.rub-featured-copy h3 {
+.home-article-card:nth-child(1) .home-article-copy :is(h2, h3),
+.rub-featured-copy :is(h2, h3) {
     font-size: clamp(1.6rem, 2.6vw, 2.3rem);
     letter-spacing: -0.04em;
     line-height: 1.06;
@@ -10237,7 +10237,7 @@ html[data-theme="dark"] .search-page-form button {
     aspect-ratio: 16 / 10;
 }
 
-.search-grid > .search-card:first-child .home-article-copy h3 {
+.search-grid > .search-card:first-child .home-article-copy :is(h2, h3) {
     font-size: clamp(1.3rem, 1.7vw, 1.65rem);
 }
 
@@ -11667,7 +11667,7 @@ main .hero-section .link-arrow:hover {
     box-shadow: var(--card-shadow-hover);
 }
 
-.home-article-copy h3,
+.home-article-copy :is(h2, h3),
 .related-card h3,
 .rub-card-title {
     letter-spacing: -0.025em;
@@ -14226,4 +14226,110 @@ html.has-action-bar .article-footer {
         color: var(--wine);
         font: 700 0.92rem/1 var(--font-body);
     }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COHÉRENCE — une seule flèche dessinée, mêmes étiquettes, mêmes boutons
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+    --icon-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+    --icon-arrow-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M6 13l6 6 6-6'/%3E%3C/svg%3E");
+    --label-size: 0.72rem;
+    --label-tracking: 0.1em;
+}
+
+/* Flèches : le caractère « → » est remplacé par la même icône partout */
+.link-arrow .arrow,
+.fil-card-link > span[aria-hidden],
+.text-link > span[aria-hidden],
+.btn-submit > span[aria-hidden],
+.rub-card-more > span,
+.home-more button > span[aria-hidden] {
+    display: inline-block;
+    width: 1.05em;
+    min-width: 13px;
+    height: 1.05em;
+    min-height: 13px;
+    margin-left: 0.15em;
+    background: currentColor;
+    color: inherit;
+    font-size: 0;
+    line-height: 0;
+    vertical-align: -0.15em;
+    -webkit-mask: var(--icon-arrow) center / contain no-repeat;
+    mask: var(--icon-arrow) center / contain no-repeat;
+}
+
+.link-arrow .arrow,
+.text-link > span[aria-hidden],
+.rub-card-more > span {
+    width: 14px;
+    height: 14px;
+}
+
+.home-more button > span[aria-hidden] {
+    width: 15px;
+    height: 15px;
+    -webkit-mask-image: var(--icon-arrow-down);
+    mask-image: var(--icon-arrow-down);
+}
+
+/* Étiquettes (surtitres, rubriques, types) : une seule taille, un seul espacement */
+.sur-titre,
+.tag-category,
+.tag-type,
+.une-item-category,
+.une-side-title,
+.article-end-label,
+.search-section-label,
+.jeux-hero-kicker,
+.rubrique-line {
+    font-size: var(--label-size);
+    letter-spacing: var(--label-tracking);
+}
+
+/* Boutons secondaires : même hauteur, même arrondi */
+.end-btn,
+.reading-tool,
+.search-chip,
+.home-more button {
+    min-height: 42px;
+    border-radius: 999px;
+}
+
+/* Cartes : même arrondi */
+.poll-card,
+.quiz-card,
+.article-end-next,
+.about-member,
+.about-charter article {
+    border-radius: var(--card-radius, 18px);
+}
+
+/* Accessibilité : contrastes suffisants (WCAG AA) */
+.ticker-item time {
+    color: color-mix(in srgb, var(--muted) 78%, var(--ink));
+}
+
+:root[data-theme="dark"] .radio-pill {
+    background: #8d3a40;
+    color: #fff;
+}
+
+:root[data-theme="dark"] .search-chip[aria-pressed="true"] {
+    border-color: #8d3a40;
+    background: #8d3a40;
+    color: #fff;
+}
+
+.search-chip[aria-pressed="true"] span {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.ticker-item.is-hot time {
+    color: #a52a22;
+}
+
+:root[data-theme="dark"] .ticker-item.is-hot time {
+    color: #ff8a80;
 }
