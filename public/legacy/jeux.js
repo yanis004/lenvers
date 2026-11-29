@@ -241,6 +241,7 @@
             saved.won = won;
             store.set(`mot-${today}`, saved);
             store.set(`mot-done-${today}`, true);
+            window.lenversHaptic?.(won ? [20, 60, 20, 60, 40] : 40);
             const stats = won ? recordWin("mot") : recordLoss("mot");
             showEnd(won, stats);
         }
@@ -278,6 +279,7 @@
                 return;
             }
             saved.guesses.push(current);
+            window.lenversHaptic?.(12);
             current = "";
             message.textContent = "";
             store.set(`mot-${today}`, saved);
@@ -514,6 +516,7 @@
                 window.clearInterval(tick);
                 message.textContent = `Grille terminée en ${formatTime(saved.seconds)} ! Série : ${stats.streak} jour${stats.streak > 1 ? "s" : ""}.`;
                 board.classList.add("is-solved");
+                window.lenversHaptic?.([20, 60, 20, 60, 40]);
                 toast("Bravo, grille terminée !", "success");
             } else if (saved.values.every(Boolean)) {
                 message.textContent = "La grille est pleine, mais il reste des erreurs (en rouge).";
@@ -695,6 +698,7 @@
             if (match) {
                 saved.found.push(match.word);
                 saved.cells[match.word] = path.slice();
+                window.lenversHaptic?.(15);
                 store.set(key, saved);
                 if (saved.found.length === theme.mots.length) {
                     store.set(`meles-done-${today}`, true);
@@ -810,6 +814,7 @@
                         if (item.textContent === question.answer) item.classList.add("is-right");
                     });
                     if (option !== question.answer) button.classList.add("is-wrong");
+                    window.lenversHaptic?.(option === question.answer ? 15 : [30, 50, 30]);
                     saved.answers.push(option);
                     store.set(key, saved);
                     const next = el("button", "end-btn is-solid", step + 1 < questions.length ? "Question suivante →" : "Voir mon score");

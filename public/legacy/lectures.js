@@ -162,6 +162,7 @@ const savedArticles = (() => {
                 });
                 if (result.saved) {
                     button.classList.add("just-saved");
+                    window.lenversHaptic?.(15);
                     window.setTimeout(() => button.classList.remove("just-saved"), 500);
                 }
                 announce(result.saved

@@ -233,6 +233,14 @@
         return new File([blob], name, { type: "image/png" });
     }
 
+    ICONS.book = '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5zM4 20.5A1.5 1.5 0 0 0 5.5 22H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    ICONS.listen = '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    ICONS.size = '<path d="M3 19 8 6l5 13M5 14.5h6M14 19l3.5-8.5L21 19M15.2 16h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    ICONS.save = '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+
+    // Vibration légère au toucher (téléphones compatibles ; sans effet sur iPhone et ordinateur).
+    const haptic = (pattern = 12) => window.lenversHaptic?.(pattern);
+
     function setup(article) {
         const body = document.getElementById("article-content");
         const byline = document.querySelector(".article-byline");
@@ -582,9 +590,100 @@
                 hint.style.setProperty("--swipe", "0");
                 if (tracking && dx < -120) {
                     hint.classList.add("is-going");
+                    haptic(18);
                     (window.lenversGo || ((url) => { window.location.href = url; }))(`article.html?slug=${encodeURIComponent(next.slug)}`);
                 }
                 tracking = false;
+            }, { passive: true });
+        }
+
+        // ── Mode lecture : seulement le texte, sur fond papier, sans rien autour ──
+        const readingModeButton = el("button", { type: "button", className: "reading-tool reading-mode-toggle", ariaPressed: "false" },
+            [icon(ICONS.book), el("span", { text: "Mode lecture" })]);
+        const exitReading = el("button", { type: "button", className: "reading-mode-exit", ariaLabel: "Quitter le mode lecture", text: "Quitter le mode lecture ×" });
+        const setReadingMode = (on) => {
+            document.documentElement.classList.toggle("reading-mode", on);
+            readingModeButton.setAttribute("aria-pressed", String(on));
+            if (on) {
+                document.body.append(exitReading);
+                document.querySelector(".article-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else {
+                exitReading.remove();
+            }
+            window.dispatchEvent(new CustomEvent("lenvers:reading-mode", { detail: { on } }));
+        };
+        readingModeButton.addEventListener("click", () => setReadingMode(!document.documentElement.classList.contains("reading-mode")));
+        exitReading.addEventListener("click", () => setReadingMode(false));
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && document.documentElement.classList.contains("reading-mode")) setReadingMode(false);
+        });
+        tools.append(el("span", { className: "reading-tools-sep", ariaHidden: "true" }), readingModeButton);
+
+        // ── Barre d'actions flottante (téléphone) : écouter, taille, enregistrer, partager ──
+        if (window.matchMedia("(max-width: 800px)").matches) {
+            const bar = el("div", { className: "article-action-bar", role: "toolbar", ariaLabel: "Actions de l’article" });
+            const action = (name, label, handler) => {
+                const button = el("button", { type: "button", className: `action-${name}`, ariaLabel: label }, [icon(ICONS[name]), el("span", { text: label })]);
+                button.addEventListener("click", () => {
+                    haptic();
+                    handler(button);
+                });
+                bar.append(button);
+                return button;
+            };
+            const listenButton = document.querySelector(".reading-listen");
+            if (listenButton) {
+                const barListen = action("listen", "Écouter", () => listenButton.click());
+                new MutationObserver(() => {
+                    const on = listenButton.getAttribute("aria-pressed") === "true";
+                    barListen.classList.toggle("is-on", on);
+                    barListen.querySelector("span").textContent = on ? "Pause" : "Écouter";
+                }).observe(listenButton, { attributes: true, attributeFilter: ["aria-pressed"] });
+            }
+            action("size", "Taille", () => {
+                // Agrandit à chaque toucher, puis revient à la plus petite taille.
+                if (sizeIndex >= SIZES.length - 1) sizeIndex = 0;
+                else sizeIndex += 1;
+                applySize();
+                window.lenversToast?.(`Taille du texte : ${Math.round(SIZES[sizeIndex] * 100)} %`);
+            });
+            const saveSource = () => document.querySelector(".article-byline .save-btn");
+            const barSave = action("save", "Enregistrer", () => saveSource()?.click());
+            const syncSave = () => {
+                const saved = saveSource()?.getAttribute("aria-pressed") === "true";
+                barSave.classList.toggle("is-on", saved);
+                barSave.querySelector("span").textContent = saved ? "Enregistré" : "Enregistrer";
+            };
+            window.setTimeout(() => {
+                const source = saveSource();
+                if (source) new MutationObserver(syncSave).observe(source, { attributes: true, attributeFilter: ["aria-pressed"] });
+                syncSave();
+            }, 300);
+            action("share", "Partager", async () => {
+                try {
+                    if (navigator.share) await navigator.share({ title: article.titre, url });
+                    else {
+                        await navigator.clipboard.writeText(url);
+                        window.lenversToast?.("Lien copié.", "success");
+                    }
+                } catch { /* partage annulé */ }
+            });
+            document.body.append(bar);
+            document.documentElement.classList.add("has-action-bar");
+
+            // Se cache quand on lit (défilement vers le bas), revient quand on remonte.
+            let lastY = window.scrollY;
+            let ticking = false;
+            window.addEventListener("scroll", () => {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(() => {
+                    const y = window.scrollY;
+                    const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 200;
+                    if (Math.abs(y - lastY) > 6) bar.classList.toggle("is-hidden", y > lastY && y > 300 && !nearEnd);
+                    lastY = y;
+                    ticking = false;
+                });
             }, { passive: true });
         }
     }

@@ -106,24 +106,33 @@
         load(episodes[0], false);
     }
 
+    // Vidéos « format court », façon stories : vignette verticale (9:16), compte « lenvers » en haut,
+    // titre en bas sur un fondu sombre, aperçu muet au survol (ordinateur), lecture dans la carte.
     function setupVideos(videos) {
         if (!videosSection || !videos.length) return;
         const grid = document.getElementById("video-grid");
-        grid.replaceChildren(...videos.slice(0, 3).map((video) => {
-            const card = document.createElement("button");
-            card.type = "button";
-            card.className = "video-card";
-            card.setAttribute("aria-label", `Lire la vidéo : ${video.title}`);
-            const bg = document.createElement("div");
-            bg.className = "video-bg";
+        grid.classList.add("shorts-track");
+        const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches
+            && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            && navigator.connection?.saveData !== true;
+        let playing = null;
+
+        grid.replaceChildren(...videos.slice(0, 6).map((video) => {
+            const card = document.createElement("article");
+            card.className = "short-card";
+
+            const frame = document.createElement("button");
+            frame.type = "button";
+            frame.className = "short-frame";
+            frame.setAttribute("aria-label", `Lire la vidéo : ${video.title}`);
             if (video.thumbnail) {
                 const img = document.createElement("img");
                 img.src = video.thumbnail;
                 img.alt = "";
                 img.loading = "lazy";
-                bg.append(img);
+                img.decoding = "async";
+                frame.append(img);
             } else if (video.fileUrl) {
-                // Vidéo de la rédaction sans couverture : la première image sert d'aperçu.
                 const still = document.createElement("video");
                 still.src = `${video.fileUrl}#t=0.5`;
                 still.muted = true;
@@ -131,40 +140,67 @@
                 still.preload = "metadata";
                 still.setAttribute("aria-hidden", "true");
                 still.tabIndex = -1;
-                bg.append(still);
+                frame.append(still);
             } else {
-                bg.classList.add("is-plain");
+                frame.classList.add("is-plain");
             }
-            const badge = document.createElement("span");
-            badge.className = "video-badge";
-            badge.textContent = video.provider === "vimeo" ? "Vimeo" : video.provider === "file" ? "L’envers" : "Vidéo";
-            const center = document.createElement("span");
-            center.className = "video-play-center";
-            center.setAttribute("aria-hidden", "true");
-            center.append(Object.assign(document.createElement("span"), { className: "triangle" }));
-            const content = document.createElement("div");
-            content.className = "video-content";
-            const metaLine = document.createElement("p");
-            metaLine.className = "video-meta";
-            metaLine.textContent = video.description ? video.description.slice(0, 90) : "À regarder";
-            const heading = document.createElement("h3");
-            heading.textContent = video.title;
-            const action = document.createElement("span");
-            action.className = "video-action";
-            action.textContent = "Lire la vidéo ▶";
-            content.append(metaLine, heading, action);
-            card.append(bg, badge, center, content);
 
-            // La vidéo se lance sur place, dans la carte.
-            card.addEventListener("click", () => {
-                const player = document.createElement("div");
-                player.className = "video-card is-playing";
+            // Durée en haut à droite.
+            const head = document.createElement("span");
+            head.className = "short-head";
+            if (video.durationLabel) {
+                const duration = document.createElement("span");
+                duration.className = "short-duration";
+                duration.textContent = video.durationLabel;
+                head.append(duration);
+            }
+
+            const play = document.createElement("span");
+            play.className = "short-play";
+            play.setAttribute("aria-hidden", "true");
+
+            // Titre dans la vignette, en bas.
+            const caption = document.createElement("span");
+            caption.className = "short-caption";
+            const title = document.createElement("span");
+            title.className = "short-title";
+            title.textContent = video.title;
+            caption.append(title);
+
+            frame.append(head, play, caption);
+            card.append(frame);
+
+            // Aperçu muet au survol (vidéos de la rédaction, sur ordinateur).
+            if (canHover && video.fileUrl) {
+                let preview = null;
+                frame.addEventListener("pointerenter", () => {
+                    if (frame.classList.contains("is-playing") || preview) return;
+                    preview = document.createElement("video");
+                    preview.className = "short-preview";
+                    preview.src = video.fileUrl;
+                    preview.muted = true;
+                    preview.loop = true;
+                    preview.playsInline = true;
+                    preview.preload = "auto";
+                    preview.setAttribute("aria-hidden", "true");
+                    preview.tabIndex = -1;
+                    const show = () => preview?.classList.add("is-on");
+                    ["playing", "loadeddata", "timeupdate"].forEach((type) => preview.addEventListener(type, show, { once: true }));
+                    frame.insertBefore(preview, head);
+                    preview.play().catch(() => {});
+                });
+                frame.addEventListener("pointerleave", () => {
+                    preview?.remove();
+                    preview = null;
+                });
+            }
+
+            // Lecture avec le son, dans la carte.
+            frame.addEventListener("click", () => {
+                if (playing) playing.pause();
+                const holder = document.createElement("div");
+                holder.className = "short-frame is-playing";
                 if (video.fileUrl) {
-                    // Vidéo de la rédaction (souvent verticale) : le lecteur garde la taille de la carte,
-                    // la vidéo s'affiche entière et la vignette floutée remplit les côtés.
-                    player.classList.add("is-file");
-                    player.style.height = `${card.offsetHeight}px`;
-                    if (video.thumbnail) player.style.setProperty("--video-poster", `url("${video.thumbnail.replace(/"/g, "%22")}")`);
                     const media = document.createElement("video");
                     media.src = video.fileUrl;
                     media.controls = true;
@@ -173,19 +209,24 @@
                     media.preload = "auto";
                     if (video.thumbnail) media.poster = video.thumbnail;
                     media.setAttribute("aria-label", video.title);
-                    player.append(media);
-                    card.replaceWith(player);
-                    media.play().catch(() => { /* lecture lancée par l'utilisateur via les contrôles */ });
+                    media.addEventListener("play", () => {
+                        if (playing && playing !== media) playing.pause();
+                        playing = media;
+                    });
+                    holder.append(media);
+                    frame.replaceWith(holder);
+                    media.play().catch(() => { /* lecture via les contrôles */ });
+                    playing = media;
                     return;
                 }
-                const frame = document.createElement("iframe");
-                frame.src = `${video.embedUrl}?autoplay=1&rel=0`;
-                frame.title = video.title;
-                frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-                frame.allowFullscreen = true;
-                frame.loading = "lazy";
-                player.append(frame);
-                card.replaceWith(player);
+                const iframe = document.createElement("iframe");
+                iframe.src = `${video.embedUrl}?autoplay=1&rel=0`;
+                iframe.title = video.title;
+                iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+                iframe.allowFullscreen = true;
+                holder.append(iframe);
+                frame.replaceWith(holder);
+                playing = null;
             }, { once: true });
             return card;
         }));

@@ -101,7 +101,15 @@
             image.src = originalImage;
         }
     }, { capture: true });
-    image.src = (article.image ? articleImageUrl(article, 1600) : "") || (category && category.image) || "";
+    const heroSource = (article.image ? articleImageUrl(article, 1600) : "") || (category && category.image) || "";
+    if (image.dataset.vt === "1") {
+        // Arrivée par la transition : la vignette est déjà affichée, la version HD la remplace une fois chargée.
+        const sharp = new Image();
+        sharp.onload = () => { image.src = heroSource; };
+        sharp.src = heroSource;
+    } else {
+        image.src = heroSource;
+    }
     image.alt = article.alt || `Illustration de la rubrique ${article.categorie}`;
 
     const date = document.getElementById("article-date");

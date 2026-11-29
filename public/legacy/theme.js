@@ -127,3 +127,25 @@
     window.addEventListener("pagereveal", (event) => quiet(event.viewTransition));
     window.addEventListener("pageswap", (event) => quiet(event.viewTransition));
 })();
+
+// Transition « la photo glisse jusqu'à l'article » : sur la page article, la grande photo reprend
+// le nom de transition donné à la vignette cliquée (voir site.js). Sans support : simple fondu.
+window.addEventListener("pagereveal", (event) => {
+    if (!event.viewTransition) return;
+    let stored = null;
+    try { stored = JSON.parse(sessionStorage.getItem("lenvers-vt") || "null"); } catch { stored = null; }
+    if (!stored || Date.now() - stored.at > 8000) return;
+    const slug = new URLSearchParams(location.search).get("slug");
+    const hero = document.getElementById("article-image");
+    if (!hero || slug !== stored.slug) return;
+    const ready = hero.complete && hero.naturalWidth > 0 && !/photo-1499856871958/.test(hero.src);
+    if (!ready && stored.src) {
+        // On reprend la vignette déjà chargée : la photo s'affiche tout de suite, sans case vide.
+        hero.dataset.vt = "1";
+        hero.dataset.fade = "off";
+        hero.src = stored.src;
+    }
+    hero.style.viewTransitionName = "article-photo";
+    event.viewTransition.finished.finally(() => { hero.style.viewTransitionName = ""; }).catch(() => {});
+    try { sessionStorage.removeItem("lenvers-vt"); } catch { /* stockage indisponible */ }
+});

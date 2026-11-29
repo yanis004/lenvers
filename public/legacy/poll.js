@@ -67,6 +67,7 @@
                     });
                     const result = await response.json().catch(() => ({}));
                     if (!response.ok || !result.poll) throw new Error(result.error || "Vote impossible pour le moment.");
+                    window.lenversHaptic?.(15);
                     render(result.poll, result.message?.startsWith("Tu as déjà") ? "tu avais déjà voté" : "");
                 } catch (error) {
                     status.textContent = error.message === "Failed to fetch" ? "Connexion impossible. Réessaie dans un instant." : error.message;

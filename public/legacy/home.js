@@ -55,6 +55,30 @@
         if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
     }
 
+    // Pastille d'état au-dessus de la une : le site est vivant (articles publiés aujourd'hui).
+    function renderStatus(hero) {
+        document.querySelector(".une-status")?.remove();
+        const dayKey = (value) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(value));
+        const today = dayKey(Date.now());
+        const stamps = homeArticles.map((article) => Date.parse(article.dateISO || article.date)).filter(Number.isFinite);
+        if (!stamps.length) return;
+        const todayCount = stamps.filter((stamp) => dayKey(stamp) === today).length;
+        const latest = Math.max(...stamps);
+        const status = document.createElement("p");
+        status.className = "une-status";
+        const dot = document.createElement("span");
+        dot.className = "une-status-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.textContent = todayCount
+            ? `${todayCount} article${todayCount > 1 ? "s" : ""} publié${todayCount > 1 ? "s" : ""} aujourd’hui · dernier ${relativeTime(new Date(latest).toISOString())}`
+            : Date.now() - latest < 86400000
+                ? `Dernier article publié ${relativeTime(new Date(latest).toISOString())}`
+                : `L’essentiel du ${new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date())}`;
+        status.append(dot, text);
+        hero.before(status);
+    }
+
     const render = async () => {
     await window.siteDataReady;
     const container = document.getElementById("home-articles");
@@ -94,6 +118,7 @@
             return index ? [Object.assign(document.createElement("span"), { className: "hero-meta-dot", textContent: "·" }), span] : [span];
         }));
         renderSecondary(hero, secondary);
+        renderStatus(hero);
     } else if (hero) {
         hero.hidden = true;
     }

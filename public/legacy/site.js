@@ -1,4 +1,12 @@
 (() => {
+    // Vibration légère (retour haptique) : téléphones Android compatibles. Sans effet sur iPhone
+    // (Safari ne le permet pas) ni si l'appareil demande moins d'animations.
+    window.lenversHaptic = (pattern = 12) => {
+        if (!("vibrate" in navigator) || !window.matchMedia("(pointer: coarse)").matches
+            || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        try { navigator.vibrate(pattern); } catch { /* refusé par le navigateur */ }
+    };
+
     // ── Photos : apparition en fondu une fois chargées (plus de cadre qui se remplit par morceaux) ──
     const prepareImage = (image) => {
         if (image.dataset.fade === "off" || image.closest("header, .site-footer, footer, .menu-panel, .radio-bar")) return;
@@ -151,8 +159,16 @@
         // Accès aux articles mis de côté, détaché des rubriques
         const gamesLink = document.createElement("a");
         gamesLink.href = "jeux.html";
-        gamesLink.className = "menu-link-aside menu-games";
-        gamesLink.textContent = "Les jeux du jour";
+        // « JƎUX » : en grand comme les rubriques, le E retourné comme dans le logo.
+        gamesLink.className = "menu-games";
+        gamesLink.setAttribute("aria-label", "Jeux");
+        [["J", false], ["E", true], ["U", false], ["X", false]].forEach(([letter, flipped]) => {
+            const span = document.createElement("span");
+            span.textContent = letter;
+            span.setAttribute("aria-hidden", "true");
+            if (flipped) span.className = "is-flipped";
+            gamesLink.append(span);
+        });
         const savedLink = document.createElement("a");
         savedLink.href = "lectures.html";
         savedLink.className = "menu-link-aside";
@@ -242,6 +258,8 @@
             seen.add(slug);
             const entry = { ...article, slug, categorie: article.categorie || label, rubrique: rubrique || "" };
             entry.searchText = fold(`${entry.titre} ${entry.desc} ${entry.categorie} ${entry.rubrique}`);
+            entry.titleText = fold(entry.titre);
+            entry.bodyText = fold((entry.sections || []).flatMap((section) => [section.titre, ...(section.paragraphes || [])]).join(" "));
             articles.push(entry);
         };
         const buildIndex = () => {
@@ -307,9 +325,19 @@
             results.replaceChildren();
             activeIndex = -1;
             input.removeAttribute("aria-activedescendant");
-            if (!query) return;
-            const allMatches = articles.filter((article) => article.searchText.includes(query));
-            const matches = allMatches.slice(0, 8);
+            const recent = !query;
+            const allMatches = recent
+                ? articles.slice().sort((a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0))
+                : articles
+                    .filter((article) => article.searchText.includes(query) || article.bodyText.includes(query))
+                    .sort((a, b) => Number(b.titleText.includes(query)) - Number(a.titleText.includes(query)));
+            const matches = allMatches.slice(0, recent ? 6 : 8);
+            if (recent) {
+                const label = document.createElement("li");
+                label.className = "search-section-label";
+                label.textContent = "Derniers articles";
+                results.append(label);
+            }
             userPicked = false;
             if (matches.length === 0) {
                 const empty = document.createElement("li");
@@ -330,12 +358,25 @@
                 link.href = `article.html?slug=${encodeURIComponent(article.slug)}`;
                 link.id = `search-result-${index}`;
                 category.textContent = article.categorie;
-                title.append(highlight(article.titre, query));
-                link.append(category, title);
+                if (query) title.append(highlight(article.titre, query));
+                else title.textContent = article.titre;
+                const thumb = document.createElement("img");
+                thumb.className = "search-thumb";
+                thumb.alt = "";
+                thumb.loading = "lazy";
+                thumb.src = typeof articleImageUrl === "function" ? articleImageUrl(article, 400) : (article.image || "");
+                thumb.addEventListener("error", () => thumb.remove(), { once: true });
+                const text = document.createElement("span");
+                text.className = "search-text";
+                const when = typeof relativeTime === "function" ? relativeTime(article.dateISO || article.date) : "";
+                category.textContent = when ? `${article.categorie} · ${when}` : article.categorie;
+                text.append(category, title);
+                link.append(thumb, text);
                 link.addEventListener("pointerenter", () => setActive(index));
                 item.append(link);
                 results.append(item);
             });
+            if (recent) return;
             const allItem = document.createElement("li");
             allItem.className = "search-all";
             const allLink = document.createElement("a");
@@ -344,6 +385,19 @@
             allItem.append(allLink);
             results.append(allItem);
         };
+
+        // Bouton « Annuler » (téléphone) pour fermer la recherche.
+        const cancelSearch = document.createElement("button");
+        cancelSearch.type = "button";
+        cancelSearch.className = "search-cancel";
+        cancelSearch.textContent = "Annuler";
+        cancelSearch.addEventListener("click", () => setPanel(searchPanel, searchButton, false));
+        searchPanel.querySelector(".search-field")?.append(cancelSearch);
+
+        // Clic sur le fond flouté : fermeture.
+        searchPanel.addEventListener("click", (event) => {
+            if (event.target === searchPanel) setPanel(searchPanel, searchButton, false);
+        });
 
         window.addEventListener("lenvers:data-loaded", () => {
             buildIndex();
@@ -405,6 +459,13 @@
         // sites de documentation. On l'ignore si l'utilisateur est déjà en train
         // de saisir du texte ailleurs.
         document.addEventListener("keydown", (event) => {
+            const commandK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+            if (commandK) {
+                event.preventDefault();
+                if (searchPanel.hidden) openSearch();
+                else setPanel(searchPanel, searchButton, false);
+                return;
+            }
             if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
             const target = event.target;
             if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
@@ -874,6 +935,27 @@
             });
         }, { passive: true });
     }
+
+    // ── Transition : la photo de la carte cliquée « glisse » jusqu'à la grande photo de l'article ──
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest?.('a[href*="article.html?slug="]');
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || link.target === "_blank") return;
+        const image = link.querySelector("img");
+        if (!image || !image.complete || !image.naturalWidth) return;
+        document.querySelectorAll("img").forEach((other) => { if (other !== image) other.style.viewTransitionName = ""; });
+        image.style.viewTransitionName = "article-photo";
+        try {
+            sessionStorage.setItem("lenvers-vt", JSON.stringify({
+                slug: new URL(link.href, location.href).searchParams.get("slug"),
+                src: image.currentSrc || image.src,
+                at: Date.now()
+            }));
+        } catch { /* stockage indisponible */ }
+    });
+    // Retour arrière : la vignette ne garde pas son nom de transition.
+    window.addEventListener("pageshow", () => {
+        document.querySelectorAll("img").forEach((image) => { if (image.style.viewTransitionName) image.style.viewTransitionName = ""; });
+    });
 
     // ── Préchargement au survol (ou au toucher) ──
     // Chrome et Edge préparent déjà la page grâce aux « speculation rules » des pages.

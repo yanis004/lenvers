@@ -18,6 +18,8 @@
     <meta name="apple-mobile-web-app-title" content="L’envers">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <!-- Transition « photo qui glisse » : la page attend que la grande photo soit lue avant de s'afficher. -->
+    <link rel="expect" href="#article-image" blocking="render">
     <link rel="stylesheet" href="style.css">
 </head>
 <body id="top" class="article-page">
@@ -62,7 +64,7 @@
     <div class="search-panel" id="search-panel" hidden>
         <form class="site-search" role="search">
             <label for="site-search-input">Rechercher un article</label>
-            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, une rubrique…  (touche /)" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, un lieu, un nom…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
         </form>
         <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
     </div>

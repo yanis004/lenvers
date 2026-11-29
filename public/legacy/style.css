@@ -13281,3 +13281,949 @@ main .hero-section .badge-blue {
 .jeux-hero::after {
     content: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ÉPURÉ — en-tête « capsule » flottante, pastille d'état, mots soulignés à la main
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* En-tête : au défilement, il se détache des bords et devient une capsule flottante */
+.main-header {
+    transition:
+        top 420ms var(--ease-out),
+        width 420ms var(--ease-out),
+        border-radius 420ms var(--ease-out),
+        min-height 320ms var(--ease-out),
+        padding 320ms var(--ease-out),
+        background 280ms ease,
+        box-shadow 280ms ease;
+}
+
+body.is-scrolled .main-header {
+    top: 10px;
+    width: min(1180px, calc(100% - 24px));
+    min-height: 64px;
+    margin-inline: auto;
+    padding: 8px 10px 8px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 84%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: 0 18px 40px -22px rgba(23, 25, 28, 0.35), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+}
+
+:root[data-theme="dark"] body.is-scrolled .main-header {
+    border-color: rgba(238, 241, 244, 0.1);
+    background: color-mix(in srgb, #171d25 82%, transparent);
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+body.is-scrolled .main-header .logo .logo-img {
+    height: 34px;
+}
+
+body.is-scrolled .main-header .logo-subtitle {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+}
+
+/* Le fil de lecture (barre de progression) reste collé tout en haut */
+body.is-scrolled .site-scroll-progress,
+body.is-scrolled .reading-progress {
+    z-index: 30;
+}
+
+@media (max-width: 800px) {
+    body.is-scrolled .main-header {
+        top: 8px;
+        width: calc(100% - 16px);
+        min-height: 58px;
+        padding: 6px 8px;
+    }
+
+    body.is-scrolled .main-header .logo .logo-img {
+        height: 30px;
+    }
+
+    /* Rubriques : la rangée de pastilles flotte sous la capsule, sans bandeau */
+    body.is-scrolled .main-nav {
+        top: calc(var(--header-h, 58px) + 14px);
+        border-bottom: 0;
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    body.is-scrolled .main-nav a:not(.active) {
+        background: color-mix(in srgb, var(--paper) 88%, transparent);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 8px 20px -14px rgba(23, 25, 28, 0.4);
+    }
+}
+
+/* Pastille d'état au-dessus de la une */
+.une-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: clamp(22px, 3vw, 34px) 0 16px;
+    padding: 8px 14px 8px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    color: var(--ink);
+    font: 700 0.84rem/1.2 var(--font-body);
+}
+
+.une-status-dot {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #b3121f;
+}
+
+.une-status-dot::after {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: #b3121f;
+    content: "";
+    opacity: 0.35;
+    animation: une-ping 1.8s ease-out infinite;
+}
+
+@keyframes une-ping {
+    from { transform: scale(0.6); opacity: 0.45; }
+    to { transform: scale(1.8); opacity: 0; }
+}
+
+main.container > .une-status + section.hero-section:not([hidden]) {
+    margin-top: 0;
+}
+
+/* Mot souligné « à la main » dans les titres de section */
+.squiggle {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.squiggle::after {
+    position: absolute;
+    right: -3%;
+    bottom: -0.16em;
+    left: -3%;
+    height: 0.3em;
+    background: var(--squiggle-color, #73272d);
+    content: "";
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 13 C 30 4, 52 4, 74 11 S 120 18, 146 9 S 186 5, 197 10' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 13 C 30 4, 52 4, 74 11 S 120 18, 146 9 S 186 5, 197 10' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.squiggle.is-drawn::after {
+    clip-path: inset(0 0 0 0);
+}
+
+:root[data-theme="dark"] .squiggle {
+    --squiggle-color: #e4a3a6;
+}
+
+/* Sur le bandeau bordeaux « En direct », le trait est bleu L'envers */
+.fil-matin .squiggle {
+    --squiggle-color: #d3e4f1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-header,
+    .squiggle::after {
+        transition: none;
+    }
+
+    .une-status-dot::after {
+        animation: none;
+    }
+}
+
+/* Retouches : bouton de la une au bordeaux du site, pas de trait ondulé, fondu des vidéos adouci */
+main .hero-section .link-arrow {
+    background: #73272d;
+    color: #fff;
+}
+
+main .hero-section .link-arrow:hover {
+    background: #551a20;
+    color: #fff;
+}
+
+:root[data-theme="dark"] main .hero-section .link-arrow {
+    background: #8d3a40;
+}
+
+:root[data-theme="dark"] main .hero-section .link-arrow:hover {
+    background: #a4464d;
+}
+
+.squiggle::after {
+    content: none;
+}
+
+.video-card .video-content {
+    padding-top: 0;
+    background: none;
+}
+
+.video-card::after {
+    background: linear-gradient(180deg, rgba(12, 16, 20, 0) 30%, rgba(12, 16, 20, 0.45) 60%, rgba(12, 16, 20, 0.88) 100%);
+}
+
+/* Les pastilles des rubriques ne suivent plus le défilement : elles restent en haut de page */
+@media (max-width: 800px) {
+    .main-nav,
+    body.is-scrolled .main-nav {
+        position: relative;
+        top: auto;
+    }
+}
+
+/* ═══ Vidéos « format court » : cartes verticales façon stories ═══ */
+.video-grid.shorts-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 3 * 20px) / 4);
+    grid-template-columns: none;
+    gap: 20px;
+    margin-top: 22px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.video-grid.shorts-track::-webkit-scrollbar {
+    display: none;
+}
+
+.short-card {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+.short-frame {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 20px;
+    background: #101317;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+}
+
+.short-frame img,
+.short-frame > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 700ms var(--ease-out);
+}
+
+.short-frame:hover img {
+    transform: scale(1.04);
+}
+
+/* Léger voile en bas seulement, pour la lisibilité du badge et de la durée */
+.short-frame:not(.is-playing)::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.35));
+    content: "";
+    pointer-events: none;
+}
+
+.short-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #73272d;
+    color: #fff;
+    font: 800 0.68rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.short-duration {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font: 700 0.74rem/1 var(--font-body);
+}
+
+.short-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    transform: translate(-50%, -50%);
+    transition: transform var(--fast) var(--ease-out), background var(--fast) ease;
+}
+
+.short-play::before {
+    margin-left: 4px;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-left: 16px solid #73272d;
+    content: "";
+}
+
+.short-frame:hover .short-play {
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+.short-frame.is-playing {
+    cursor: default;
+    background: #000;
+}
+
+.short-frame.is-playing > video {
+    object-fit: contain;
+}
+
+.short-frame.is-playing iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.short-copy h3 {
+    margin: 0;
+    color: var(--ink);
+    font: 800 1.12rem/1.2 var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.short-copy p {
+    display: -webkit-box;
+    margin: 6px 0 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+@media (max-width: 1000px) {
+    .video-grid.shorts-track {
+        grid-auto-columns: calc((100% - 2 * 16px) / 3);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Téléphone : on fait défiler les vidéos au doigt, la suivante dépasse pour inviter à glisser */
+    .video-grid.shorts-track {
+        grid-auto-columns: 68%;
+        gap: 12px;
+        margin-right: calc(-1 * var(--page-gutter));
+        padding-right: var(--page-gutter);
+        scroll-padding-left: 0;
+    }
+
+    .short-frame {
+        border-radius: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .short-frame img,
+    .short-play {
+        transition: none;
+    }
+}
+
+/* ═══ Vignettes vidéo façon story : compte en haut, titre en bas ═══ */
+.short-badge,
+.short-copy {
+    display: none;
+}
+
+.short-frame:not(.is-playing)::after {
+    z-index: 0;
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 20%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(10, 6, 8, 0.55) 72%, rgba(10, 6, 8, 0.92) 100%);
+}
+
+/* Aperçu muet au survol, en fondu par-dessus la vignette */
+.short-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 400ms ease;
+}
+
+.short-preview.is-on {
+    opacity: 1;
+}
+
+.short-head {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    text-align: left;
+}
+
+.short-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #73272d;
+    box-shadow: 0 0 0 2px #fff;
+    color: #fff;
+    font: 800 0.82rem/1 var(--font-display);
+}
+
+.short-account {
+    font: 800 0.86rem/1 var(--font-body);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.short-head .short-duration {
+    position: static;
+    margin-left: auto;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    font: 700 0.74rem/1 var(--font-body);
+}
+
+.short-play {
+    width: 58px;
+    height: 58px;
+    background: rgba(255, 255, 255, 0.22);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7), 0 10px 30px rgba(0, 0, 0, 0.25);
+    transition: transform var(--fast) var(--ease-out), opacity 300ms ease;
+}
+
+.short-play::before {
+    border-left-color: #fff;
+}
+
+/* Pendant l'aperçu, le bouton s'efface pour laisser voir la vidéo */
+.short-frame:hover .short-play {
+    opacity: 0;
+}
+
+.short-caption {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    z-index: 1;
+    display: grid;
+    gap: 10px;
+    color: #fff;
+    text-align: left;
+}
+
+.short-title {
+    display: -webkit-box;
+    overflow: hidden;
+    font: 800 clamp(1.05rem, 1.5vw, 1.22rem)/1.18 var(--font-display);
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.short-cta {
+    justify-self: start;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #fff;
+    color: #73272d;
+    font: 800 0.76rem/1 var(--font-body);
+    letter-spacing: 0.02em;
+    transition: background var(--fast) ease, color var(--fast) ease;
+}
+
+.short-frame:hover .short-cta {
+    background: #73272d;
+    color: #fff;
+}
+
+.short-frame:focus-visible {
+    outline: 3px solid #73272d;
+    outline-offset: 3px;
+}
+
+/* Menu : « JƎUX » en grand, comme une rubrique, avec le E retourné */
+.menu-links a.menu-games {
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.menu-links a.menu-games span {
+    display: inline-block;
+}
+
+.menu-links a.menu-games .is-flipped {
+    color: var(--menu-accent);
+    transform: scaleX(-1);
+}
+
+/* Vignettes vidéo : seulement la durée en haut, le titre en bas */
+.short-head {
+    justify-content: flex-end;
+}
+
+.menu-links a.menu-games {
+    grid-column: 1 / -1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   À LA POINTE — photo qui glisse, recherche plein écran, mode lecture,
+   barre d'actions mobile
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 1. La photo de la carte glisse jusqu'à la grande photo de l'article */
+::view-transition-group(article-photo) {
+    animation-duration: 560ms;
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.2, 1);
+    z-index: 50;
+}
+
+::view-transition-old(article-photo),
+::view-transition-new(article-photo) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    overflow: clip;
+}
+
+::view-transition-image-pair(article-photo) {
+    overflow: hidden;
+    border-radius: 20px;
+}
+
+/* 2. Recherche plein écran (Ctrl + K) */
+.search-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-height: none !important;
+    padding: clamp(70px, 12vh, 120px) 16px 24px;
+    overflow-y: auto;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: color-mix(in srgb, var(--blue) 55%, transparent) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+}
+
+:root[data-theme="dark"] .search-panel {
+    background: rgba(8, 10, 13, 0.6) !important;
+}
+
+.search-panel[hidden] {
+    display: none;
+}
+
+.search-panel .site-search,
+.search-panel .search-results {
+    width: min(680px, 100%);
+}
+
+.search-panel .site-search {
+    margin: 0;
+    padding: 0;
+}
+
+.search-panel .site-search label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.search-panel .search-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 22px;
+    border: 1px solid var(--line-soft);
+    border-radius: 22px 22px 0 0;
+    background: var(--paper);
+    box-shadow: 0 30px 60px -30px rgba(23, 25, 28, 0.45);
+}
+
+.search-panel .search-field::before {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background: var(--muted);
+    content: "";
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.search-panel .search-field input {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 clamp(1.05rem, 2.4vw, 1.3rem)/1 var(--font-body);
+    outline: none;
+}
+
+.search-panel .search-field button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+}
+
+.search-panel .search-results {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--line-soft);
+    border-top: 0;
+    border-radius: 0 0 22px 22px;
+    background: var(--paper);
+    box-shadow: 0 30px 60px -30px rgba(23, 25, 28, 0.45);
+}
+
+.search-panel .search-results:empty {
+    display: none;
+}
+
+.search-panel .search-field:has(+ *) {
+    border-radius: 22px 22px 0 0;
+}
+
+.search-panel .site-search:has(+ .search-results:empty) .search-field {
+    border-radius: 22px;
+}
+
+.search-section-label {
+    padding: 10px 12px 6px;
+    color: var(--muted);
+    font: 800 0.72rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.search-panel .search-results li > a {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    border-radius: 14px;
+}
+
+.search-panel .search-results li > a:not(:has(.search-thumb)) {
+    grid-template-columns: 1fr;
+}
+
+.search-panel .search-results.search-results li.search-all > a,
+.search-panel .search-results li.search-empty {
+    display: flex;
+    justify-content: center;
+    padding: 14px;
+}
+
+.search-thumb {
+    width: 64px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--blue-deep);
+    object-fit: cover;
+}
+
+.search-text {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.search-panel .search-results a strong {
+    color: var(--ink);
+    font: 700 1rem/1.3 var(--font-display);
+    letter-spacing: -0.01em;
+}
+
+.search-panel .search-results a .search-text > span {
+    color: var(--wine);
+    font: 700 0.72rem/1.2 var(--font-body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.search-panel .search-results li > a.is-active,
+.search-panel .search-results li > a:hover {
+    background: var(--blue-pale);
+    box-shadow: none;
+}
+
+@media (max-width: 640px) {
+    .search-panel {
+        padding-top: 72px;
+    }
+
+    .search-panel .search-field button {
+        display: none;
+    }
+}
+
+/* 3. Mode lecture : le texte seul, sur fond papier */
+.reading-mode-toggle[aria-pressed="true"] {
+    border-color: #73272d;
+    background: #73272d;
+    color: #fff;
+}
+
+html.reading-mode,
+html.reading-mode body {
+    background: #f7f3ea;
+}
+
+:root[data-theme="dark"].reading-mode,
+:root[data-theme="dark"].reading-mode body {
+    background: #15130f;
+}
+
+html.reading-mode .masthead-meta,
+html.reading-mode .main-header,
+html.reading-mode .main-nav,
+html.reading-mode .antenne-banner,
+html.reading-mode .breadcrumb,
+html.reading-mode .related-articles,
+html.reading-mode .article-end,
+html.reading-mode .article-footer,
+html.reading-mode .radio-dock,
+html.reading-mode .btn-up,
+html.reading-mode .article-action-bar,
+html.reading-mode .site-scroll-progress,
+html.reading-mode .reading-tools .reading-size {
+    display: none !important;
+}
+
+html.reading-mode .article-shell {
+    max-width: 720px;
+    margin-inline: auto;
+    padding-top: 40px;
+}
+
+html.reading-mode .article-header h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+}
+
+html.reading-mode .article-body p {
+    color: #2a2622;
+    font-size: calc(1.16rem * var(--article-text-scale, 1));
+    line-height: 1.85;
+}
+
+:root[data-theme="dark"].reading-mode .article-body p {
+    color: #e8e1d4;
+}
+
+.reading-mode-exit {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 130;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 0.88rem/1 var(--font-body);
+    box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+}
+
+/* 4. Barre d'actions flottante (téléphone) */
+.article-action-bar {
+    position: fixed;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 70;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--line-soft);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: 0 18px 40px -18px rgba(23, 25, 28, 0.45);
+    transition: transform 380ms var(--ease-out), opacity 300ms ease;
+}
+
+.article-action-bar.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(130%);
+}
+
+.article-action-bar button {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink);
+    font: 700 0.7rem/1 var(--font-body);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.article-action-bar button svg {
+    width: 22px;
+    height: 22px;
+}
+
+.article-action-bar button:active {
+    background: var(--blue-pale);
+    transform: scale(0.95);
+}
+
+.article-action-bar button.is-on {
+    color: #73272d;
+}
+
+.article-action-bar button.is-on svg path {
+    fill: currentColor;
+    fill-opacity: 0.18;
+}
+
+:root[data-theme="dark"] .article-action-bar button.is-on {
+    color: #e4a3a6;
+}
+
+/* Avec la barre, la pastille radio et le bouton « haut » remontent au-dessus */
+html.has-action-bar .radio-pill,
+html.has-action-bar .btn-up {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+html.has-action-bar .article-footer {
+    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(article-photo) {
+        animation-duration: 0s;
+    }
+
+    .article-action-bar {
+        transition: none;
+    }
+}
+
+/* Recherche plein écran : corrections (titres en casse normale, champ sur une ligne) */
+.search-panel .search-results a strong {
+    text-transform: none;
+    letter-spacing: -0.01em;
+}
+
+.search-panel .search-field {
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+}
+
+.search-panel .search-field input,
+.search-panel .search-field input:focus {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+.search-panel .search-field .search-cancel {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .search-panel .search-field .search-cancel {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 0;
+        background: transparent;
+        color: var(--wine);
+        font: 700 0.92rem/1 var(--font-body);
+    }
+}
