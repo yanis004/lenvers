@@ -650,6 +650,9 @@
                 applySize();
                 window.lenversToast?.(`Taille du texte : ${Math.round(SIZES[sizeIndex] * 100)} %`);
             });
+            // Mode lecture : sur téléphone, la ligne d'outils sous le titre est masquée, il passe ici.
+            const barReading = action("book", "Lecture", () => readingModeButton.click());
+            window.addEventListener("lenvers:reading-mode", (event) => barReading.classList.toggle("is-on", event.detail.on));
             const saveSource = () => document.querySelector(".article-byline .save-btn");
             const barSave = action("save", "Enregistrer", () => saveSource()?.click());
             const syncSave = () => {

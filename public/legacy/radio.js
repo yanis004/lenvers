@@ -110,6 +110,22 @@
     };
     const isPlaying = () => dock.classList.contains("is-playing") || dock.classList.contains("is-loading");
 
+    // Commande de la radio pour l'onglet « Radio » de la barre du bas (téléphone), y compris depuis
+    // la page affichée dans le cadre pendant l'écoute continue.
+    const notify = () => {
+        const detail = { available: !dock.hidden && stations.length > 0, open: !bar.hidden, playing: isPlaying() };
+        [window, frame?.contentWindow].forEach((target) => {
+            try { target?.dispatchEvent(new CustomEvent("lenvers:radio-state", { detail })); } catch { /* page en chargement */ }
+        });
+    };
+    window.__lenversRadio = {
+        state: () => ({ available: !dock.hidden && stations.length > 0, open: !bar.hidden, playing: isPlaying() }),
+        // Fermée : ouvre le lecteur et lance l'écoute. Ouverte : lecture / pause.
+        activate: () => (bar.hidden ? pill.click() : play.click())
+    };
+    new MutationObserver(notify).observe(dock, { attributes: true, attributeFilter: ["class", "hidden"] });
+    new MutationObserver(notify).observe(bar, { attributes: true, attributeFilter: ["hidden"] });
+
     // Bascule en écoute continue : le contenu de la page est remplacé par un cadre plein écran
     // qui affiche la page demandée ; le lecteur (et le son) restent dans cette fenêtre.
     function enterShell(url) {
@@ -137,6 +153,7 @@
                 }
             } catch { /* page d'un autre site : impossible ici, les liens externes s'ouvrent à part */ }
             syncOffset();
+            notify();
         });
         frame.src = url;
     }
@@ -292,6 +309,7 @@
             const savedVolume = Number(prefs.volume);
             audio.volume = Number.isFinite(savedVolume) ? Math.min(1, Math.max(0, savedVolume)) : 0.8;
             volume.value = String(audio.volume);
+            notify();
             if (prefs.open) setOpen(true);
             // La radio jouait sur la page précédente : on tente de la relancer.
             if (prefs.open && wasPlaying()) start();

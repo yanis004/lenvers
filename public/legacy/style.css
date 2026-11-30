@@ -15809,3 +15809,194 @@ img.is-missing-img {
     color: transparent;
     background: linear-gradient(135deg, var(--blue-deep), var(--blue-pale));
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   2 · En-tête adaptatif : au-dessus d'un fond foncé, verre bordeaux et logo blanc
+   ════════════════════════════════════════════════════════════════════════ */
+.main-header .logo .logo-img {
+    transition: filter 320ms var(--ease-apple, ease), height 560ms var(--ease-apple, ease);
+}
+
+:root:not([data-theme="dark"]) body.is-scrolled.header-on-dark .main-header,
+:root:not([data-theme="dark"]) body.is-scrolled.header-on-dark .main-header.lg-lit {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: linear-gradient(172deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.06) 100%),
+                rgba(58, 16, 21, 0.62);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+                0 14px 36px -14px rgba(0, 0, 0, 0.55);
+}
+
+:root:not([data-theme="dark"]) body.header-on-dark .main-header .logo .logo-img {
+    filter: brightness(0) invert(1);
+}
+
+:root:not([data-theme="dark"]) body.header-on-dark .main-header .icon-circle,
+:root:not([data-theme="dark"]) body.header-on-dark .main-header .theme-toggle,
+:root:not([data-theme="dark"]) body.header-on-dark .main-header .menu-btn {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+    color: #fff;
+}
+
+:root:not([data-theme="dark"]) body.header-on-dark .main-header .btn-abonner {
+    background: linear-gradient(180deg, #fff, #f1e6e7);
+    box-shadow: inset 0 -1px 1px rgba(115, 39, 45, 0.12), 0 8px 22px -10px rgba(0, 0, 0, 0.45);
+    color: #73272d;
+}
+
+:root:not([data-theme="dark"]) body.header-on-dark.is-scrolled .main-header::after {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   3 · Épisodes du podcast : cartes de même hauteur, date toujours en bas
+   ════════════════════════════════════════════════════════════════════════ */
+.podcast-episodes li {
+    display: flex;
+}
+
+.podcast-episodes button {
+    height: 100%;
+    grid-template-rows: 1fr auto;
+    align-content: space-between;
+}
+
+.podcast-episode-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   6 · Article sur téléphone : les outils ne sont plus en double
+   (tout passe par la barre du bas : écouter, taille, lecture, enregistrer, partager)
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 800px) {
+    html.has-action-bar .reading-tools,
+    html.has-action-bar .article-byline .save-btn {
+        display: none;
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   11 · Téléphone : la radio devient un onglet, plus de boutons flottants empilés
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 800px) {
+    .tab-bar {
+        grid-template-columns: repeat(var(--tab-count, 5), minmax(0, 1fr));
+    }
+
+    .tab-bar-item[hidden] {
+        display: none;
+    }
+
+    .tab-bar-glider {
+        width: calc((100% - 12px - (var(--tab-count, 5) - 1) * 2px) / var(--tab-count, 5));
+    }
+
+    /* Avec la barre d'onglets : pas de pastille radio ni de bouton « haut de page »
+       (toucher l'onglet de la page en cours remonte en haut). */
+    html.has-tab-bar .radio-pill,
+    html.has-tab-bar .btn-up,
+    html.has-action-bar .btn-up {
+        display: none;
+    }
+
+    /* Page article : la pastille radio se fait discrète (icône seule) au-dessus de la barre d'actions */
+    html.has-action-bar .radio-pill {
+        width: 46px;
+        min-width: 46px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    html.has-action-bar .radio-pill > span:not(.radio-pill-icon):not(.radio-pill-live) {
+        display: none;
+    }
+
+    html.has-action-bar .radio-pill .radio-pill-live {
+        position: absolute;
+        top: 9px;
+        right: 9px;
+    }
+
+    /* Onglet Radio : bordeaux quand le lecteur est ouvert, égaliseur animé pendant l'écoute */
+    .tab-bar-item.is-radio.is-on {
+        color: #73272d;
+    }
+
+    :root[data-theme="dark"] .tab-bar-item.is-radio.is-on {
+        color: #e8a5a9;
+    }
+
+    .tab-bar-eq {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 3px;
+        padding-bottom: 6px;
+    }
+
+    .tab-bar-eq i {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        background: currentColor;
+        transform-origin: bottom;
+        animation: tab-eq 900ms ease-in-out infinite;
+    }
+
+    .tab-bar-eq i:nth-child(2) { animation-delay: -300ms; }
+    .tab-bar-eq i:nth-child(3) { animation-delay: -600ms; }
+
+    .tab-bar-item.is-radio.is-playing svg {
+        visibility: hidden;
+    }
+
+    .tab-bar-item.is-radio.is-playing .tab-bar-eq {
+        display: flex;
+    }
+
+    .tab-bar-item.is-radio.is-on .tab-bar-icon {
+        background: color-mix(in srgb, currentColor 14%, transparent);
+    }
+
+    @keyframes tab-eq {
+        0%, 100% { transform: scaleY(0.35); }
+        50% { transform: scaleY(1); }
+    }
+
+    /* Le lecteur radio ouvert ne cache ni la barre d'onglets ni la fin de la page */
+    html.has-tab-bar.radio-open body {
+        padding-bottom: calc(var(--radio-height, 0px) + 104px + env(safe-area-inset-bottom));
+    }
+}
+
+/* Six onglets sur petit écran : libellés un peu plus serrés */
+@media (max-width: 380px) {
+    .tab-bar-item {
+        font-size: 0.6rem;
+        letter-spacing: -0.01em;
+    }
+
+    .tab-bar-icon {
+        width: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-bar-eq i {
+        animation: none;
+        transform: scaleY(0.7);
+    }
+}
+
+/* Pendant une animation (changement de thème, de page), la couche de l'animation laisse passer
+   les touchers : un appui juste après la bascule du thème n'est plus perdu. */
+::view-transition {
+    pointer-events: none;
+}

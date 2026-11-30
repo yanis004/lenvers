@@ -1,11 +1,6 @@
 (() => {
-    // Vibration légère (retour haptique) : téléphones Android compatibles. Sans effet sur iPhone
-    // (Safari ne le permet pas) ni si l'appareil demande moins d'animations.
-    window.lenversHaptic = (pattern = 12) => {
-        if (!("vibrate" in navigator) || !window.matchMedia("(pointer: coarse)").matches
-            || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        try { navigator.vibrate(pattern); } catch { /* refusé par le navigateur */ }
-    };
+    // Retour haptique : défini dans theme.js (chargé en premier, utilisé aussi par l'intro du logo).
+    if (typeof window.lenversHaptic !== "function") window.lenversHaptic = () => false;
 
     // ── Rubriques suivies : mémorisées sur l'appareil (comme « Mes lectures », sans compte) ──
     const FOLLOW_KEY = "lenvers.follow";
@@ -966,6 +961,7 @@
             home: '<path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
             rubriques: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
             search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+            radio: '<path d="M4 10a8 8 0 0 1 16 0"/><path d="M7.5 10a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="10" r="1.2" fill="currentColor"/><path d="M12 11.5V20"/><path d="M9 20h6"/>',
             games: '<path d="M7.5 7h9a5 5 0 0 1 5 5v.5a4.5 4.5 0 0 1-8 2.8l-.3-.3h-2.4l-.3.3a4.5 4.5 0 0 1-8-2.8V12a5 5 0 0 1 5-5z"/><path d="M7.5 10v4M5.5 12h4"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="17.5" cy="13" r=".6" fill="currentColor"/>',
             saved: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>'
         };
@@ -973,6 +969,7 @@
             { key: "home", label: "Accueil", href: "index.html", active: page === "index.html" },
             { key: "rubriques", label: "Rubriques", active: page === "rubrique.html" },
             { key: "search", label: "Recherche", href: "recherche.html", active: page === "recherche.html" },
+            { key: "radio", label: "Radio", aria: "Écouter la radio" },
             { key: "games", label: "JƎUX", aria: "Jeux", href: "jeux.html", active: page === "jeux.html" },
             { key: "saved", label: "Lectures", aria: "Mes lectures", href: "lectures.html", active: page === "lectures.html" }
         ];
@@ -989,27 +986,67 @@
                 if (href) item.setAttribute("aria-current", "page");
             }
             if (aria) item.setAttribute("aria-label", aria);
-            item.innerHTML = `<span class="tab-bar-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[key]}</svg></span><span class="tab-bar-label"${aria ? ' aria-hidden="true"' : ""}>${label}</span>`;
-            item.addEventListener("click", () => window.lenversHaptic(8));
+            const extra = key === "radio" ? '<span class="tab-bar-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : "";
+            item.innerHTML = `<span class="tab-bar-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[key]}</svg>${extra}</span><span class="tab-bar-label"${aria ? ' aria-hidden="true"' : ""}>${label}</span>`;
+            item.addEventListener("click", (event) => {
+                window.lenversHaptic(8);
+                // Onglet de la page en cours : retour en haut (comme sur iPhone), sans recharger.
+                if (href && item.classList.contains("is-active")) {
+                    event.preventDefault();
+                    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+                }
+            });
             bar.append(item);
         });
-        // « Rubriques » ouvre le menu (liste de toutes les rubriques).
         // Pastille de verre qui glisse vers l'onglet touché (comme sur iOS).
         const glider = document.createElement("span");
         glider.className = "tab-bar-glider";
         glider.setAttribute("aria-hidden", "true");
         bar.prepend(glider);
-        const items = [...bar.querySelectorAll(".tab-bar-item")];
-        const moveGlider = (index) => {
-            bar.style.setProperty("--tab-index", String(index));
+        const visibleItems = () => [...bar.querySelectorAll(".tab-bar-item")].filter((item) => !item.hidden);
+        let gliderTarget = bar.querySelector(".tab-bar-item.is-active");
+        const moveGlider = () => {
+            const items = visibleItems();
+            bar.style.setProperty("--tab-count", String(items.length));
+            const index = gliderTarget ? items.indexOf(gliderTarget) : -1;
+            bar.style.setProperty("--tab-index", String(Math.max(index, 0)));
             bar.classList.toggle("has-active", index >= 0);
         };
-        moveGlider(items.findIndex((item) => item.classList.contains("is-active")));
-        items.forEach((item, index) => item.addEventListener("click", () => moveGlider(index)));
+        bar.querySelectorAll(".tab-bar-item:not(.is-radio)").forEach((item) => item.addEventListener("click", () => {
+            gliderTarget = item;
+            moveGlider();
+        }));
+        // « Rubriques » ouvre le menu (liste de toutes les rubriques).
         bar.querySelector(".is-rubriques").addEventListener("click", () => {
             if (menuButton && menuPanel?.hidden) menuButton.click();
         });
+
+        // « Radio » : remplace la pastille flottante sur téléphone. Fonctionne aussi pendant l'écoute
+        // continue (la page est alors dans un cadre et le lecteur dans la fenêtre principale).
+        const radioTab = bar.querySelector(".is-radio");
+        radioTab.hidden = true;
+        const radioApi = () => {
+            try {
+                if (window.top !== window && window.top.__lenversRadioShell) return window.top.__lenversRadio;
+            } catch { /* fenêtre principale inaccessible */ }
+            return window.__lenversRadio;
+        };
+        const paintRadio = (state) => {
+            if (!state) return;
+            radioTab.hidden = !state.available;
+            radioTab.classList.toggle("is-on", state.open);
+            radioTab.classList.toggle("is-playing", state.playing);
+            radioTab.setAttribute("aria-pressed", String(state.playing));
+            radioTab.setAttribute("aria-label", state.playing ? "Mettre la radio en pause" : "Écouter la radio");
+            moveGlider();
+        };
+        radioTab.addEventListener("click", () => radioApi()?.activate());
+        window.addEventListener("lenvers:radio-state", (event) => paintRadio(event.detail));
+        paintRadio(radioApi()?.state?.());
+        moveGlider();
+
         // Pastille : nombre d'articles mis de côté.
+
         const savedTab = bar.querySelector(".is-saved .tab-bar-icon");
         const paintSaved = () => {
             const total = typeof savedArticles !== "undefined" && savedArticles.list ? savedArticles.list().length : 0;
@@ -1050,6 +1087,18 @@
             });
         }, { passive: true });
     }
+
+    // ── Écoute continue : la page est dans un cadre, le lecteur radio dans la fenêtre principale.
+    // On recopie là-haut l'état des barres du bas pour que le lecteur se place au-dessus d'elles.
+    try {
+        if (window.top !== window && window.top.__lenversRadioShell) {
+            const topRoot = window.top.document.documentElement;
+            const MIRRORED = ["has-tab-bar", "tab-bar-hidden", "has-action-bar"];
+            const mirror = () => MIRRORED.forEach((name) => topRoot.classList.toggle(name, document.documentElement.classList.contains(name)));
+            mirror();
+            new MutationObserver(mirror).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+        }
+    } catch { /* fenêtre principale inaccessible */ }
 
     // ── Pages principales chargées d'avance (onglets, menu) : on y arrive sans attente ──
     if (HTMLScriptElement.supports?.("speculationrules") && !document.querySelector("script[data-lenvers-prefetch]")) {
@@ -1215,6 +1264,40 @@
     }
 
     let headerScrollScheduled = false;
+    // En-tête « adaptatif » : au-dessus d'un fond foncé (blocs bordeaux, lettre du soir…), la capsule
+    // de verre passe en verre bordeaux avec le logo en blanc, au lieu de virer au rose délavé.
+    const headerBox = document.querySelector(".main-header");
+    const IGNORED_UNDER = ".tab-bar, .radio-dock, .btn-up, .read-left, .reading-progress, .site-scroll-progress, .site-toast, .skip-link";
+    const isDarkBackground = (element) => {
+        for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+            if (node.tagName === "IMG" || node.tagName === "VIDEO") return false; // photo : le verre clair reste lisible
+            const style = getComputedStyle(node);
+            // Fond en dégradé (blocs bordeaux) : on prend sa première couleur.
+            const gradient = /gradient/.test(style.backgroundImage) ? style.backgroundImage.match(/rgba?\([^)]+\)/) : null;
+            const color = (gradient ? gradient[0] : style.backgroundColor).match(/[\d.]+/g);
+            if (!color) continue;
+            const [r, g, b, a = 1] = color.map(Number);
+            if (a < 0.5) continue;
+            return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
+        }
+        return false;
+    };
+    const updateHeaderTone = () => {
+        if (!headerBox) return;
+        let dark = false;
+        if (document.body.classList.contains("is-scrolled") && document.documentElement.dataset.theme !== "dark") {
+            const box = headerBox.getBoundingClientRect();
+            const y = box.top + box.height / 2;
+            const votes = [0.12, 0.5, 0.88].filter((ratio) => {
+                const under = document.elementsFromPoint(box.left + box.width * ratio, y)
+                    .find((node) => !headerBox.contains(node) && !node.closest(IGNORED_UNDER));
+                return under && isDarkBackground(under);
+            }).length;
+            dark = votes >= 2;
+        }
+        document.body.classList.toggle("header-on-dark", dark);
+    };
+
     // Deux seuils bien écartés : l'en-tête perd jusqu'à ~65 px en se compactant, et le navigateur décale
     // alors la page d'autant. Avec un seul seuil, ce décalage le faisait rebasculer (en-tête qui « bug »).
     const updateHeaderState = () => {
@@ -1223,6 +1306,7 @@
         if (!compact && scrolled > 140) document.body.classList.add("is-scrolled");
         else if (compact && scrolled < 20) document.body.classList.remove("is-scrolled");
         backToTop.classList.toggle("is-visible", scrolled > 280);
+        updateHeaderTone();
         headerScrollScheduled = false;
     };
     window.addEventListener("scroll", () => {
@@ -1231,6 +1315,9 @@
         window.requestAnimationFrame(updateHeaderState);
     }, { passive: true });
     updateHeaderState();
+    // Changement de thème : la teinte de l'en-tête est recalculée.
+    new MutationObserver(() => requestAnimationFrame(updateHeaderTone))
+        .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!document.querySelector(".reading-progress")) {

@@ -32,10 +32,18 @@
     document.body.prepend(intro);
     document.documentElement.classList.add("intro-playing");
 
+    // Retour haptique calé sur l'animation : un « tic » quand chaque lettre Ǝ, Я, S se pose,
+    // puis un léger choc quand le logo rejoint l'en-tête. (Les navigateurs n'autorisent la vibration
+    // qu'après un premier toucher : si l'intro se joue avant, seul le toucher pour la passer vibre.)
+    const haptic = (pattern) => window.lenversHaptic?.(pattern);
+    const ticks = [1280, 1400, 1520].map((delay) => window.setTimeout(() => haptic(9), delay));
+
     let finished = false;
     function finish() {
         if (finished) return;
         finished = true;
+        ticks.forEach((timer) => window.clearTimeout(timer));
+        window.setTimeout(() => haptic([14, 40, 22]), 520);
         const mark = intro.querySelector(".logo-intro-mark");
         const target = document.querySelector(".main-header .logo .logo-img");
         // Le logo glisse vers sa place exacte dans l'en-tête (technique FLIP).
@@ -58,6 +66,10 @@
     }
 
     intro.addEventListener("click", finish);
-    intro.addEventListener("touchstart", finish, { passive: true });
+    // Toucher pour passer l'intro : le choc part tout de suite (le geste autorise la vibration, iPhone compris).
+    intro.addEventListener("touchstart", () => {
+        if (!finished) haptic(18);
+        finish();
+    }, { passive: true });
     window.setTimeout(finish, 1850);
 })();

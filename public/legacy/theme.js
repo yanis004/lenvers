@@ -1,3 +1,39 @@
+// ── Retour haptique (téléphone) ──
+// Android : vibration courte (navigator.vibrate). iPhone (iOS 18 et plus) : Safari n'a pas de vibration,
+// mais basculer un interrupteur natif (<input type="checkbox" switch>) produit le « tic » du système.
+// Les navigateurs ne l'autorisent qu'après un toucher de l'utilisateur sur la page.
+(() => {
+    const coarse = window.matchMedia("(pointer: coarse)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canVibrate = typeof navigator.vibrate === "function";
+    let iosSwitch = null;
+    const iosTick = () => {
+        if (!document.body) return false;
+        if (!iosSwitch) {
+            iosSwitch = document.createElement("label");
+            iosSwitch.setAttribute("aria-hidden", "true");
+            iosSwitch.style.cssText = "position:fixed;left:-20px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.setAttribute("switch", "");
+            input.tabIndex = -1;
+            iosSwitch.append(input);
+            document.body.append(iosSwitch);
+        }
+        iosSwitch.click();
+        return true;
+    };
+    window.lenversHaptic = (pattern = 12) => {
+        if (!coarse.matches || calm.matches) return false;
+        try {
+            if (canVibrate) return navigator.vibrate(pattern);
+            return iosTick();
+        } catch {
+            return false;
+        }
+    };
+})();
+
 (() => {
     const STORAGE_KEY = "lenvers.theme";
 
@@ -100,6 +136,25 @@
                         transition.ready.catch(() => {});
                         transition.updateCallbackDone.catch(() => {});
                         transition.finished.catch(() => {}).finally(() => root.classList.remove("theme-switching"));
+                        // Pendant le cercle (~0,5 s), le navigateur ne transmet pas les touchers à la page.
+                        // Un toucher termine donc l'animation tout de suite, et l'appui est rendu au bon bouton.
+                        const passTouch = (down) => {
+                            try { transition.skipTransition(); } catch { /* déjà terminée */ }
+                            window.addEventListener("pointerup", (up) => {
+                                const target = document.elementFromPoint(up.clientX, up.clientY)
+                                    ?.closest("a[href], button, input, select, textarea, label, [role='button']");
+                                if (!target || Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > 12) return;
+                                let delivered = false;
+                                const seen = (click) => { if (target.contains(click.target)) delivered = true; };
+                                document.addEventListener("click", seen, { capture: true, once: true });
+                                window.setTimeout(() => {
+                                    document.removeEventListener("click", seen, true);
+                                    if (!delivered) target.click();
+                                }, 0);
+                            }, { capture: true, once: true });
+                        };
+                        window.addEventListener("pointerdown", passTouch, { capture: true, once: true });
+                        transition.finished.finally(() => window.removeEventListener("pointerdown", passTouch, true)).catch(() => {});
                     } catch {
                         root.classList.remove("theme-switching");
                         applyTheme(next);
