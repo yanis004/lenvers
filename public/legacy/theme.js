@@ -20,7 +20,7 @@
     function applyTheme(theme) {
         document.documentElement.dataset.theme = theme;
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = theme === "dark" ? "#10151b" : "#D3E4F1";
+        if (meta) meta.content = theme === "dark" ? "#0b0d10" : "#D3E4F1";
     }
 
     // Appliqué immédiatement, avant que la page ne s'affiche : pas de flash blanc
@@ -78,7 +78,28 @@
         buttons.forEach((button) => {
             button.addEventListener("click", () => {
                 const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-                applyTheme(next);
+                // Bascule en douceur : le nouveau thème s'étend en cercle depuis le bouton.
+                const root = document.documentElement;
+                const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (document.startViewTransition && !calm) {
+                    const box = button.getBoundingClientRect();
+                    const x = box.left + box.width / 2;
+                    const y = box.top + box.height / 2;
+                    root.style.setProperty("--theme-x", `${x}px`);
+                    root.style.setProperty("--theme-y", `${y}px`);
+                    root.style.setProperty("--theme-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+                    root.classList.add("theme-switching");
+                    try {
+                        const transition = document.startViewTransition(() => applyTheme(next));
+                        transition.finished.finally(() => root.classList.remove("theme-switching"));
+                        transition.ready.catch(() => { /* animation interrompue : le thème est quand même appliqué */ });
+                    } catch {
+                        root.classList.remove("theme-switching");
+                        applyTheme(next);
+                    }
+                } else {
+                    applyTheme(next);
+                }
                 try {
                     window.localStorage.setItem(STORAGE_KEY, next);
                 } catch {

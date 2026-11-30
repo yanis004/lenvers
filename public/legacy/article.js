@@ -273,6 +273,17 @@
 
     const progress = document.querySelector(".reading-progress");
     const progressFill = progress.querySelector("span");
+    // Avancement aussi tracé sous l'en-tête flottant, et temps de lecture restant en pastille.
+    document.documentElement.classList.add("has-reading-progress");
+    let timeLeft = document.querySelector(".read-left");
+    if (!timeLeft) {
+        timeLeft = document.createElement("div");
+        timeLeft.className = "read-left";
+        timeLeft.setAttribute("aria-hidden", "true");
+        document.body.append(timeLeft);
+    }
+    let finishedShown = false;
+    let finishedTimer = 0;
     let ticking = false;
     const updateProgress = () => {
         // 0 % quand le texte entre dans l'écran, 100 % quand sa fin atteint le bas de l'écran.
@@ -282,6 +293,25 @@
         const percentage = Math.min(100, Math.max(0, ((window.scrollY - start) / Math.max(1, end - start)) * 100));
         progressFill.style.transform = `scaleX(${percentage / 100})`;
         progress.setAttribute("aria-valuenow", String(Math.round(percentage)));
+        document.documentElement.style.setProperty("--read", String(percentage / 100));
+
+        const reading = window.scrollY > articleTop - window.innerHeight * 0.3 && percentage > 1;
+        if (percentage >= 99.5) {
+            if (!finishedShown) {
+                finishedShown = true;
+                timeLeft.textContent = "✓ Article terminé";
+                timeLeft.classList.add("is-visible", "is-done");
+                window.clearTimeout(finishedTimer);
+                finishedTimer = window.setTimeout(() => timeLeft.classList.remove("is-visible"), 2600);
+            }
+        } else {
+            if (percentage < 97) finishedShown = false;
+            window.clearTimeout(finishedTimer);
+            const left = readingMinutes * (1 - percentage / 100);
+            timeLeft.textContent = left < 1 ? "Moins d’une minute" : `${Math.ceil(left)} min restante${Math.ceil(left) > 1 ? "s" : ""}`;
+            timeLeft.classList.remove("is-done");
+            timeLeft.classList.toggle("is-visible", reading && !document.documentElement.classList.contains("reading-mode"));
+        }
         ticking = false;
     };
     const scheduleProgressUpdate = () => {

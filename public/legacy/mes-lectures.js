@@ -40,19 +40,14 @@
             : `${articles.length} article${articles.length > 1 ? "s" : ""} mis de côté`;
 
         if (articles.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "saved-empty";
-            const title = document.createElement("p");
-            title.className = "saved-empty-title";
-            title.textContent = "Aucune lecture sauvegardée pour l’instant.";
-            const help = document.createElement("p");
-            help.textContent = "Touchez le marque-page sur un article pour le retrouver ici.";
-            const link = document.createElement("a");
-            link.className = "link-arrow";
-            link.href = "index.html";
-            link.innerHTML = 'Parcourir la une <span class="arrow" aria-hidden="true">→</span>';
-            empty.append(title, help, link);
-            container.replaceChildren(empty);
+            container.replaceChildren(createEmptyState({
+                icon: "bookmark",
+                title: "Votre pile de lecture est vide",
+                text: "Touchez le marque-page d’un article pour le mettre de côté : il vous attendra ici.",
+                actions: [{ label: "Parcourir la une", href: "index.html", primary: true }],
+                suggestions: latestArticles(4),
+                suggestionsTitle: "Pour commencer"
+            }));
             return;
         }
 

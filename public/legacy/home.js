@@ -107,7 +107,7 @@
             leadMeta.className = "hero-meta";
             link.before(leadMeta);
         }
-        const leadWords = (lead.sections || []).flatMap((section) => section.paragraphes || []).join(" ").split(/s+/).filter(Boolean).length;
+        const leadWords = (lead.sections || []).flatMap((section) => section.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
         leadMeta.replaceChildren(...[
             lead.categoryTitle || lead.categorie,
             relativeTime(lead.dateISO || lead.date),
@@ -162,6 +162,82 @@
             copy.prepend(time);
         }
     });
+
+    // « Pour vous » : les derniers articles des rubriques suivies, hors sujets déjà affichés plus haut.
+    const shownSlugs = new Set([...alreadyShown].map((article) => article.slug));
+    document.querySelectorAll(".fil-card:not([hidden])").forEach((card) => {
+        const slug = new URL(card.href, location.href).searchParams.get("slug");
+        if (slug) shownSlugs.add(slug);
+    });
+    const renderForYou = () => {
+        const section = document.getElementById("for-you");
+        if (!section) return;
+        const intro = section.querySelector("#for-you-intro");
+        const chips = section.querySelector("#for-you-chips");
+        const grid = section.querySelector("#for-you-grid");
+        let followed = [];
+        try { followed = window.lenversFollow?.list() || JSON.parse(localStorage.getItem("lenvers.follow") || "[]"); } catch { followed = []; }
+        let dismissed = false;
+        try { dismissed = localStorage.getItem("lenvers.follow.later") === "1"; } catch { /* stockage indisponible */ }
+        if (!followed.length && dismissed) {
+            section.hidden = true;
+            return;
+        }
+        section.hidden = false;
+        section.classList.toggle("is-invite", !followed.length);
+
+        // Pastilles : une par rubrique, appuyée = suivie.
+        chips.replaceChildren(...Object.entries(mediaData).map(([key, category]) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "for-you-chip";
+            chip.dataset.key = key;
+            const on = followed.includes(key);
+            chip.setAttribute("aria-pressed", String(on));
+            chip.innerHTML = `<span class="follow-icon" aria-hidden="true">${on ? "✓" : "+"}</span>`;
+            chip.append(category.titre);
+            chip.addEventListener("click", () => {
+                if (window.lenversFollow) window.lenversFollow.toggle(key);
+            });
+            return chip;
+        }));
+
+        if (!followed.length) {
+            intro.textContent = "Choisissez les rubriques qui vous intéressent : leurs derniers articles s’afficheront ici, sur cet appareil.";
+            const later = document.createElement("button");
+            later.type = "button";
+            later.className = "for-you-later";
+            later.textContent = "Plus tard";
+            later.addEventListener("click", () => {
+                try { localStorage.setItem("lenvers.follow.later", "1"); } catch { /* stockage indisponible */ }
+                section.hidden = true;
+            });
+            chips.append(later);
+            grid.replaceChildren();
+            return;
+        }
+
+        const picks = homeArticles
+            .filter((article) => followed.includes(article.categoryKey) && !shownSlugs.has(article.slug))
+            .sort(byDate)
+            .slice(0, 4);
+        const names = followed.map((key) => mediaData[key]?.titre).filter(Boolean);
+        intro.textContent = picks.length
+            ? `Le meilleur de ${names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names.at(-1)}` : names[0]}.`
+            : "Pas de nouvel article dans vos rubriques pour l’instant : ceux de la une sont déjà affichés plus haut.";
+        grid.replaceChildren(...picks.map(createMiniCard));
+    };
+    renderForYou();
+    window.lenversRenderForYou = renderForYou;
+    if (!window.lenversForYouBound) {
+        window.lenversForYouBound = true;
+        document.addEventListener("lenvers:follow-changed", () => {
+            // Au clavier, le focus reste sur la pastille qu'on vient d'activer.
+            const focusedKey = document.activeElement?.closest?.(".for-you-chip")?.dataset.key;
+            window.lenversRenderForYou();
+            if (focusedKey) document.querySelector(`.for-you-chip[data-key="${CSS.escape(focusedKey)}"]`)?.focus();
+        });
+    }
 
     const dateFormat = new Intl.DateTimeFormat("fr-FR", {
         day: "numeric",

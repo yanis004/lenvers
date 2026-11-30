@@ -431,6 +431,101 @@ function articleImageUrl(article, width = 800) {
     return `/api/img/${encodeURIComponent(article.slug)}/${width}/${version.toString(36)}`;
 }
 
+// Petite carte d'article (photo, rubrique · date, titre) : « Pour vous », suggestions des pages vides.
+function createMiniCard(article) {
+    const link = document.createElement("a");
+    link.className = "for-you-card";
+    link.href = `article.html?slug=${encodeURIComponent(article.slug)}`;
+    const media = document.createElement("span");
+    media.className = "for-you-media";
+    const image = document.createElement("img");
+    image.src = articleImageUrl(article, 400);
+    image.alt = article.alt || `Illustration : ${article.titre}`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    media.append(image);
+    const copy = document.createElement("span");
+    copy.className = "for-you-copy";
+    const meta = document.createElement("span");
+    meta.className = "for-you-meta";
+    const stamp = article.dateISO || article.date;
+    meta.textContent = [article.categorie || mediaData[article.categoryKey]?.titre, relativeTime(stamp)].filter(Boolean).join(" · ");
+    if (isNewSinceLastVisit(stamp)) meta.prepend(createNewBadge());
+    const title = document.createElement("span");
+    title.className = "for-you-title";
+    title.textContent = article.titre;
+    copy.append(meta, title);
+    link.append(media, copy);
+    return link;
+}
+
+// Les articles les plus récents (pour proposer quelque chose à lire sur une page vide).
+function latestArticles(count = 3, exclude = []) {
+    const skip = new Set(exclude);
+    return homeArticles
+        .filter((article) => article.slug && !skip.has(article.slug))
+        .sort((a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0))
+        .slice(0, count);
+}
+
+const EMPTY_ICONS = {
+    search: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="27" cy="27" r="15" fill="none" stroke="currentColor" stroke-width="4"/><path d="M38 38l13 13" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M20 24a8 8 0 0 1 7-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>',
+    bookmark: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 10h26a3 3 0 0 1 3 3v41l-16-10-16 10V13a3 3 0 0 1 3-3z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M32 20v14M25 27h14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+    news: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="12" width="44" height="40" rx="5" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="4"/><path d="M19 24h26M19 32h26M19 40h15" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>'
+};
+
+// Page ou liste vide : illustration, message, actions et, si possible, de quoi lire.
+function createEmptyState({ icon = "news", title, text = "", actions = [], chips = [], suggestions = [], suggestionsTitle = "À lire en ce moment" }) {
+    const box = document.createElement("div");
+    box.className = "empty-state";
+    const art = document.createElement("div");
+    art.className = "empty-state-art";
+    art.innerHTML = EMPTY_ICONS[icon] || EMPTY_ICONS.news;
+    const heading = document.createElement("p");
+    heading.className = "empty-state-title";
+    heading.textContent = title;
+    box.append(art, heading);
+    if (text) box.append(Object.assign(document.createElement("p"), { className: "empty-state-text", textContent: text }));
+    if (actions.length) {
+        const row = document.createElement("div");
+        row.className = "empty-state-actions";
+        actions.forEach(({ label, href, onClick, primary }) => {
+            const item = document.createElement(href ? "a" : "button");
+            item.className = primary ? "empty-state-btn is-primary" : "empty-state-btn";
+            item.textContent = label;
+            if (href) item.href = href;
+            else item.type = "button";
+            if (onClick) item.addEventListener("click", onClick);
+            row.append(item);
+        });
+        box.append(row);
+    }
+    if (chips.length) {
+        const row = document.createElement("div");
+        row.className = "empty-state-chips";
+        chips.forEach(({ label, href, onClick }) => {
+            const chip = document.createElement(href ? "a" : "button");
+            chip.className = "search-chip";
+            chip.textContent = label;
+            if (href) chip.href = href;
+            else chip.type = "button";
+            if (onClick) chip.addEventListener("click", onClick);
+            row.append(chip);
+        });
+        box.append(row);
+    }
+    if (suggestions.length) {
+        const label = document.createElement("p");
+        label.className = "empty-state-suggest-title";
+        label.textContent = suggestionsTitle;
+        const grid = document.createElement("div");
+        grid.className = "for-you-grid empty-state-grid";
+        grid.append(...suggestions.map(createMiniCard));
+        box.append(label, grid);
+    }
+    return box;
+}
+
 function slugifyArticle(title) {
     return title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -607,10 +702,13 @@ async function renderCategoryPage() {
     const count = document.querySelector(".article-count");
     if (articles.length === 0) {
         if (featuredSection) featuredSection.hidden = true;
-        const empty = document.createElement("p");
-        empty.className = "articles-empty";
-        empty.textContent = "Aucun article dans cette rubrique pour le moment.";
-        track.replaceChildren(empty);
+        track.replaceChildren(createEmptyState({
+            icon: "news",
+            title: "Pas encore d’article ici",
+            text: "La rédaction prépare les premiers sujets de cette rubrique. En attendant :",
+            actions: [{ label: "Retour à la une", href: "index.html", primary: true }],
+            suggestions: latestArticles(4)
+        }));
         if (count) count.textContent = "0 article";
         return;
     }

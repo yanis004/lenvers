@@ -199,12 +199,31 @@
 
         const shown = activeCategory ? results.filter((entry) => entry.categoryKey === activeCategory) : results;
         grid.replaceChildren(...shown.slice(0, 60).map((entry) => createCard(entry, terms)));
+        grid.classList.toggle("is-empty", !shown.length);
+        // Rubriques proposées quand il n'y a rien à afficher.
+        const rubriqueChips = Object.entries(mediaData).map(([key, category]) => ({ label: category.titre, href: `rubrique.html?cat=${key}` }));
         if (!query) {
-            count.textContent = "Tape un mot-clé : un sujet, un lieu, un nom…";
+            count.textContent = "";
+            grid.replaceChildren(createEmptyState({
+                icon: "search",
+                title: "Que cherchez-vous ?",
+                text: "Un sujet, un lieu, un nom… La recherche fouille aussi le texte des articles.",
+                chips: rubriqueChips,
+                suggestions: latestArticles(4),
+                suggestionsTitle: "Les derniers articles"
+            }));
         } else if (!terms.length) {
             count.textContent = "Ajoute au moins deux lettres.";
         } else if (!results.length) {
-            count.textContent = `Aucun article ne correspond à « ${query} ». Essaie un autre mot ou une orthographe plus simple.`;
+            count.textContent = "";
+            grid.replaceChildren(createEmptyState({
+                icon: "search",
+                title: `Aucun résultat pour « ${query} »`,
+                text: "Vérifie l’orthographe, essaie un mot plus court ou plus général, ou explore une rubrique.",
+                actions: [{ label: "Effacer la recherche", primary: true, onClick: () => { input.value = ""; render(); input.focus(); } }],
+                chips: rubriqueChips,
+                suggestions: latestArticles(4)
+            }));
         } else {
             count.textContent = `${shown.length} article${shown.length > 1 ? "s" : ""} pour « ${query} »${shown.length > 60 ? " (60 premiers affichés)" : ""}`;
         }

@@ -7,6 +7,35 @@
         try { navigator.vibrate(pattern); } catch { /* refusé par le navigateur */ }
     };
 
+    // ── Rubriques suivies : mémorisées sur l'appareil (comme « Mes lectures », sans compte) ──
+    const FOLLOW_KEY = "lenvers.follow";
+    const readFollowed = () => {
+        try {
+            const list = JSON.parse(localStorage.getItem(FOLLOW_KEY) || "[]");
+            return Array.isArray(list) ? list.filter((key) => typeof key === "string") : [];
+        } catch {
+            return [];
+        }
+    };
+    window.lenversFollow = {
+        list: readFollowed,
+        has: (key) => readFollowed().includes(key),
+        toggle(key) {
+            const list = readFollowed();
+            const following = !list.includes(key);
+            const next = following ? [...list, key] : list.filter((item) => item !== key);
+            try {
+                localStorage.setItem(FOLLOW_KEY, JSON.stringify(next));
+            } catch {
+                window.lenversToast?.("Impossible de mémoriser ce choix sur cet appareil (navigation privée ?).");
+                return list.includes(key);
+            }
+            window.lenversHaptic(following ? [10, 40, 14] : 10);
+            document.dispatchEvent(new CustomEvent("lenvers:follow-changed", { detail: { key, following, list: next } }));
+            return following;
+        }
+    };
+
     // ── Photos : apparition en fondu une fois chargées (plus de cadre qui se remplit par morceaux) ──
     const prepareImage = (image) => {
         if (image.dataset.fade === "off" || image.closest("header, .site-footer, footer, .menu-panel, .radio-bar")) return;
@@ -917,6 +946,134 @@
         if (anchor && banners.length) anchor.before(...banners);
     };
     window.siteDataReady.then(renderAntenne);
+
+    // ── Téléphone : barre d'onglets en bas (comme l'appli d'un média) ──
+    // Pas sur la page article : sa propre barre d'actions (écouter, taille, enregistrer, partager) y est déjà.
+    const page = location.pathname.split("/").pop() || "index.html";
+    if (document.querySelector(".main-header") && page !== "article.html" && !document.querySelector(".tab-bar")) {
+        const TAB_ICONS = {
+            home: '<path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+            rubriques: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+            search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+            games: '<path d="M7.5 7h9a5 5 0 0 1 5 5v.5a4.5 4.5 0 0 1-8 2.8l-.3-.3h-2.4l-.3.3a4.5 4.5 0 0 1-8-2.8V12a5 5 0 0 1 5-5z"/><path d="M7.5 10v4M5.5 12h4"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="17.5" cy="13" r=".6" fill="currentColor"/>',
+            saved: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>'
+        };
+        const tabs = [
+            { key: "home", label: "Accueil", href: "index.html", active: page === "index.html" },
+            { key: "rubriques", label: "Rubriques", active: page === "rubrique.html" },
+            { key: "search", label: "Recherche", href: "recherche.html", active: page === "recherche.html" },
+            { key: "games", label: "JƎUX", aria: "Jeux", href: "jeux.html", active: page === "jeux.html" },
+            { key: "saved", label: "Lectures", aria: "Mes lectures", href: "lectures.html", active: page === "lectures.html" }
+        ];
+        const bar = document.createElement("nav");
+        bar.className = "tab-bar";
+        bar.setAttribute("aria-label", "Navigation principale (raccourcis)");
+        tabs.forEach(({ key, label, aria, href, active }) => {
+            const item = document.createElement(href ? "a" : "button");
+            item.className = `tab-bar-item is-${key}`;
+            if (href) item.href = href;
+            else item.type = "button";
+            if (active) {
+                item.classList.add("is-active");
+                if (href) item.setAttribute("aria-current", "page");
+            }
+            if (aria) item.setAttribute("aria-label", aria);
+            item.innerHTML = `<span class="tab-bar-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[key]}</svg></span><span class="tab-bar-label"${aria ? ' aria-hidden="true"' : ""}>${label}</span>`;
+            item.addEventListener("click", () => window.lenversHaptic(8));
+            bar.append(item);
+        });
+        // « Rubriques » ouvre le menu (liste de toutes les rubriques).
+        bar.querySelector(".is-rubriques").addEventListener("click", () => {
+            if (menuButton && menuPanel?.hidden) menuButton.click();
+        });
+        // Pastille : nombre d'articles mis de côté.
+        const savedTab = bar.querySelector(".is-saved .tab-bar-icon");
+        const paintSaved = () => {
+            const total = typeof savedArticles !== "undefined" && savedArticles.list ? savedArticles.list().length : 0;
+            let badge = savedTab.querySelector(".tab-bar-badge");
+            if (!total) { badge?.remove(); return; }
+            if (!badge) {
+                badge = document.createElement("span");
+                badge.className = "tab-bar-badge";
+                badge.setAttribute("aria-hidden", "true");
+                savedTab.append(badge);
+            }
+            badge.textContent = total > 9 ? "9+" : String(total);
+        };
+        paintSaved();
+        document.addEventListener("click", (event) => {
+            if (event.target.closest(".save-btn")) window.setTimeout(paintSaved, 150);
+        });
+        window.addEventListener("storage", paintSaved);
+        document.body.append(bar);
+        document.documentElement.classList.add("has-tab-bar");
+
+        // Se range quand on descend (lecture), revient dès qu'on remonte.
+        let lastTabY = window.scrollY;
+        let tabTicking = false;
+        window.addEventListener("scroll", () => {
+            if (tabTicking) return;
+            tabTicking = true;
+            requestAnimationFrame(() => {
+                const y = window.scrollY;
+                const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 160;
+                if (Math.abs(y - lastTabY) > 6) {
+                    const hide = y > lastTabY && y > 240 && !nearEnd;
+                    bar.classList.toggle("is-hidden", hide);
+                    document.documentElement.classList.toggle("tab-bar-hidden", hide);
+                }
+                lastTabY = y;
+                tabTicking = false;
+            });
+        }, { passive: true });
+    }
+
+    // ── Page rubrique : bouton « Suivre » à côté du titre ──
+    const rubriqueTitle = document.getElementById("rubrique-title");
+    const rubriqueKey = new URLSearchParams(location.search).get("cat") || "politique";
+    if (rubriqueTitle && mediaData[rubriqueKey] && !document.querySelector(".follow-btn")) {
+        const followButton = document.createElement("button");
+        followButton.type = "button";
+        followButton.className = "follow-btn";
+        const paint = () => {
+            const on = window.lenversFollow.has(rubriqueKey);
+            const name = mediaData[rubriqueKey]?.titre || rubriqueTitle.textContent;
+            followButton.setAttribute("aria-pressed", String(on));
+            followButton.setAttribute("aria-label", on ? `Ne plus suivre la rubrique ${name}` : `Suivre la rubrique ${name}`);
+            followButton.innerHTML = on
+                ? '<span class="follow-icon" aria-hidden="true">✓</span><span>Suivie</span>'
+                : '<span class="follow-icon" aria-hidden="true">+</span><span>Suivre</span>';
+        };
+        paint();
+        followButton.addEventListener("click", () => {
+            const on = window.lenversFollow.toggle(rubriqueKey);
+            paint();
+            window.lenversToast?.(on
+                ? `Rubrique suivie : ses derniers articles s’afficheront dans « Pour vous » sur l’accueil.`
+                : "Vous ne suivez plus cette rubrique.");
+        });
+        document.addEventListener("lenvers:follow-changed", paint);
+        rubriqueTitle.after(followButton);
+    }
+
+    // ── Logo vivant : au survol, les lettres retournées Ǝ Я S se remettent à l'endroit, une par une ──
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.querySelectorAll(".main-header .logo").forEach((logo) => {
+            if (logo.querySelector(".logo-live")) return;
+            const live = document.createElement("span");
+            live.className = "logo-live";
+            live.setAttribute("aria-hidden", "true");
+            const mark = document.createElement("span");
+            mark.className = "logo-live-mark";
+            ["is-left", "is-flip is-e", "is-flip is-r", "is-flip is-s"].forEach((name) => {
+                const part = document.createElement("span");
+                part.className = `logo-live-part ${name}`;
+                mark.append(part);
+            });
+            live.append(mark);
+            logo.append(live);
+        });
+    }
 
     // ── Micro-animation : halo lumineux qui suit la souris sur les cartes (ordinateur seulement) ──
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches
