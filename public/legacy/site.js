@@ -983,6 +983,18 @@
             bar.append(item);
         });
         // « Rubriques » ouvre le menu (liste de toutes les rubriques).
+        // Pastille de verre qui glisse vers l'onglet touché (comme sur iOS).
+        const glider = document.createElement("span");
+        glider.className = "tab-bar-glider";
+        glider.setAttribute("aria-hidden", "true");
+        bar.prepend(glider);
+        const items = [...bar.querySelectorAll(".tab-bar-item")];
+        const moveGlider = (index) => {
+            bar.style.setProperty("--tab-index", String(index));
+            bar.classList.toggle("has-active", index >= 0);
+        };
+        moveGlider(items.findIndex((item) => item.classList.contains("is-active")));
+        items.forEach((item, index) => item.addEventListener("click", () => moveGlider(index)));
         bar.querySelector(".is-rubriques").addEventListener("click", () => {
             if (menuButton && menuPanel?.hidden) menuButton.click();
         });
@@ -1056,23 +1068,28 @@
         rubriqueTitle.after(followButton);
     }
 
-    // ── Logo vivant : au survol, les lettres retournées Ǝ Я S se remettent à l'endroit, une par une ──
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        document.querySelectorAll(".main-header .logo").forEach((logo) => {
-            if (logo.querySelector(".logo-live")) return;
-            const live = document.createElement("span");
-            live.className = "logo-live";
-            live.setAttribute("aria-hidden", "true");
-            const mark = document.createElement("span");
-            mark.className = "logo-live-mark";
-            ["is-left", "is-flip is-e", "is-flip is-r", "is-flip is-s"].forEach((name) => {
-                const part = document.createElement("span");
-                part.className = `logo-live-part ${name}`;
-                mark.append(part);
+    // ── Verre liquide : le reflet suit la souris sur les surfaces de verre (ordinateur seulement) ──
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const GLASS = ".main-header, .tab-bar, .search-panel .search-field, .search-panel .search-results, "
+            + ".btn-abonner, .icon-circle, .theme-toggle, .menu-btn, .radio-pill, .btn-up, .une-status, .read-left, .site-toast";
+        let glassFrame = 0;
+        let lastGlass = null;
+        document.addEventListener("pointermove", (event) => {
+            if (glassFrame) return;
+            glassFrame = requestAnimationFrame(() => {
+                glassFrame = 0;
+                const target = event.target instanceof Element ? event.target.closest(GLASS) : null;
+                if (lastGlass && lastGlass !== target) lastGlass.classList.remove("lg-lit");
+                lastGlass = target;
+                if (!target) return;
+                const box = target.getBoundingClientRect();
+                target.style.setProperty("--lg-x", `${event.clientX - box.left}px`);
+                target.style.setProperty("--lg-y", `${event.clientY - box.top}px`);
+                target.classList.add("lg-lit");
             });
-            live.append(mark);
-            logo.append(live);
-        });
+        }, { passive: true });
+        document.addEventListener("pointerleave", () => lastGlass?.classList.remove("lg-lit"));
     }
 
     // ── Micro-animation : halo lumineux qui suit la souris sur les cartes (ordinateur seulement) ──
@@ -1220,6 +1237,8 @@
                 if (!entry.isIntersecting) return;
                 entry.target.classList.add("is-visible");
                 observer.unobserve(entry.target);
+                // Une fois apparu, plus de délai : le survol réagit tout de suite.
+                window.setTimeout(() => entry.target.style.setProperty("--reveal-delay", "0ms"), 1300);
             });
         }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
         const revealItems = document.querySelectorAll(
