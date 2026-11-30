@@ -341,9 +341,6 @@
     }
     };
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", render, { once: true });
-    } else {
-        render();
-    }
+    // Script en fin de page : la une est dessinée avant le premier affichage (voir « page-ready »).
+    render();
 })();

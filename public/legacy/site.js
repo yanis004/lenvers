@@ -53,13 +53,24 @@
     // Filet de sécurité : si la version allégée d'une photo échoue, on affiche la photo d'origine.
     document.addEventListener("error", (event) => {
         const image = event.target;
-        if (!(image instanceof HTMLImageElement) || image.dataset.originalTried) return;
+        if (!(image instanceof HTMLImageElement) || image.dataset.fallbackDone) return;
+        // Dernier recours : la photo d'origine est refusée aussi (site source qui bloque) →
+        // photo de la rubrique plutôt qu'une image cassée.
+        if (image.dataset.originalTried) {
+            image.dataset.fallbackDone = "1";
+            const article = typeof homeArticles !== "undefined"
+                ? homeArticles.find((item) => item.slug === image.dataset.originalTried) : null;
+            const backup = article && typeof mediaData !== "undefined" ? mediaData[article.categoryKey]?.image : "";
+            if (backup) image.src = backup;
+            else image.classList.add("is-missing-img");
+            return;
+        }
         const match = image.src.match(/\/api\/img\/([^/]+)\//);
         if (!match || typeof homeArticles === "undefined") return;
         const slug = decodeURIComponent(match[1]);
         const article = homeArticles.find((item) => item.slug === slug);
         if (!article?.image) return;
-        image.dataset.originalTried = "1";
+        image.dataset.originalTried = slug;
         image.src = article.image;
     }, true);
     document.querySelectorAll("img").forEach(prepareImage);
@@ -1040,6 +1051,19 @@
         }, { passive: true });
     }
 
+    // ── Pages principales chargées d'avance (onglets, menu) : on y arrive sans attente ──
+    if (HTMLScriptElement.supports?.("speculationrules") && !document.querySelector("script[data-lenvers-prefetch]")) {
+        const here = location.pathname.split("/").pop() || "index.html";
+        const urls = ["index.html", "recherche.html", "jeux.html", "lectures.html"]
+            .filter((file) => file !== here)
+            .map((file) => `/legacy/${file}`);
+        const rules = document.createElement("script");
+        rules.type = "speculationrules";
+        rules.dataset.lenversPrefetch = "1";
+        rules.textContent = JSON.stringify({ prefetch: [{ source: "list", urls, eagerness: "eager" }] });
+        document.head.append(rules);
+    }
+
     // ── Page rubrique : bouton « Suivre » à côté du titre ──
     const rubriqueTitle = document.getElementById("rubrique-title");
     const rubriqueKey = new URLSearchParams(location.search).get("cat") || "politique";
@@ -1191,9 +1215,13 @@
     }
 
     let headerScrollScheduled = false;
+    // Deux seuils bien écartés : l'en-tête perd jusqu'à ~65 px en se compactant, et le navigateur décale
+    // alors la page d'autant. Avec un seul seuil, ce décalage le faisait rebasculer (en-tête qui « bug »).
     const updateHeaderState = () => {
         const scrolled = window.scrollY;
-        document.body.classList.toggle("is-scrolled", scrolled > 12);
+        const compact = document.body.classList.contains("is-scrolled");
+        if (!compact && scrolled > 140) document.body.classList.add("is-scrolled");
+        else if (compact && scrolled < 20) document.body.classList.remove("is-scrolled");
         backToTop.classList.toggle("is-visible", scrolled > 280);
         headerScrollScheduled = false;
     };

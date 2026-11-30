@@ -9,7 +9,8 @@ async function getReader() {
 
 export async function GET() {
     const reader = await getReader();
-    if (reader.error) return reader.error;
+    // Lecture sans compte connecté : réponse normale (pas d'erreur 401 à chaque page pour les visiteurs).
+    if (reader.error) return Response.json({ signedIn: false }, { headers: { "Cache-Control": "private, no-store" } });
 
     const { data, error } = await reader.supabase
         .from("reader_preferences")

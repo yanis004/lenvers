@@ -104,9 +104,12 @@
     const heroSource = (article.image ? articleImageUrl(article, 1600) : "") || (category && category.image) || "";
     if (image.dataset.vt === "1") {
         // Arrivée par la transition : la vignette est déjà affichée, la version HD la remplace une fois chargée.
+        // Remplacement seulement une fois l'image décodée : aucun clignotement, même pendant le vol.
         const sharp = new Image();
-        sharp.onload = () => { image.src = heroSource; };
         sharp.src = heroSource;
+        sharp.decode().then(() => { image.src = heroSource; }).catch(() => {
+            sharp.onload = () => { image.src = heroSource; };
+        });
     } else {
         image.src = heroSource;
     }
@@ -358,9 +361,7 @@
         return link;
     }
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", render, { once: true });
-    } else {
-        render();
-    }
+    // Le script est en fin de page : tout ce qu'il remplit existe déjà. On affiche l'article tout de suite
+    // (avant le premier affichage, voir « page-ready » dans article.html) : pas de texte d'attente qui saute.
+    render();
 })();

@@ -14934,7 +14934,10 @@ html.data-pending #article-content:empty {
 /* ═══ 9 · Mode sombre affiné ═══ */
 /* Bascule de thème : le nouveau thème s'étend en cercle depuis le bouton */
 html.theme-switching .main-header,
-html.theme-switching .main-nav {
+html.theme-switching .main-nav,
+html.theme-switching .tab-bar,
+html.theme-switching .radio-pill,
+html.theme-switching img {
     view-transition-name: none !important;
 }
 
@@ -15570,4 +15573,239 @@ body.is-scrolled .main-header.lg-lit,
 .menu-panel .menu-theme-toggle:active {
     transform: scale(0.92);
     transition-duration: 130ms;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   FLUIDITÉ : vol de la photo, changements de page, éléments qui restent en place
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Vol de la photo (carte ⇄ article) : une seule courbe, sans à-coup */
+::view-transition-group(article-photo) {
+    z-index: 50;
+    animation-duration: 640ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-image-pair(article-photo) {
+    overflow: hidden;
+    border-radius: var(--card-radius, 18px);
+    isolation: isolate;
+}
+
+::view-transition-old(article-photo),
+::view-transition-new(article-photo) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation-duration: 640ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Même photo des deux côtés : la nouvelle apparaît vite, l'ancienne s'efface ensuite (pas de « trou ») */
+::view-transition-new(article-photo) {
+    animation-name: vt-photo-in;
+    animation-duration: 260ms;
+}
+
+::view-transition-old(article-photo) {
+    animation-name: vt-photo-out;
+    animation-duration: 640ms;
+}
+
+@keyframes vt-photo-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes vt-photo-out {
+    0%, 40% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* Pendant le vol : ni recadrage d'apparition, ni bloc d'attente, ni fondu sur la photo */
+html.vt-photo .article-figure.media-reveal,
+html.vt-photo .fil-card-media.media-reveal {
+    clip-path: none;
+    transition: none;
+}
+
+html.vt-photo .article-figure.media-reveal img,
+html.vt-photo .fil-card-media.media-reveal img {
+    transform: none;
+    transition: none;
+}
+
+html.vt-photo.data-pending .article-figure {
+    background: none;
+    animation: none;
+}
+
+html.vt-photo.data-pending .article-figure img,
+html.vt-photo img.is-loading-img {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Changement de page : l'ancienne s'efface en reculant à peine, la nouvelle monte en douceur */
+::view-transition-old(root) {
+    animation: lg-page-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+    animation: lg-page-in 480ms cubic-bezier(0.32, 0.72, 0, 1) 40ms both;
+}
+
+@keyframes lg-page-out {
+    to { opacity: 0; transform: scale(0.985); }
+}
+
+@keyframes lg-page-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Ce qui ne change pas d'une page à l'autre reste en place au lieu de clignoter */
+.tab-bar {
+    view-transition-name: tab-bar;
+}
+
+.radio-pill {
+    view-transition-name: radio-pill;
+}
+
+::view-transition-group(tab-bar),
+::view-transition-group(radio-pill) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* En-tête (capsule ⇄ pleine largeur) : il se transforme sans déformer le logo */
+::view-transition-group(site-header) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+    height: 100%;
+    object-fit: none;
+    object-position: 50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(article-photo),
+    ::view-transition-group(tab-bar),
+    ::view-transition-group(radio-pill),
+    ::view-transition-group(site-header),
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}
+
+/* « S'abonner » en icône (petits téléphones) : l'enveloppe bien au centre du rond */
+@media (max-width: 380px) {
+    .main-header .btn-abonner {
+        position: relative;
+        overflow: hidden;
+        color: #fff;
+    }
+
+    .main-header .btn-abonner::before {
+        position: absolute;
+        inset: 0;
+        width: 19px;
+        height: 19px;
+        margin: auto;
+    }
+}
+
+/* Photo d'arrivée hors écran : tout le cadre s'avance et s'efface (effet « zoom » d'iOS) */
+html.vt-zoom::view-transition-group(article-photo) {
+    animation: vt-zoom-group 540ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+::view-transition-old(article-photo):only-child {
+    animation: vt-photo-fade 540ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes vt-zoom-group {
+    to { scale: 1.12; }
+}
+
+@keyframes vt-photo-fade {
+    to { opacity: 0; filter: blur(3px); }
+}
+
+/* Barre des rubriques et en-tête : ils glissent jusqu'à leur place au lieu d'apparaître d'un coup */
+::view-transition-group(rubric-nav) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.vt-zoom::view-transition-group(article-photo),
+    ::view-transition-old(article-photo):only-child,
+    ::view-transition-group(rubric-nav) {
+        animation: none;
+    }
+}
+
+/* Changement de page « en fondu enchaîné net » : l'ancienne page s'efface d'abord, puis la nouvelle monte.
+   Plus de textes superposés à mi-chemin. */
+::view-transition-old(root) {
+    animation: lg-page-out 170ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+    animation: lg-page-in 460ms cubic-bezier(0.32, 0.72, 0, 1) 110ms both;
+}
+
+/* En-tête : l'ancien s'efface vite, le nouveau apparaît ensuite (jamais deux logos l'un sur l'autre) */
+::view-transition-old(site-header) {
+    animation: lg-fade-out 150ms ease-in both;
+}
+
+::view-transition-new(site-header) {
+    animation: lg-fade 320ms cubic-bezier(0.32, 0.72, 0, 1) 100ms both;
+}
+
+::view-transition-old(rubric-nav) {
+    animation: lg-fade-out 150ms ease-in both;
+}
+
+::view-transition-new(rubric-nav) {
+    animation: lg-fade 320ms cubic-bezier(0.32, 0.72, 0, 1) 100ms both;
+}
+
+@keyframes lg-fade-out {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header),
+    ::view-transition-old(rubric-nav),
+    ::view-transition-new(rubric-nav) {
+        animation: none;
+    }
+}
+
+/* Page vide dans une grille d'articles : l'encadré prend toute la largeur, sans élargir la grille */
+.home-article-grid:has(> .empty-state) {
+    display: block;
+}
+
+.empty-state {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Photo introuvable : un fond sobre à la place d'une icône d'image cassée */
+img.is-missing-img {
+    opacity: 1;
+    color: transparent;
+    background: linear-gradient(135deg, var(--blue-deep), var(--blue-pale));
 }

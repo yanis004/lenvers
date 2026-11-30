@@ -24,7 +24,8 @@
     <script>document.documentElement.classList.add("data-pending");setTimeout(function(){document.documentElement.classList.remove("data-pending")},8000);</script>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
+    <link rel="expect" href="#page-ready" blocking="render">
+    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
     <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-title" content="L’envers">
     <meta name="mobile-web-app-capable" content="yes">
@@ -304,5 +305,6 @@
     <script src="poll.js"></script>
     <script src="live.js"></script>
     <script src="media.js"></script>
+    <div id="page-ready" hidden></div>
 </body>
 </html>

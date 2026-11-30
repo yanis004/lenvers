@@ -42,11 +42,16 @@
         toast.dataset.timer = String(window.setTimeout(() => toast.classList.remove("is-visible"), 3000));
     }
 
+    // Le thème n'est enregistré sur le compte que si un lecteur est connecté.
+    let accountSignedIn = false;
+
     async function syncThemeFromAccount() {
         const response = await fetch("/api/reader/preferences", { cache: "no-store" });
         if (response.status === 401) return;
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || `Chargement des préférences impossible (${response.status}).`);
+        if (result.signedIn === false) return;
+        accountSignedIn = true;
         if (result.theme === "light" || result.theme === "dark") {
             applyTheme(result.theme);
             try {
@@ -91,8 +96,10 @@
                     root.classList.add("theme-switching");
                     try {
                         const transition = document.startViewTransition(() => applyTheme(next));
-                        transition.finished.finally(() => root.classList.remove("theme-switching"));
-                        transition.ready.catch(() => { /* animation interrompue : le thème est quand même appliqué */ });
+                        // Animation interrompue (double clic rapide) : le thème est quand même appliqué.
+                        transition.ready.catch(() => {});
+                        transition.updateCallbackDone.catch(() => {});
+                        transition.finished.catch(() => {}).finally(() => root.classList.remove("theme-switching"));
                     } catch {
                         root.classList.remove("theme-switching");
                         applyTheme(next);
@@ -105,7 +112,7 @@
                 } catch {
                     // Stockage indisponible : le thème reste valable pour cette page uniquement.
                 }
-                fetch("/api/reader/preferences", {
+                if (accountSignedIn) fetch("/api/reader/preferences", {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ theme: next })
@@ -151,22 +158,75 @@
 
 // Transition « la photo glisse jusqu'à l'article » : sur la page article, la grande photo reprend
 // le nom de transition donné à la vignette cliquée (voir site.js). Sans support : simple fondu.
-window.addEventListener("pagereveal", (event) => {
-    if (!event.viewTransition) return;
-    let stored = null;
-    try { stored = JSON.parse(sessionStorage.getItem("lenvers-vt") || "null"); } catch { stored = null; }
-    if (!stored || Date.now() - stored.at > 8000) return;
-    const slug = new URLSearchParams(location.search).get("slug");
-    const hero = document.getElementById("article-image");
-    if (!hero || slug !== stored.slug) return;
-    const ready = hero.complete && hero.naturalWidth > 0 && !/photo-1499856871958/.test(hero.src);
-    if (!ready && stored.src) {
-        // On reprend la vignette déjà chargée : la photo s'affiche tout de suite, sans case vide.
-        hero.dataset.vt = "1";
-        hero.dataset.fade = "off";
-        hero.src = stored.src;
-    }
-    hero.style.viewTransitionName = "article-photo";
-    event.viewTransition.finished.finally(() => { hero.style.viewTransitionName = ""; }).catch(() => {});
-    try { sessionStorage.removeItem("lenvers-vt"); } catch { /* stockage indisponible */ }
-});
+(() => {
+    const readStore = (key) => {
+        try {
+            const value = JSON.parse(sessionStorage.getItem(key) || "null");
+            sessionStorage.removeItem(key);
+            return value && Date.now() - value.at < 8000 ? value : null;
+        } catch {
+            return null;
+        }
+    };
+    const inView = (element) => {
+        const box = element.getBoundingClientRect();
+        return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+    };
+    // Pendant le vol de la photo, aucun effet de chargement ne doit la masquer ou la recadrer.
+    const flying = (transition, element) => {
+        const root = document.documentElement;
+        root.classList.add("vt-photo");
+        element.style.viewTransitionName = "article-photo";
+        transition.finished.finally(() => {
+            element.style.viewTransitionName = "";
+            window.setTimeout(() => root.classList.remove("vt-photo"), 60);
+        }).catch(() => {});
+    };
+
+    window.addEventListener("pagereveal", (event) => {
+        if (!event.viewTransition) return;
+
+        // Aller : la vignette cliquée devient la grande photo de l'article.
+        const forward = readStore("lenvers-vt");
+        const hero = document.getElementById("article-image");
+        if (forward && hero && new URLSearchParams(location.search).get("slug") === forward.slug) {
+            const ready = hero.complete && hero.naturalWidth > 0 && !/photo-1499856871958/.test(hero.src);
+            if (!ready && forward.src) {
+                // On reprend la vignette déjà chargée : la photo s'affiche tout de suite, sans case vide.
+                hero.dataset.vt = "1";
+                hero.dataset.fade = "off";
+                hero.src = forward.src;
+            }
+            // La photo ne vole vers la grande photo que si celle-ci est bien à l'écran. Sinon (photo sous
+            // le titre, hors écran) la vignette s'agrandit et s'efface : jamais de plongeon vers le bas de l'écran.
+            const box = hero.getBoundingClientRect();
+            const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+            if (shown >= Math.min(box.height, window.innerHeight) * 0.45) flying(event.viewTransition, hero);
+            else document.documentElement.classList.add("vt-photo", "vt-zoom");
+            event.viewTransition.finished.finally(() => document.documentElement.classList.remove("vt-photo", "vt-zoom")).catch(() => {});
+            return;
+        }
+
+        // Retour : la grande photo redevient la vignette de la carte d'où l'on venait.
+        const back = readStore("lenvers-vt-back");
+        if (!back) return;
+        const card = [...document.querySelectorAll('a[href*="article.html?slug="]')].find((link) => {
+            try { return new URL(link.href, location.href).searchParams.get("slug") === back.slug; } catch { return false; }
+        });
+        const thumb = card?.querySelector("img");
+        if (thumb && thumb.complete && thumb.naturalWidth && inView(thumb)) flying(event.viewTransition, thumb);
+    });
+
+    // Sur la page article, au retour arrière : la photo (si elle est à l'écran) repart vers sa carte.
+    window.addEventListener("pageswap", (event) => {
+        if (!event.viewTransition || event.activation?.navigationType !== "traverse") return;
+        const hero = document.getElementById("article-image");
+        const slug = new URLSearchParams(location.search).get("slug");
+        if (!hero || !slug || !hero.naturalWidth || !inView(hero)) return;
+        const box = hero.getBoundingClientRect();
+        const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+        if (shown < Math.min(box.height, window.innerHeight) * 0.45) return;
+        hero.style.viewTransitionName = "article-photo";
+        try { sessionStorage.setItem("lenvers-vt-back", JSON.stringify({ slug, at: Date.now() })); } catch { /* stockage indisponible */ }
+    });
+})();

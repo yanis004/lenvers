@@ -109,10 +109,13 @@
         context.fillRect(0, 0, W, H);
         let photo = null;
         if (article.image) {
+            // Version allégée servie par le site lui-même (même origine) : utilisable dans l'image de la story
+            // même quand le site d'origine de la photo en interdit la réutilisation.
+            const source = (typeof articleImageUrl === "function" && articleImageUrl(article, 1600)) || article.image;
             try {
-                photo = await loadImage(article.image, true);
+                photo = await loadImage(source, true);
             } catch {
-                photo = null; // photo d'un autre site sans autorisation de réutilisation : fond uni
+                photo = null; // photo indisponible : fond uni
             }
         }
         if (photo) {

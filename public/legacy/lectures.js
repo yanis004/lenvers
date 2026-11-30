@@ -33,6 +33,8 @@ const savedArticles = (() => {
     async function synchronize() {
         try {
             const result = await request("/api/reader/favorites", { cache: "no-store" });
+            // Visiteur sans compte : on garde simplement les lectures de cet appareil.
+            if (result.signedIn === false) throw Object.assign(new Error("Non connecté."), { status: 401 });
             const localSlugs = readLocal();
             const remoteSlugs = result.slugs;
             for (const slug of localSlugs) {

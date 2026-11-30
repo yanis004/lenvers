@@ -68,11 +68,11 @@
             <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <label class="radio-select-wrap">
                 <span class="radio-visually-hidden">Choisir la station</span>
-                <select class="radio-select"></select>
+                <select class="radio-select" name="radio-station"></select>
             </label>
             <label class="radio-volume-wrap">
                 <span class="radio-visually-hidden">Volume</span>
-                <input class="radio-volume" type="range" min="0" max="1" step="0.05">
+                <input class="radio-volume" name="radio-volume" type="range" min="0" max="1" step="0.05">
             </label>
             <button class="radio-close" type="button" aria-label="Fermer la radio">×</button>
             <p class="radio-status" role="status" aria-live="polite"></p>
