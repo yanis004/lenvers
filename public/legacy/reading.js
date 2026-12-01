@@ -90,9 +90,12 @@
         context.closePath();
     };
 
-    async function buildStoryImage(article, url) {
+    // Visuel façon médias sociaux (Brut, Konbini…) : photo plein cadre, logo discret en haut à gauche,
+    // titre en bandeaux blancs, et rien d'autre. Formats : « post » 1080 × 1350 (fil) ou « story » 1080 × 1920.
+    async function buildSocialImage(article, format = "story") {
+        const isStory = format === "story";
         const W = 1080;
-        const H = 1920;
+        const H = isStory ? 1920 : 1350;
         const canvas = document.createElement("canvas");
         canvas.width = W;
         canvas.height = H;
@@ -100,7 +103,7 @@
         const display = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
         const body = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim() || "sans-serif";
         await Promise.all([
-            document.fonts?.load(`800 90px ${display}`),
+            document.fonts?.load(`700 90px ${display}`),
             document.fonts?.load(`700 40px ${body}`)
         ].filter(Boolean)).catch(() => {});
 
@@ -130,19 +133,27 @@
             context.fillStyle = gradient;
             context.fillRect(0, 0, W, H);
         }
-        // Voile sombre pour que le texte reste lisible.
-        const veil = context.createLinearGradient(0, 0, 0, H);
-        veil.addColorStop(0, "rgba(10, 8, 10, 0.55)");
-        veil.addColorStop(0.28, "rgba(10, 8, 10, 0.05)");
-        veil.addColorStop(0.5, "rgba(10, 8, 10, 0.25)");
-        veil.addColorStop(1, "rgba(10, 8, 10, 0.92)");
-        context.fillStyle = veil;
-        context.fillRect(0, 0, W, H);
+        // Voiles légers : en haut pour le logo, en bas pour asseoir le titre. La photo reste la vedette.
+        const top = context.createLinearGradient(0, 0, 0, H * 0.22);
+        top.addColorStop(0, "rgba(0, 0, 0, 0.42)");
+        top.addColorStop(1, "rgba(0, 0, 0, 0)");
+        context.fillStyle = top;
+        context.fillRect(0, 0, W, H * 0.22);
+        const bottom = context.createLinearGradient(0, H * 0.5, 0, H);
+        bottom.addColorStop(0, "rgba(0, 0, 0, 0)");
+        bottom.addColorStop(1, "rgba(0, 0, 0, 0.5)");
+        context.fillStyle = bottom;
+        context.fillRect(0, H * 0.5, W, H * 0.5);
 
-        // Logo en blanc, en haut.
+        // Zones masquées par Instagram : nom du compte en haut des stories, barre « Envoyer un message » en bas.
+        const safeTop = isStory ? 230 : 64;
+        const safeBottom = isStory ? 330 : 84;
+        const margin = 64;
+
+        // Logo blanc, discret, en haut à gauche (comme la signature des médias sociaux).
         try {
             const logo = await loadImage(new URL("images/logo.png", window.location.href).href, false);
-            const logoWidth = 520;
+            const logoWidth = 260;
             const logoHeight = logoWidth * (logo.naturalHeight / logo.naturalWidth);
             const tinted = document.createElement("canvas");
             tinted.width = logoWidth;
@@ -152,78 +163,84 @@
             tint.globalCompositeOperation = "source-in";
             tint.fillStyle = "#ffffff";
             tint.fillRect(0, 0, logoWidth, logoHeight);
-            context.drawImage(tinted, (W - logoWidth) / 2, 230);
+            context.shadowColor = "rgba(0, 0, 0, 0.35)";
+            context.shadowBlur = 18;
+            context.drawImage(tinted, margin, safeTop);
+            context.shadowBlur = 0;
         } catch {
             context.fillStyle = "#ffffff";
-            context.font = `800 96px ${display}`;
-            context.textAlign = "center";
-            context.fillText("L’ENVERS", W / 2, 330);
-        }
-
-        // Rubrique, titre, chapô et appel à lire, ancrés en bas.
-        const margin = 84;
-        const maxWidth = W - margin * 2;
-        let size = 96;
-        let lines;
-        do {
-            context.font = `800 ${size}px ${display}`;
-            lines = wrapLines(context, article.titre, maxWidth);
-            size -= 4;
-        } while (lines.length > 6 && size > 56);
-        const titleSize = size + 4;
-        const lineHeight = titleSize * 1.08;
-
-        context.font = `600 38px ${body}`;
-        const deckLines = wrapLines(context, article.desc, maxWidth).slice(0, 3);
-        if (wrapLines(context, article.desc, maxWidth).length > 3) {
-            deckLines[2] = `${deckLines[2].replace(/[\s,.;:]+\S*$/, "")}…`;
-        }
-
-        // Zone basse laissée libre pour la barre « Envoyer un message » d'Instagram.
-        const footerTop = H - 400;
-        const deckHeight = deckLines.length ? deckLines.length * 54 + 36 : 0;
-        const titleTop = footerTop - deckHeight - lines.length * lineHeight - 40;
-
-        // Pastille de rubrique.
-        const category = String(article.categorie || "").toUpperCase();
-        if (category) {
-            context.font = `700 30px ${body}`;
-            const pillWidth = context.measureText(category).width + 56;
-            roundRect(context, margin, titleTop - 96, pillWidth, 60, 30);
-            context.fillStyle = "#73272d";
-            context.fill();
-            context.fillStyle = "#ffffff";
+            context.font = `700 64px ${display}`;
             context.textAlign = "left";
-            context.textBaseline = "middle";
-            context.fillText(category, margin + 28, titleTop - 66);
+            context.textBaseline = "top";
+            context.fillText("L’ENVERS", margin, safeTop);
         }
 
-        context.textAlign = "left";
-        context.textBaseline = "alphabetic";
-        context.fillStyle = "#ffffff";
-        context.font = `800 ${titleSize}px ${display}`;
-        context.shadowColor = "rgba(0, 0, 0, 0.35)";
-        context.shadowBlur = 24;
-        lines.forEach((line, index) => context.fillText(line, margin, titleTop + titleSize + index * lineHeight));
-        context.shadowBlur = 0;
+        // Titre en bandeaux blancs, texte noir, centré : la taille baisse jusqu'à tenir en 5 lignes.
+        const maxWidth = W - margin * 2 - 56;
+        let size = isStory ? 100 : 92;
+        let lines;
+        for (;;) {
+            context.font = `700 ${size}px ${display}`;
+            lines = wrapLines(context, article.titre, maxWidth);
+            if (lines.length <= 5 || size <= 58) break;
+            size -= 4;
+        }
+        if (lines.length > 5) {
+            lines = lines.slice(0, 5);
+            lines[4] = `${lines[4].replace(/[\s,.;:]+\S*$/, "")}…`;
+        }
+        const capHeight = context.measureText("H").actualBoundingBoxAscent || size * 0.72;
+        const boxHeight = Math.round(size * 1.2);
+        const padX = Math.round(size * 0.28);
 
-        context.font = `600 38px ${body}`;
-        context.fillStyle = "rgba(255, 255, 255, 0.86)";
-        const deckTop = titleTop + lines.length * lineHeight + 40 + 38;
-        deckLines.forEach((line, index) => context.fillText(line, margin, deckTop + index * 54));
+        // Petite mention sous le titre (comme « 1933 - 2026 » chez Brut) : la rubrique.
+        const kicker = String(article.categorie || "").trim();
+        const kickerSize = isStory ? 40 : 36;
+        const kickerSpace = kicker ? kickerSize + 40 : 0;
+        // Appel à lire. Une image Instagram n'est jamais cliquable : en story, la place sous le texte
+        // accueille le sticker « Lien » (lui cliquable) ; en post, l'adresse du site est écrite.
+        const ctaSize = isStory ? 38 : 34;
+        const hostSize = isStory ? 30 : 28;
+        const stickerSpace = isStory ? 170 : 0;
+        const ctaSpace = 40 + ctaSize + 14 + hostSize + stickerSpace;
+        const blockHeight = lines.length * boxHeight;
+        const titleTop = H - safeBottom - ctaSpace - kickerSpace - blockHeight - (isStory ? 20 : 10);
 
-        // Bandeau d'appel à lire.
-        roundRect(context, margin, footerTop + 40, maxWidth, 116, 58);
-        context.fillStyle = "#ffffff";
-        context.fill();
-        context.fillStyle = "#551a20";
-        context.font = `700 38px ${body}`;
         context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText("Lire l’article sur L’envers  →", W / 2, footerTop + 98);
-        context.font = `600 28px ${body}`;
-        context.fillStyle = "rgba(255, 255, 255, 0.75)";
-        context.fillText(new URL(url).host, W / 2, footerTop + 200);
+        context.textBaseline = "alphabetic";
+        lines.forEach((line, index) => {
+            const width = context.measureText(line).width + padX * 2;
+            const y = titleTop + index * boxHeight;
+            context.fillStyle = "#ffffff";
+            // Un pixel de recouvrement : pas de liseré entre deux bandeaux.
+            context.fillRect(Math.round((W - width) / 2), Math.round(y), Math.round(width), boxHeight + 1);
+            context.fillStyle = "#0b0b0b";
+            context.fillText(line, W / 2, y + boxHeight / 2 + capHeight / 2);
+        });
+
+        if (kicker) {
+            context.font = `700 ${kickerSize}px ${body}`;
+            context.fillStyle = "#ffffff";
+            context.shadowColor = "rgba(0, 0, 0, 0.5)";
+            context.shadowBlur = 14;
+            context.textBaseline = "top";
+            context.fillText(kicker, W / 2, titleTop + blockHeight + 28);
+            context.shadowBlur = 0;
+        }
+
+        // « Lire l'article sur le site de L'envers » + adresse du site (ou flèche vers le sticker en story).
+        const ctaTop = titleTop + blockHeight + kickerSpace + 40;
+        context.textAlign = "center";
+        context.textBaseline = "top";
+        context.shadowColor = "rgba(0, 0, 0, 0.55)";
+        context.shadowBlur = 16;
+        context.fillStyle = "#ffffff";
+        context.font = `700 ${ctaSize}px ${body}`;
+        context.fillText("Lire l’article sur le site de L’envers", W / 2, ctaTop);
+        context.font = isStory ? `700 56px ${body}` : `600 ${hostSize}px ${body}`;
+        context.fillStyle = isStory ? "#ffffff" : "rgba(255, 255, 255, 0.82)";
+        context.fillText(isStory ? "↓" : window.location.host, W / 2, ctaTop + ctaSize + 14);
+        context.shadowBlur = 0;
 
         const blob = await new Promise((resolve, reject) => {
             try {
@@ -232,7 +249,7 @@
                 reject(error);
             }
         });
-        const name = `lenvers-${String(article.slug || "article").slice(0, 60)}-story.png`;
+        const name = `lenvers-${String(article.slug || "article").slice(0, 60)}-${isStory ? "story" : "post"}.png`;
         return new File([blob], name, { type: "image/png" });
     }
 
@@ -400,70 +417,89 @@
         });
         shareRow.append(copy);
 
-        // Story Instagram : image verticale 1080 × 1920 (photo, titre, logo) préparée à l'avance,
+        // Instagram : visuel façon Brut / Konbini, en post (4:5, fil) ou en story (9:16), préparé à l'avance
         // pour que le menu de partage du téléphone s'ouvre dès le toucher (Safari l'exige).
-        const story = el("button", { type: "button", className: "end-btn is-story" }, [icon(ICONS.story), el("span", { text: "Story Instagram" })]);
-        let storyFile = null;
-        let storyPromise = null;
-        const prepareStory = () => {
-            if (!storyPromise) {
-                storyPromise = buildStoryImage(article, url)
-                    .then((file) => { storyFile = file; return file; })
-                    .catch((error) => {
-                        console.error("Image de story impossible.", error);
-                        storyPromise = null;
-                        return null;
-                    });
+        const SOCIAL = {
+            post: {
+                text: "Post Instagram",
+                // Légende prête à coller (les liens d'une légende ne sont pas cliquables sur Instagram,
+                // d'où l'adresse aussi écrite sur l'image).
+                clipboard: `${article.titre}\n\nLire l’article sur le site de L’envers : ${url}`,
+                shared: "Légende copiée : colle-la sous ta publication. L’adresse du site est aussi sur l’image.",
+                sharedNoLink: "Image prête : ajoute le lien de l’article dans ta légende.",
+                downloaded: "Image du post téléchargée, légende copiée : publie-la depuis ton téléphone."
+            },
+            story: {
+                text: "Story Instagram",
+                clipboard: url,
+                shared: "Lien copié : ajoute le sticker « Lien » sous la flèche, avec le texte « Lire l’article ».",
+                sharedNoLink: "Ajoute le lien de l’article avec le sticker « Lien », sous la flèche.",
+                downloaded: "Story téléchargée, lien copié : publie-la depuis ton téléphone, avec le sticker « Lien » sous la flèche."
             }
-            return storyPromise;
         };
-        // Préparée quand le bloc de partage approche de l'écran (ou au survol).
+        const socialButtons = Object.entries(SOCIAL).map(([format, copyText]) => {
+            const button = el("button", { type: "button", className: `end-btn is-social is-${format}` }, [icon(ICONS.story), el("span", { text: copyText.text })]);
+            let ready = null;
+            let pending = null;
+            const prepare = () => {
+                if (!pending) {
+                    pending = buildSocialImage(article, format)
+                        .then((file) => { ready = file; return file; })
+                        .catch((error) => {
+                            console.error(`Image Instagram (${format}) impossible.`, error);
+                            pending = null;
+                            return null;
+                        });
+                }
+                return pending;
+            };
+            button.addEventListener("pointerenter", prepare, { once: true });
+            button.addEventListener("click", async () => {
+                const label = button.querySelector("span");
+                // Le lien part dans le presse-papiers (sticker « Lien » en story, légende en post).
+                const linkCopied = navigator.clipboard?.writeText(copyText.clipboard).then(() => true, () => false) || Promise.resolve(false);
+                const file = ready || await prepare();
+                if (!file) {
+                    window.lenversToast?.("Impossible de préparer l’image pour le moment. Réessaie dans un instant.", "error");
+                    return;
+                }
+                // Menu de partage seulement sur téléphone/tablette (Instagram n'existe pas sur ordinateur).
+                const canShareFile = window.matchMedia("(pointer: coarse)").matches
+                    && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+                if (canShareFile) {
+                    try {
+                        await navigator.share({ files: [file], title: article.titre });
+                        window.lenversToast?.((await linkCopied) ? copyText.shared : copyText.sharedNoLink, "success");
+                    } catch (error) {
+                        if (error?.name !== "AbortError") window.lenversToast?.("Partage impossible sur cet appareil.", "error");
+                    }
+                    return;
+                }
+                // Ordinateur : l'image est téléchargée, à publier ensuite depuis le téléphone.
+                const download = document.createElement("a");
+                download.href = URL.createObjectURL(file);
+                download.download = file.name;
+                document.body.append(download);
+                download.click();
+                download.remove();
+                window.setTimeout(() => URL.revokeObjectURL(download.href), 4000);
+                label.textContent = "Image téléchargée";
+                window.setTimeout(() => { label.textContent = copyText.text; }, 2600);
+                window.lenversToast?.(copyText.downloaded, "success");
+            });
+            return { button, prepare };
+        });
+        // Préparées quand le bloc de partage approche de l'écran (ou au survol).
         if ("IntersectionObserver" in window) {
-            const storyObserver = new IntersectionObserver((entries) => {
+            const socialObserver = new IntersectionObserver((entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
-                    storyObserver.disconnect();
-                    prepareStory();
+                    socialObserver.disconnect();
+                    socialButtons.forEach(({ prepare }) => prepare());
                 }
             }, { rootMargin: "600px 0px" });
-            storyObserver.observe(share);
+            socialObserver.observe(share);
         }
-        story.addEventListener("pointerenter", prepareStory, { once: true });
-        story.addEventListener("click", async () => {
-            const label = story.querySelector("span");
-            // Le lien part dans le presse-papiers : à coller avec le sticker « Lien » d'Instagram.
-            const linkCopied = navigator.clipboard?.writeText(url).then(() => true, () => false) || Promise.resolve(false);
-            const file = storyFile || await prepareStory();
-            if (!file) {
-                window.lenversToast?.("Impossible de préparer l’image pour le moment. Réessaie dans un instant.", "error");
-                return;
-            }
-            // Menu de partage seulement sur téléphone/tablette (Instagram n'existe pas sur ordinateur).
-            const canShareFile = window.matchMedia("(pointer: coarse)").matches
-                && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-            if (canShareFile) {
-                try {
-                    await navigator.share({ files: [file], title: article.titre });
-                    window.lenversToast?.((await linkCopied)
-                        ? "Lien copié : dans Instagram, ajoute-le avec le sticker « Lien »."
-                        : "Dans Instagram, ajoute le lien de l’article avec le sticker « Lien ».", "success");
-                } catch (error) {
-                    if (error?.name !== "AbortError") window.lenversToast?.("Partage impossible sur cet appareil.", "error");
-                }
-                return;
-            }
-            // Ordinateur : l'image est téléchargée, à publier ensuite depuis le téléphone.
-            const download = document.createElement("a");
-            download.href = URL.createObjectURL(file);
-            download.download = file.name;
-            document.body.append(download);
-            download.click();
-            download.remove();
-            window.setTimeout(() => URL.revokeObjectURL(download.href), 4000);
-            label.textContent = "Image téléchargée";
-            window.setTimeout(() => { label.textContent = "Story Instagram"; }, 2600);
-            window.lenversToast?.("Image de story téléchargée : publie-la depuis ton téléphone, avec le lien en sticker.", "success");
-        });
-        shareRow.append(story);
+        shareRow.append(...socialButtons.map(({ button }) => button));
         share.append(shareRow);
         end.append(share);
 

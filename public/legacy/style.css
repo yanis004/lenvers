@@ -10553,11 +10553,11 @@ html[data-theme="dark"] .market-card::after {
 }
 
 /* Bouton « Story Instagram » */
-.end-btn.is-story svg {
+.end-btn.is-social svg {
     color: #d62976;
 }
 
-.end-btn.is-story:hover {
+.end-btn.is-social:hover {
     border-color: transparent;
     background:
         linear-gradient(var(--paper), var(--paper)) padding-box,
