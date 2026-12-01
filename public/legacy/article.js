@@ -40,7 +40,9 @@
         target.append("Photo : ", externalLink(page, parts[0]));
         parts.slice(1).forEach((part) => {
             const deed = licenseDeed(part);
-            target.append(" · ", deed ? externalLink(deed, part) : part);
+            // Pexels demande un lien visible vers son site.
+            const href = deed || (part === "Pexels" ? "https://www.pexels.com/fr-fr/" : "");
+            target.append(" · ", href ? externalLink(href, part) : part);
         });
     }
 
