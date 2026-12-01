@@ -1,4 +1,49 @@
 (() => {
+    // Crédit d'une photo libre (« Auteur · Licence · Source ») : l'auteur renvoie vers la photo d'origine,
+    // la licence vers son texte officiel, comme le demandent les licences Creative Commons.
+    const photoPage = (src) => {
+        try {
+            const url = new URL(src);
+            if (/(^|\.)wikimedia\.org$/.test(url.hostname)) {
+                const parts = url.pathname.split("/");
+                const thumb = parts.indexOf("thumb");
+                const name = thumb > -1 ? parts[thumb + 3] : parts.at(-1);
+                return name ? `https://commons.wikimedia.org/wiki/File:${name}` : "";
+            }
+            if (/(^|\.)staticflickr\.com$/.test(url.hostname)) {
+                const id = url.pathname.split("/").at(-1).split("_")[0];
+                return /^\d+$/.test(id) ? `https://www.flickr.com/photo.php?id=${id}` : "";
+            }
+            if (url.hostname === "images.pexels.com") {
+                const id = url.pathname.match(/\/photos\/(\d+)\//)?.[1];
+                return id ? `https://www.pexels.com/photo/${id}/` : "";
+            }
+        } catch { /* adresse illisible : crédit sans lien */ }
+        return "";
+    };
+    const licenseDeed = (license) => {
+        const cc = license.match(/^CC (BY(?:-SA)?) (\d\.\d)$/i);
+        if (cc) return `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.fr`;
+        if (/^CC0$/i.test(license)) return "https://creativecommons.org/publicdomain/zero/1.0/deed.fr";
+        if (/^Domaine public$/i.test(license)) return "https://creativecommons.org/publicdomain/mark/1.0/deed.fr";
+        return "";
+    };
+    const externalLink = (href, text) => Object.assign(document.createElement("a"), { href, textContent: text, target: "_blank", rel: "noopener noreferrer" });
+    function appendPhotoCredit(target, article) {
+        const credit = String(article.imageCredit || "");
+        const page = photoPage(article.image);
+        const parts = credit.split(" · ");
+        if (!page || parts.length < 2) {
+            target.textContent = `Photo : ${credit}`;
+            return;
+        }
+        target.append("Photo : ", externalLink(page, parts[0]));
+        parts.slice(1).forEach((part) => {
+            const deed = licenseDeed(part);
+            target.append(" · ", deed ? externalLink(deed, part) : part);
+        });
+    }
+
     const render = async () => {
     await window.siteDataReady;
     const body = document.getElementById("article-content");
@@ -60,11 +105,13 @@
         const genericCaption = !alt
             || /^(photo illustrant|photo d[’']illustration|illustration de la rubrique)/i.test(alt)
             || normalize(alt) === normalize(article.titre);
-        figureCaption.replaceChildren(genericCaption ? "" : alt);
+        // Photo libre choisie pour illustrer (pas prise sur les lieux) : on le dit, comme la presse.
+        const illustration = /^photo d[’']illustration/i.test(alt) && /Wikimedia|Openverse|Flickr|Pexels/.test(article.imageCredit || "");
+        figureCaption.replaceChildren(illustration ? "Photo d’illustration. " : genericCaption ? "" : alt);
         if (article.imageCredit) {
             const credit = document.createElement("span");
             credit.className = "figure-credit";
-            credit.textContent = `Photo : ${article.imageCredit}`;
+            appendPhotoCredit(credit, article);
             figureCaption.append(credit);
         }
     }

@@ -17661,3 +17661,125 @@ html.has-ptr {
     font-weight: 700;
     line-height: 1.35;
 }
+
+/* ── Photos libres de droits : sélecteur de l'éditeur, remplacement par lots, crédit cliquable ── */
+.free-photo-picker {
+    display: grid;
+    gap: 10px;
+}
+.free-photo-open {
+    width: 100%;
+}
+.free-photo-panel {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--blue-pale);
+}
+.free-photo-panel[hidden] {
+    display: none;
+}
+.free-photo-search {
+    display: flex;
+    gap: 8px;
+}
+.free-photo-search input {
+    flex: 1;
+    min-width: 0;
+}
+.free-photo-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+.free-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 420px;
+    overflow-y: auto;
+}
+.free-photo-item {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.free-photo-item img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--line);
+}
+.free-photo-item:hover img {
+    filter: brightness(1.06);
+}
+.free-photo-item.is-chosen {
+    border-color: var(--wine);
+}
+.free-photo-item:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 2px;
+}
+.free-photo-credit {
+    overflow: hidden;
+    padding: 0 4px 4px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.free-photo-batch {
+    margin-top: 20px;
+}
+.free-photo-results {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+.free-photo-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+.free-photo-result img {
+    flex: none;
+    width: 96px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+.free-photo-result-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.free-photo-result-text a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+.free-photo-result-text small {
+    color: var(--muted);
+}
+.free-photo-result.is-error small {
+    color: var(--wine);
+}
+.figure-credit a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
