@@ -248,6 +248,36 @@ function installSiteData(data) {
     window.siteAntenne = { breaking: data.breaking || null, live: data.live || null };
 }
 
+// Texte complet des articles, chargé seulement quand il sert (recherche dans le texte) : les pages
+// arrivent « légères ». Les textes sont ajoutés aux articles déjà en mémoire.
+let fullDataPromise = null;
+window.lenversFullData = () => {
+    if (!window.lenversDataIsLight) return Promise.resolve(homeArticles);
+    if (!fullDataPromise) {
+        fullDataPromise = fetchSiteData().then((data) => {
+            const bySlug = new Map((data.articles || []).map((article) => [article.slug, article]));
+            homeArticles.forEach((article) => {
+                const full = bySlug.get(article.slug);
+                if (full?.sections?.length && !article.sections?.length) article.sections = full.sections;
+            });
+            window.lenversDataIsLight = false;
+            return homeArticles;
+        }).catch((error) => {
+            fullDataPromise = null;
+            throw error;
+        });
+    }
+    return fullDataPromise;
+};
+
+// Temps de lecture : calculé par le serveur pour les pages « légères », sinon depuis le texte.
+function readingMinutesOf(article) {
+    if (Number.isFinite(article?.readingMinutes)) return article.readingMinutes;
+    const words = (article?.sections || []).flatMap((section) => section.paragraphes || [])
+        .join(" ").split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 220));
+}
+
 // Typographie française : espace insécable avant « : ; ! ? » et dans les guillemets,
 // pour qu'un titre ne commence jamais une ligne par un deux-points.
 function frenchSpacing(text) {
@@ -313,7 +343,10 @@ window.siteDataReady = (async () => {
     const inline = readInlineSiteData();
     if (inline) {
         try {
-            writeSiteDataCache(inline);
+            // Données « légères » (sans le texte des articles) : jamais réutilisées par une autre page,
+            // qui pourrait avoir besoin du texte (recherche…).
+            if (!inline.light) writeSiteDataCache(inline);
+            window.lenversDataIsLight = inline.light === true;
             installSiteData(inline);
             window.dispatchEvent(new CustomEvent("lenvers:data-loaded"));
             return { source: "page" };

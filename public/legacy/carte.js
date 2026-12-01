@@ -46,6 +46,24 @@
         <p class="region-map-credit" hidden>Fond de carte © contributeurs OpenStreetMap · position au centre de chaque ville.</p>`;
     header.after(section);
 
+    // « Sortir à Lille » a sa place dans la rubrique Région : bloc des 7 prochains jours (agenda.js)
+    // et lien vers l'agenda complet, toujours visible.
+    const outings = document.createElement("section");
+    outings.className = "agenda-home is-region";
+    outings.id = "agenda-home";
+    outings.dataset.always = "1";
+    outings.setAttribute("aria-labelledby", "agenda-home-title");
+    outings.innerHTML = `
+        <div class="section-heading">
+            <div>
+                <span class="sur-titre">L’agenda de la rédaction</span>
+                <h2 id="agenda-home-title">Sortir à Lille</h2>
+            </div>
+            <a class="text-link" href="sortir.html">Tout l’agenda <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="agenda-home-track"></div>`;
+    section.after(outings);
+
     const chips = section.querySelector(".region-map-chips");
     const canvas = section.querySelector(".region-map-canvas");
     const openButton = section.querySelector(".region-map-open");

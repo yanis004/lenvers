@@ -208,13 +208,8 @@
         savedLink.href = "lectures.html";
         savedLink.className = "menu-link-aside";
         savedLink.textContent = "Mes lectures";
-        // « Sortir à Lille » : l'agenda des sorties.
-        const outLink = document.createElement("a");
-        outLink.href = "sortir.html";
-        outLink.className = "menu-link-aside";
-        outLink.textContent = "Sortir à Lille";
         menu.append(gamesLink);
-        menu.append(outLink, savedLink);
+        menu.append(savedLink);
         const aboutLink = document.createElement("a");
         aboutLink.href = "qui-sommes-nous.html";
         aboutLink.className = "menu-link-aside";
@@ -257,7 +252,7 @@
                 menu.append(link);
             });
             menu.append(gamesLink);
-            menu.append(outLink, savedLink);
+            menu.append(savedLink);
             menu.append(readerLink);
             menu.append(aboutLink, installButton, alertsButton);
         });
@@ -442,6 +437,18 @@
         window.addEventListener("lenvers:data-loaded", () => {
             buildIndex();
             updateResults();
+        });
+        // Page « légère » : le texte des articles est chargé dès qu'on ouvre la recherche,
+        // pour chercher aussi dedans (les titres et résumés sont déjà là).
+        const loadFullText = () => {
+            if (!window.lenversDataIsLight) return;
+            window.lenversFullData?.().then(() => { buildIndex(); updateResults(); }).catch(() => { /* titres et résumés seulement */ });
+        };
+        input.addEventListener("focus", loadFullText);
+        input.addEventListener("input", loadFullText, { once: true });
+        searchButton.addEventListener("click", loadFullText);
+        document.addEventListener("keydown", (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") loadFullText();
         });
 
         // Le panneau s'ouvre juste sous l'en-tête, quelle que soit la position
@@ -724,9 +731,23 @@
         || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     let installPrompt = null;
 
+    // Le bouton du menu reste visible partout (sauf dans l'appli installée) : il ouvre le guide d'installation.
     function updateInstallButton() {
-        installButton.hidden = isInstalled || !(installPrompt || isAppleMobile);
+        installButton.hidden = isInstalled;
     }
+    // Pour le guide (experience.js) : état et installation directe quand le navigateur la propose.
+    window.lenversInstall = {
+        installed: () => isInstalled,
+        canPrompt: () => Boolean(installPrompt),
+        prompt: async () => {
+            if (!installPrompt) return false;
+            await installPrompt.prompt();
+            const choice = await installPrompt.userChoice;
+            installPrompt = null;
+            updateInstallButton();
+            return choice?.outcome === "accepted";
+        }
+    };
 
     window.addEventListener("beforeinstallprompt", (event) => {
         event.preventDefault();
@@ -873,6 +894,12 @@
     updateAlertsButton();
 
     installButton.addEventListener("click", async () => {
+        // Guide détaillé (iPhone, Android, ordinateur) ; l'installation directe y est proposée si possible.
+        if (typeof window.lenversInstallGuide === "function") {
+            if (menuPanel && !menuPanel.hidden) menuButton?.click();
+            window.lenversInstallGuide();
+            return;
+        }
         if (installPrompt) {
             try {
                 await installPrompt.prompt();

@@ -116,11 +116,11 @@
             leadMeta.className = "hero-meta";
             link.before(leadMeta);
         }
-        const leadWords = (lead.sections || []).flatMap((section) => section.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
+        const leadMinutes = readingMinutesOf(lead);
         leadMeta.replaceChildren(...[
             lead.categoryTitle || lead.categorie,
             relativeTime(lead.dateISO || lead.date),
-            leadWords ? `${Math.max(1, Math.ceil(leadWords / 220))} min de lecture` : ""
+            `${leadMinutes} min de lecture`
         ].filter(Boolean).flatMap((part, index) => {
             const span = document.createElement("span");
             span.textContent = part;
@@ -258,9 +258,7 @@
     });
 
     const createCard = (article) => {
-        const words = article.sections.flatMap((section) => section.paragraphes)
-            .join(" ").trim().split(/\s+/).filter(Boolean).length;
-        const readTime = Math.max(1, Math.ceil(words / 220));
+        const readTime = readingMinutesOf(article);
         const card = document.createElement("article");
         card.className = "home-article-card";
 

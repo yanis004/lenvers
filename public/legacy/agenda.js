@@ -124,13 +124,25 @@
 
     // ── Bloc de l'accueil : les 7 prochains jours ──
     if (home) {
+        const always = home.dataset.always === "1"; // page Région : le bloc reste visible (lien vers l'agenda)
+        const nothing = (text) => {
+            if (!always) return;
+            home.querySelector(".agenda-home-track").replaceChildren(make("p", "agenda-home-empty", text));
+            home.hidden = false;
+        };
         load().then((events) => {
             const week = Date.now() + 7 * 86400000;
             const soon = events.filter((event) => Date.parse(event.starts_at) <= week).slice(0, 8);
-            if (!soon.length) return; // rien à annoncer : le bloc reste masqué
+            if (!soon.length) {
+                nothing("Pas encore de sortie annoncée cette semaine : l’agenda complet se remplit au fil des jours.");
+                return;
+            }
             home.querySelector(".agenda-home-track").replaceChildren(...soon.map((event) => card(event, true)));
             home.hidden = false;
-        }).catch((error) => console.error("Agenda de l’accueil :", error.message));
+        }).catch((error) => {
+            console.error("Agenda :", error.message);
+            nothing("L’agenda est indisponible pour le moment.");
+        });
     }
 
     // ── Page complète ──

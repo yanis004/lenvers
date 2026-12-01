@@ -7,7 +7,7 @@ export async function GET() {
         return Response.json(await loadSiteData(), {
             headers: {
                 "Cache-Control": "public, max-age=0, must-revalidate",
-                "Netlify-CDN-Cache-Control": "public, max-age=30, stale-while-revalidate=300"
+                "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=604800"
             }
         });
     } catch (error) {

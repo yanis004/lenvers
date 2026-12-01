@@ -36,14 +36,14 @@
     // puis un léger choc quand le logo rejoint l'en-tête. (Les navigateurs n'autorisent la vibration
     // qu'après un premier toucher : si l'intro se joue avant, seul le toucher pour la passer vibre.)
     const haptic = (pattern) => window.lenversHaptic?.(pattern);
-    const ticks = [1280, 1400, 1520].map((delay) => window.setTimeout(() => haptic(9), delay));
+    const ticks = [900, 980, 1060].map((delay) => window.setTimeout(() => haptic(9), delay));
 
     let finished = false;
     function finish() {
         if (finished) return;
         finished = true;
         ticks.forEach((timer) => window.clearTimeout(timer));
-        window.setTimeout(() => haptic([14, 40, 22]), 520);
+        window.setTimeout(() => haptic([14, 40, 22]), 440);
         const mark = intro.querySelector(".logo-intro-mark");
         const target = document.querySelector(".main-header .logo .logo-img");
         // Le logo glisse vers sa place exacte dans l'en-tête (technique FLIP).
@@ -62,7 +62,7 @@
         window.setTimeout(() => {
             document.documentElement.classList.remove("intro-playing");
             intro.remove();
-        }, 720);
+        }, 600);
     }
 
     intro.addEventListener("click", finish);
@@ -71,5 +71,5 @@
         if (!finished) haptic(18);
         finish();
     }, { passive: true });
-    window.setTimeout(finish, 1850);
+    window.setTimeout(finish, 1250);
 })();

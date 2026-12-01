@@ -61,7 +61,8 @@ export async function GET(request) {
     }
 
     // Données du site et photo de l'article dans la page : affichage immédiat, sans attendre l'API.
-    const filled = await injectSiteData(html);
+    // Seul le texte de cet article voyage avec la page (les autres articles : titres et résumés).
+    const filled = await injectSiteData(html, { keepBodyFor: article?.slug || "" });
     const hero = article ? lightImagePath(article, 1600) : "";
     const page = hero
         ? filled.html.replace("</head>", `    <link rel="preload" as="image" href="${escapeHtml(hero)}" fetchpriority="high">

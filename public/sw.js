@@ -1,10 +1,15 @@
 // Service worker de L’envers : rend le site installable et lisible sans réseau.
 // — Pages : réseau d'abord (toujours l'actu la plus fraîche), copie en cache si hors ligne.
 // — Styles, scripts, images, polices : cache d'abord, rafraîchi en arrière-plan.
-// — API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v14";
+// — Photos d'articles allégées (/api/img, adresses versionnées) : cache d'abord, gardées pour le hors ligne.
+// — Articles enregistrés dans « Mes lectures » : copie complète dans « lenvers-saved » (gardée entre versions).
+// — Autres API, administration, connexion, flux audio : jamais mis en cache.
+const VERSION = "lenvers-v15";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
+const IMAGES = "lenvers-images"; // adresses versionnées : jamais périmées, gardées entre versions
+const SAVED = "lenvers-saved";   // rempli par la page quand on enregistre un article
+const KEEP = [IMAGES, SAVED];
 const OFFLINE_URL = "/legacy/hors-ligne.html";
 
 const PRECACHE = [
@@ -15,6 +20,15 @@ const PRECACHE = [
     "/legacy/data.js",
     "/legacy/lectures.js",
     "/legacy/site.js",
+    "/legacy/intro.js",
+    "/legacy/radio.js",
+    "/legacy/home.js",
+    "/legacy/article.js",
+    "/legacy/reading.js",
+    "/legacy/experience.js",
+    "/legacy/mes-lectures.js",
+    "/legacy/lectures.html",
+    "/legacy/images/logo-blanc.png",
     "/legacy/images/favicon.png",
     "/legacy/images/logo.png",
     "/legacy/images/icons/icon-192.png"
@@ -27,7 +41,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((key) => !key.startsWith(VERSION)).map((key) => caches.delete(key)));
+        await Promise.all(keys.filter((key) => !key.startsWith(VERSION) && !KEEP.includes(key)).map((key) => caches.delete(key)));
         await self.clients.claim();
     })());
 });
@@ -53,13 +67,31 @@ async function networkFirstPage(request, { offlinePage = true } = {}) {
         const response = await fetch(request);
         if (response.ok && response.type === "basic") {
             cache.put(request, response.clone());
-            trimCache(PAGES, 40);
+            trimCache(PAGES, 60);
         }
         return response;
     } catch {
-        return (await cache.match(request, { ignoreVary: true }))
-            || (offlinePage ? (await cache.match(request, { ignoreSearch: true, ignoreVary: true })) || cache.match(OFFLINE_URL) : Response.error());
+        // Copie exacte (pages déjà lues, ou articles enregistrés) dans n'importe quel cache du site.
+        const exact = await caches.match(request, { ignoreVary: true });
+        if (exact) return exact;
+        if (!offlinePage) return Response.error();
+        // Un article jamais ouvert n'est pas remplacé par un autre : page « hors ligne » qui liste ce qui est lisible.
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/article.html")) return (await cache.match(OFFLINE_URL)) || Response.error();
+        return (await cache.match(request, { ignoreSearch: true, ignoreVary: true })) || cache.match(OFFLINE_URL);
     }
+}
+
+// Photos allégées : l'adresse change à chaque modification de la photo, donc le cache ne vieillit pas.
+async function cachedImage(request) {
+    const hit = await caches.match(request, { ignoreVary: true });
+    if (hit) return hit;
+    const response = await fetch(request);
+    if (response.ok && response.type === "basic") {
+        const copy = response.clone();
+        caches.open(IMAGES).then((cache) => cache.put(request, copy)).then(() => trimCache(IMAGES, 300));
+    }
+    return response;
 }
 
 async function staleWhileRevalidate(request) {
@@ -92,6 +124,10 @@ self.addEventListener("fetch", (event) => {
             event.respondWith(networkFirstPage(request, { offlinePage: false }));
             return;
         }
+        if (url.pathname.startsWith("/api/img/")) {
+            event.respondWith(cachedImage(request));
+            return;
+        }
         if (neverCache(url)) return;
         if (request.mode === "navigate" || request.destination === "document") {
             event.respondWith(networkFirstPage(request));
@@ -107,7 +143,7 @@ self.addEventListener("fetch", (event) => {
                         caches.open(ASSETS).then((cache) => cache.put(request, copy));
                     }
                     return response;
-                }).catch(async () => (await caches.match(request, { ignoreVary: true })) || Response.error()));
+                }).catch(async () => (await caches.match(request, { ignoreVary: true, ignoreSearch: true })) || Response.error()));
                 return;
             }
             event.respondWith(staleWhileRevalidate(request));

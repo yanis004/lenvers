@@ -432,8 +432,7 @@
         const meta = make("p", "peek-meta");
         const when = typeof relativeTime === "function" ? relativeTime(article.dateISO || article.date) : "";
         meta.textContent = [article.categorie, when].filter(Boolean).join(" · ");
-        const words = (article.sections || []).flatMap((section) => section.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
-        if (words) meta.textContent += ` · ${Math.max(1, Math.ceil(words / 220))} min`;
+        if (typeof readingMinutesOf === "function") meta.textContent += ` · ${readingMinutesOf(article)} min`;
         body.append(meta, make("h2", "peek-title", article.titre), make("p", "peek-desc", article.desc || ""));
         const actions = make("div", "peek-actions");
         const read = make("a", "peek-action is-primary", "Lire");
@@ -604,5 +603,271 @@
                 window.setTimeout(() => toast(`À jour · ${time}`, "success"), 400);
             }
         } catch { /* stockage indisponible */ }
+    }
+
+    // ── 6. Guide « Installer L'envers » (menu → Installer l'application) ──
+    const ICON = {
+        share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+        add: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+        dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>',
+        kebab: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>',
+        screen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 7v5M9.5 9.5 12 12l2.5-2.5"/></svg>',
+        bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+        full: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>',
+        offline: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/><path d="m9.5 10 2 2 3.5-3.5"/></svg>'
+    };
+    const icon = (name) => `<span class="install-icon">${ICON[name]}</span>`;
+    const GUIDES = {
+        iphone: {
+            label: "iPhone / iPad",
+            steps: [
+                `Ouvre <strong>lenvers.netlify.app</strong> dans <strong>Safari</strong> (ou Chrome).`,
+                `Touche le bouton <strong>Partager</strong> ${icon("share")} en bas de l’écran. Sur iOS 26, touche d’abord ${icon("dots")} puis <strong>Partager</strong>.`,
+                `Fais défiler et choisis <strong>« Sur l’écran d’accueil »</strong> ${icon("add")}.`,
+                `Laisse <strong>« Ouvrir en tant qu’app web »</strong> activé, puis touche <strong>Ajouter</strong> en haut à droite.`,
+                `Ouvre L’envers depuis ton écran d’accueil. Pour les alertes info : <strong>Menu → Activer les alertes</strong> (iOS 16.4 ou plus récent).`
+            ]
+        },
+        android: {
+            label: "Android",
+            steps: [
+                `Ouvre <strong>lenvers.netlify.app</strong> dans <strong>Chrome</strong>.`,
+                `Touche le menu ${icon("kebab")} en haut à droite.`,
+                `Choisis <strong>« Installer l’application »</strong> (ou « Ajouter à l’écran d’accueil », puis <strong>Installer</strong>).`,
+                `L’icône L’envers apparaît avec tes autres applis. Pour les alertes info : <strong>Menu → Activer les alertes</strong>.`,
+                `Sur <strong>Samsung Internet</strong> : menu ≡ → <strong>« Ajouter la page à »</strong> → <strong>« Écran d’accueil »</strong>.`
+            ]
+        },
+        desktop: {
+            label: "Ordinateur",
+            steps: [
+                `<strong>Chrome ou Edge</strong> : clique sur l’icône d’installation ${icon("screen")} à droite de la barre d’adresse, puis <strong>Installer</strong>.`,
+                `Pas d’icône ? <strong>Chrome</strong> : menu ${icon("kebab")} → « Caster, enregistrer et partager » → <strong>« Installer la page en tant qu’application »</strong>. <strong>Edge</strong> : menu ${icon("dots")} → Applications → <strong>« Installer ce site en tant qu’application »</strong>.`,
+                `<strong>Safari sur Mac</strong> (macOS Sonoma ou plus récent) : menu Fichier → <strong>« Ajouter au Dock »</strong>.`,
+                `L’envers s’ouvre ensuite dans sa propre fenêtre, comme une application.`
+            ]
+        }
+    };
+    const platform = () => {
+        const ua = navigator.userAgent;
+        if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iphone";
+        if (/android/i.test(ua)) return "android";
+        return "desktop";
+    };
+
+    window.lenversInstallGuide = () => {
+        if (document.querySelector(".install-guide")) return;
+        const install = window.lenversInstall || {};
+        const opener = document.activeElement;
+        const peek = make("div", "peek install-guide");
+        peek.setAttribute("role", "dialog");
+        peek.setAttribute("aria-modal", "true");
+        peek.setAttribute("aria-labelledby", "install-guide-title");
+        const sheet = make("div", "peek-sheet install-sheet");
+        sheet.innerHTML = `
+            <button class="install-close" type="button" aria-label="Fermer">×</button>
+            <div class="install-head">
+                <img src="images/icons/icon-192.png" alt="" width="64" height="64">
+                <div>
+                    <h2 id="install-guide-title">L’envers sur ton téléphone</h2>
+                    <p>Gratuit, sans passer par un store, en 30 secondes.</p>
+                </div>
+            </div>
+            <ul class="install-perks">
+                <li>${icon("full")}<span>Plein écran,<br>comme une appli</span></li>
+                <li>${icon("bell")}<span>Alertes info<br>en notification</span></li>
+                <li>${icon("offline")}<span>Lecture<br>hors ligne</span></li>
+            </ul>
+            <div class="install-now" hidden>
+                <button class="install-now-btn" type="button">Installer L’envers maintenant</button>
+            </div>
+            <div class="install-tabs" role="tablist" aria-label="Appareil"></div>
+            <ol class="install-steps" aria-live="polite"></ol>
+            <p class="install-note">Déjà installé ? Ouvre simplement l’icône L’envers sur ton écran d’accueil.</p>`;
+        peek.append(sheet);
+        document.body.append(peek);
+        document.documentElement.classList.add("peek-open");
+        haptic(10);
+
+        const tabs = sheet.querySelector(".install-tabs");
+        const steps = sheet.querySelector(".install-steps");
+        const show = (key) => {
+            tabs.querySelectorAll("button").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.key === key)));
+            steps.innerHTML = GUIDES[key].steps.map((step) => `<li>${step}</li>`).join("");
+        };
+        Object.entries(GUIDES).forEach(([key, guide]) => {
+            const tab = make("button", "install-tab", guide.label);
+            tab.type = "button";
+            tab.dataset.key = key;
+            tab.setAttribute("role", "tab");
+            tab.addEventListener("click", () => { haptic(6); show(key); });
+            tabs.append(tab);
+        });
+        show(platform());
+
+        if (install.installed?.()) {
+            sheet.querySelector(".install-note").textContent = "✓ L’envers est déjà installé sur cet appareil.";
+            sheet.querySelector(".install-note").classList.add("is-done");
+        }
+        // Installation directe proposée par le navigateur (Chrome, Edge, Android) : un seul bouton.
+        if (install.canPrompt?.()) {
+            const now = sheet.querySelector(".install-now");
+            now.hidden = false;
+            now.querySelector("button").addEventListener("click", async () => {
+                try {
+                    const accepted = await install.prompt();
+                    if (accepted) { toast("L’envers est installé !", "success"); shut(); }
+                } catch { /* fenêtre refusée : les étapes restent affichées */ }
+            });
+        }
+
+        const shut = () => {
+            if (peek.classList.contains("is-leaving")) return;
+            peek.classList.add("is-leaving");
+            document.removeEventListener("keydown", onKey);
+            window.setTimeout(() => {
+                peek.remove();
+                document.documentElement.classList.remove("peek-open");
+                opener?.focus?.({ preventScroll: true });
+            }, calm() ? 0 : 240);
+        };
+        const onKey = (event) => { if (event.key === "Escape") shut(); };
+        document.addEventListener("keydown", onKey);
+        peek.addEventListener("click", (event) => { if (event.target === peek) shut(); });
+        sheet.querySelector(".install-close").addEventListener("click", shut);
+        sheet.querySelector(".install-close").focus({ preventScroll: true });
+    };
+    // Lien direct vers le guide (à partager) : …?installer=1
+    if (new URLSearchParams(location.search).has("installer")) window.setTimeout(() => window.lenversInstallGuide(), 300);
+
+    // ── 7. Mode hors ligne ────────────────────────────────────────────────
+    // Les articles enregistrés (« Mes lectures ») sont copiés en entier (page + photo) dans le cache
+    // « lenvers-saved » du service worker : lisibles sans réseau, même jamais ouverts sur cet appareil.
+    const SAVED_CACHE = "lenvers-saved";
+    const hasCaches = "caches" in window;
+    const articlePath = (slug) => `/legacy/article.html?slug=${encodeURIComponent(slug)}`;
+    const sameOrigin = (url) => { try { return new URL(url, location.href).origin === location.origin; } catch { return false; } };
+
+    async function keepOffline(slug) {
+        if (!hasCaches || !navigator.onLine || !slug) return false;
+        const article = findArticle(slug);
+        const urls = [articlePath(slug)];
+        if (article) urls.push(imageOf(article, 1600), imageOf(article, 800));
+        const cache = await caches.open(SAVED_CACHE);
+        const results = await Promise.all(urls.filter(sameOrigin).map((url) => cache.add(url).then(() => true, () => false)));
+        return results[0];
+    }
+    async function dropOffline(slug) {
+        if (!hasCaches || !slug) return;
+        const cache = await caches.open(SAVED_CACHE);
+        const keys = await cache.keys();
+        const encoded = encodeURIComponent(slug);
+        await Promise.all(keys.filter((key) => key.url.includes(`slug=${encoded}`) || key.url.includes(`/api/img/${encoded}/`))
+            .map((key) => cache.delete(key)));
+    }
+    async function offlineSlugs() {
+        if (!hasCaches) return new Set();
+        const slugs = new Set();
+        for (const name of await caches.keys()) {
+            const keys = await (await caches.open(name)).keys();
+            keys.forEach((key) => {
+                const url = new URL(key.url);
+                if (url.pathname.endsWith("/article.html") && url.searchParams.get("slug")) slugs.add(url.searchParams.get("slug"));
+            });
+        }
+        return slugs;
+    }
+    window.lenversOffline = { keep: keepOffline, drop: dropOffline, slugs: offlineSlugs };
+
+    window.addEventListener("lenvers:favorites-changed", (event) => {
+        const { slug, saved } = event.detail || {};
+        (saved ? keepOffline(slug).then((ok) => { if (ok) toast("Disponible hors ligne ✓", "success"); }) : dropOffline(slug)).catch(() => {});
+    });
+
+    // Rattrapage discret : les lectures déjà enregistrées avant cette version sont téléchargées une fois.
+    if (hasCaches && typeof savedArticles !== "undefined") {
+        const sync = async () => {
+            const have = await offlineSlugs();
+            for (const slug of savedArticles.list()) {
+                if (!navigator.onLine) return;
+                if (!have.has(slug)) await keepOffline(slug).catch(() => {});
+            }
+        };
+        const later = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 2500));
+        window.addEventListener("load", () => later(() => sync().catch(() => {})), { once: true });
+    }
+
+    // Pastille « Hors ligne » quand la connexion tombe, message au retour.
+    const paintConnection = (event) => {
+        let pill = document.querySelector(".offline-pill");
+        if (!navigator.onLine) {
+            if (!pill) {
+                pill = make("div", "offline-pill");
+                pill.setAttribute("role", "status");
+                pill.innerHTML = '<span class="offline-dot" aria-hidden="true"></span><span>Hors ligne · tes articles enregistrés et déjà lus restent disponibles</span>';
+                document.body.append(pill);
+                haptic(12);
+            }
+        } else if (pill) {
+            pill.remove();
+            if (event) toast("De retour en ligne", "success");
+        }
+    };
+    window.addEventListener("offline", paintConnection);
+    window.addEventListener("online", paintConnection);
+    if (!navigator.onLine) paintConnection();
+
+    // « Mes lectures » : badge « Disponible hors ligne » sur les articles déjà téléchargés.
+    const savedList = document.getElementById("saved-articles");
+    if (savedList && hasCaches) {
+        const badge = async () => {
+            const have = await offlineSlugs();
+            savedList.querySelectorAll('a[href*="article.html?slug="]').forEach((link) => {
+                const card = link.closest(".home-article-card") || link;
+                const ready = have.has(slugOf(link.href));
+                let tag = card.querySelector(".offline-badge");
+                if (ready && !tag) {
+                    tag = make("span", "offline-badge", "Disponible hors ligne");
+                    card.querySelector(".home-article-meta, .home-article-copy")?.append(tag);
+                } else if (!ready) {
+                    tag?.remove();
+                }
+            });
+        };
+        new MutationObserver(() => badge().catch(() => {})).observe(savedList, { childList: true });
+        window.addEventListener("lenvers:favorites-changed", () => window.setTimeout(() => badge().catch(() => {}), 1200));
+        badge().catch(() => {});
+    }
+
+    // Page « hors ligne » : la liste de tout ce qui se lit sans réseau (titres lus dans les pages en cache).
+    if (document.body.classList.contains("offline-page") && hasCaches) {
+        (async () => {
+            const found = new Map();
+            for (const name of await caches.keys()) {
+                const cache = await caches.open(name);
+                for (const key of await cache.keys()) {
+                    const url = new URL(key.url);
+                    const slug = url.searchParams.get("slug");
+                    if (!url.pathname.endsWith("/article.html") || !slug || found.has(slug)) continue;
+                    const html = await (await cache.match(key))?.text().catch(() => "");
+                    const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1]?.replace(/\s+[—-]\s+L’envers\s*$/, "").trim();
+                    if (title) found.set(slug, { title, saved: name === SAVED_CACHE });
+                }
+            }
+            if (!found.size) return;
+            const section = make("section", "offline-list");
+            section.append(make("h2", "", "À lire sans réseau"));
+            const list = make("ul");
+            [...found.entries()].sort((a, b) => Number(b[1].saved) - Number(a[1].saved)).forEach(([slug, info]) => {
+                const item = make("li");
+                const link = make("a", "", info.title);
+                link.href = articlePath(slug);
+                item.append(link);
+                if (info.saved) item.append(make("span", "offline-badge", "Enregistré"));
+                list.append(item);
+            });
+            section.append(list);
+            document.querySelector(".offline-card")?.append(section);
+        })().catch(() => {});
     }
 })();
