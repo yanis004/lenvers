@@ -27,19 +27,26 @@
     // ── 1. Sélecteur dans l'éditeur ──
     const openButton = $("free-photo-open");
     const panel = $("free-photo-panel");
-    const form = $("free-photo-form");
+    const submitButton = $("free-photo-submit");
     const queryInput = $("free-photo-query");
     const status = $("free-photo-status");
     const grid = $("free-photo-grid");
-    if (openButton && panel) {
+    if (openButton && panel && submitButton && queryInput && status && grid) {
         openButton.addEventListener("click", () => {
             panel.hidden = !panel.hidden;
             openButton.setAttribute("aria-expanded", String(!panel.hidden));
             if (!panel.hidden) queryInput.focus();
         });
 
-        form.addEventListener("submit", async (event) => {
+        // Entrée dans le champ : lance la recherche, sans envoyer le formulaire de l'article qui l'entoure.
+        queryInput.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter") return;
             event.preventDefault();
+            search();
+        });
+        submitButton.addEventListener("click", search);
+
+        async function search() {
             const query = queryInput.value.trim();
             if (!query) {
                 status.textContent = "Écris ce que la photo doit montrer (un lieu, un objet, une personnalité…).";
@@ -55,7 +62,7 @@
                 }
                 status.textContent = `${results.length} photo${results.length > 1 ? "s" : ""} libre${results.length > 1 ? "s" : ""}. Clique pour l’utiliser.`
                     + (errors.length ? ` (Une banque n’a pas répondu.)` : "")
-                    + (pexels ? "" : " Astuce : ajoute PEXELS_API_KEY pour plus de choix.");
+                   ;
                 grid.replaceChildren(...results.map((photo) => {
                     const button = make("button", "free-photo-item");
                     button.type = "button";
@@ -80,7 +87,7 @@
             } catch (error) {
                 status.textContent = error.message;
             }
-        });
+        }
     }
 
     // ── 2. Remplacement des photos de médias ──
@@ -155,7 +162,7 @@
         try {
             for (;;) {
                 const answer = await requestJson("/api/admin/free-photos", {
-                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ limit: 4, skip })
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ limit: 2, skip })
                 });
                 if (total === null) total = answer.total;
                 showDone(answer.done, false);

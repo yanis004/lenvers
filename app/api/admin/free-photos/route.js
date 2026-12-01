@@ -44,7 +44,7 @@ export async function POST(request) {
     const used = new Set(rows.map((row) => row.image_url));
     const done = [];
     for (const row of todo) {
-        if (done.length >= limit || Date.now() - startedAt > 40000) break;
+        if (done.length >= limit || Date.now() - startedAt > 20000) break;
         const category = categoryBySlug.get(row.category_key);
         const photo = await freePhotoFor({
             supabase: auth.supabase,
