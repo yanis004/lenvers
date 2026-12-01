@@ -544,6 +544,7 @@
                 if (!response.ok) throw new Error(result.error || "L’inscription a échoué. Réessaie dans un instant.");
                 status.textContent = result.message || "Inscription enregistrée.";
                 status.classList.add("is-success");
+                window.lenversConfetti?.();
                 letter.reset();
             } catch (error) {
                 status.textContent = error.message === "Failed to fetch" ? "Connexion impossible. Vérifie ta connexion internet." : error.message;

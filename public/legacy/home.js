@@ -75,6 +75,15 @@
             : Date.now() - latest < 86400000
                 ? `Dernier article publié ${relativeTime(new Date(latest).toISOString())}`
                 : `L’essentiel du ${new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date())}`;
+        // Le nombre d'articles du jour défile comme un compteur (voir experience.js).
+        if (todayCount) {
+            const count = document.createElement("span");
+            count.className = "count-up";
+            count.dataset.to = String(todayCount);
+            count.textContent = String(todayCount);
+            text.textContent = text.textContent.replace(/^\d+/, "");
+            text.prepend(count);
+        }
         status.append(dot, text);
         hero.before(status);
     }
@@ -203,7 +212,9 @@
         }));
 
         if (!followed.length) {
-            intro.textContent = "Choisissez les rubriques qui vous intéressent : leurs derniers articles s’afficheront ici, sur cet appareil.";
+            // Invitation compacte : une ligne, puis les pastilles (le grand titre est masqué).
+            intro.replaceChildren(Object.assign(document.createElement("strong"), { textContent: "Pour vous" }),
+                " Suivez vos rubriques : leurs derniers articles s’afficheront ici.");
             const later = document.createElement("button");
             later.type = "button";
             later.className = "for-you-later";

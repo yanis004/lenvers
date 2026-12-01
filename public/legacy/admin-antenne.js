@@ -372,6 +372,68 @@
         }
     });
 
+    // ── Sortir à Lille : agenda des sorties ──
+    const agendaList = $("agenda-list");
+    const agendaStatus = $("agenda-status");
+    // Champ « datetime-local » (heure de l'ordinateur) → date ISO complète.
+    const localToIso = (value) => (value ? new Date(value).toISOString() : "");
+
+    async function loadAgenda() {
+        try {
+            const { events } = await requestJson("/api/admin/agenda");
+            agendaList.replaceChildren(...events.map((item) => {
+                const li = document.createElement("li");
+                const info = document.createElement("span");
+                const when = document.createElement("strong");
+                when.textContent = dateTimeFormat.format(new Date(item.starts_at));
+                info.append(when, ` · ${item.category} · ${item.title} — ${item.place}, ${item.city}`);
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "admin-button admin-button-ghost";
+                remove.textContent = "Supprimer";
+                remove.addEventListener("click", async () => {
+                    if (!window.confirm(`Supprimer « ${item.title} » de l’agenda ?`)) return;
+                    try {
+                        await send("/api/admin/agenda", "DELETE", { id: item.id });
+                        say(agendaStatus, "Sortie supprimée.");
+                        await loadAgenda();
+                    } catch (error) {
+                        say(agendaStatus, error.message, "error");
+                    }
+                });
+                li.append(info, remove);
+                return li;
+            }));
+            if (!events.length) agendaList.replaceChildren(Object.assign(document.createElement("li"), { textContent: "Aucune sortie à venir pour l’instant." }));
+        } catch (error) {
+            if (!showSetup(error.message)) say(agendaStatus, error.message, "error");
+        }
+    }
+
+    $("agenda-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+            await send("/api/admin/agenda", "POST", {
+                title: $("agenda-title").value,
+                category: $("agenda-category").value,
+                startsAt: localToIso($("agenda-start").value),
+                endsAt: localToIso($("agenda-end").value),
+                place: $("agenda-place").value,
+                city: $("agenda-city").value,
+                description: $("agenda-description").value,
+                price: $("agenda-price").value,
+                url: $("agenda-url").value,
+                imageUrl: $("agenda-image").value
+            });
+            say(agendaStatus, "Sortie ajoutée : elle apparaît sur « Sortir à Lille ».");
+            ["agenda-title", "agenda-start", "agenda-end", "agenda-place", "agenda-description", "agenda-price", "agenda-url", "agenda-image"]
+                .forEach((id) => { $(id).value = ""; });
+            await loadAgenda();
+        } catch (error) {
+            if (!showSetup(error.message)) say(agendaStatus, error.message, "error");
+        }
+    });
+
     // Chargement à la première ouverture de la section, puis à chaque retour dessus.
     let loadedOnce = false;
     const refresh = () => {
@@ -380,6 +442,7 @@
         loadBreaking();
         loadLive(currentEvent?.id);
         loadPolls();
+        loadAgenda();
     };
     new MutationObserver(refresh).observe(view, { attributes: true, attributeFilter: ["hidden"] });
     if (!view.hidden) refresh();

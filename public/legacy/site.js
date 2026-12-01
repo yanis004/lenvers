@@ -208,8 +208,13 @@
         savedLink.href = "lectures.html";
         savedLink.className = "menu-link-aside";
         savedLink.textContent = "Mes lectures";
+        // « Sortir à Lille » : l'agenda des sorties.
+        const outLink = document.createElement("a");
+        outLink.href = "sortir.html";
+        outLink.className = "menu-link-aside";
+        outLink.textContent = "Sortir à Lille";
         menu.append(gamesLink);
-        menu.append(savedLink);
+        menu.append(outLink, savedLink);
         const aboutLink = document.createElement("a");
         aboutLink.href = "qui-sommes-nous.html";
         aboutLink.className = "menu-link-aside";
@@ -252,7 +257,7 @@
                 menu.append(link);
             });
             menu.append(gamesLink);
-            menu.append(savedLink);
+            menu.append(outLink, savedLink);
             menu.append(readerLink);
             menu.append(aboutLink, installButton, alertsButton);
         });
@@ -694,6 +699,7 @@
                 if (!response.ok) throw new Error(result.error || "L’inscription a échoué. Réessaie dans un instant.");
                 newsletterStatus.textContent = result.message;
                 newsletterStatus.classList.add("is-success");
+                window.lenversConfetti?.();
                 newsletterForm.reset();
             } catch (error) {
                 newsletterStatus.textContent = error.message === "Failed to fetch"
@@ -1065,6 +1071,7 @@
             if (event.target.closest(".save-btn")) window.setTimeout(paintSaved, 150);
         });
         window.addEventListener("storage", paintSaved);
+        window.addEventListener("lenvers:favorites-changed", () => window.setTimeout(paintSaved, 0));
         document.body.append(bar);
         document.documentElement.classList.add("has-tab-bar");
 

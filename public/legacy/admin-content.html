@@ -497,6 +497,51 @@
                     </details>
                     <p class="admin-status" id="poll-status" role="status" aria-live="polite"></p>
                 </div>
+
+                <div class="admin-card antenne-card" id="agenda-card">
+                    <h2 class="admin-card-title">Sortir à Lille</h2>
+                    <p class="admin-hint">Les sorties ajoutées ici apparaissent sur la page « Sortir à Lille » et sur l’accueil (7 prochains jours).</p>
+                    <ol class="agenda-admin-list" id="agenda-list"></ol>
+                    <details class="antenne-new" id="agenda-new-wrap">
+                        <summary>Ajouter une sortie</summary>
+                        <form class="antenne-form" id="agenda-form">
+                            <div class="admin-field">
+                                <label for="agenda-title">Titre</label>
+                                <input id="agenda-title" type="text" maxlength="140" required placeholder="Ex. : Concert de l’Orchestre national de Lille">
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field">
+                                    <label for="agenda-category">Type</label>
+                                    <select id="agenda-category">
+                                        <option>Concert</option><option>Expo</option><option>Spectacle</option><option>Cinéma</option>
+                                        <option>Sport</option><option>Marché</option><option>Festival</option><option selected>Sortie</option>
+                                    </select>
+                                </div>
+                                <div class="admin-field"><label for="agenda-price">Prix (facultatif)</label><input id="agenda-price" type="text" maxlength="60" placeholder="Ex. : Gratuit, 12 €"></div>
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field"><label for="agenda-start">Début</label><input id="agenda-start" type="datetime-local" required></div>
+                                <div class="admin-field"><label for="agenda-end">Fin (facultatif)</label><input id="agenda-end" type="datetime-local"></div>
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field"><label for="agenda-place">Lieu</label><input id="agenda-place" type="text" maxlength="140" required placeholder="Ex. : Le Splendid"></div>
+                                <div class="admin-field"><label for="agenda-city">Ville</label><input id="agenda-city" type="text" maxlength="80" value="Lille"></div>
+                            </div>
+                            <div class="admin-field">
+                                <label for="agenda-description">Description (facultatif)</label>
+                                <textarea id="agenda-description" maxlength="600" rows="3"></textarea>
+                            </div>
+                            <div class="antenne-row">
+                                <div class="admin-field"><label for="agenda-url">Lien billetterie / infos (https://)</label><input id="agenda-url" type="url" maxlength="500" placeholder="https://"></div>
+                                <div class="admin-field"><label for="agenda-image">Image (https://, facultatif)</label><input id="agenda-image" type="url" maxlength="500" placeholder="https://"></div>
+                            </div>
+                            <div class="admin-form-actions">
+                                <button class="admin-button" type="submit">Ajouter à l’agenda</button>
+                            </div>
+                        </form>
+                    </details>
+                    <p class="admin-status" id="agenda-status" role="status" aria-live="polite"></p>
+                </div>
             </section>
 
             <section class="admin-view" data-view="newsletter" aria-labelledby="newsletter-heading" hidden>

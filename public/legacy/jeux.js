@@ -64,6 +64,7 @@
     function recordWin(game) {
         const stats = store.get(`${game}-stats`, { played: 0, won: 0, streak: 0, best: 0, lastDay: null });
         if (stats.lastDay === today) return stats;
+        window.lenversConfetti?.();
         stats.played += 1;
         stats.won += 1;
         stats.streak = stats.lastDayNumber === dayNumber - 1 ? stats.streak + 1 : 1;
