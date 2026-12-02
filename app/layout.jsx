@@ -3,7 +3,7 @@ import "../public/legacy/style.css";
 export const metadata = {
     title: "L’envers",
     description: "L’envers, un média indépendant.",
-    icons: { icon: "/legacy/images/favicon.png" }
+    icons: { icon: "/legacy/images/favicon.png?v=2", apple: "/legacy/images/icons/apple-touch-icon.png?v=2" }
 };
 
 // Même règle que public/legacy/theme.js : thème choisi par le lecteur, sinon

@@ -4,7 +4,7 @@
 // — Photos d'articles allégées (/api/img, adresses versionnées) : cache d'abord, gardées pour le hors ligne.
 // — Articles enregistrés dans « Mes lectures » : copie complète dans « lenvers-saved » (gardée entre versions).
 // — Autres API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v15";
+const VERSION = "lenvers-v16";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = "lenvers-images"; // adresses versionnées : jamais périmées, gardées entre versions
@@ -29,9 +29,9 @@ const PRECACHE = [
     "/legacy/mes-lectures.js",
     "/legacy/lectures.html",
     "/legacy/images/logo-blanc.png",
-    "/legacy/images/favicon.png",
+    "/legacy/images/favicon.png?v=2",
     "/legacy/images/logo.png",
-    "/legacy/images/icons/icon-192.png"
+    "/legacy/images/icons/icon-192.png?v=2"
 ];
 
 self.addEventListener("install", (event) => {

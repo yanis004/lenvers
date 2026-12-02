@@ -16,19 +16,19 @@
     ],
     "icons": [
         {
-            "src": "/legacy/images/icons/icon-192.png",
+            "src": "/legacy/images/icons/icon-192.png?v=2",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/legacy/images/icons/icon-512.png",
+            "src": "/legacy/images/icons/icon-512.png?v=2",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/legacy/images/icons/maskable-512.png",
+            "src": "/legacy/images/icons/maskable-512.png?v=2",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
@@ -42,7 +42,7 @@
             "url": "/legacy/index.html?essentiel=1&source=app",
             "icons": [
                 {
-                    "src": "/legacy/images/icons/icon-192.png",
+                    "src": "/legacy/images/icons/icon-192.png?v=2",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -55,7 +55,7 @@
             "url": "/legacy/jeux.html?source=app",
             "icons": [
                 {
-                    "src": "/legacy/images/icons/icon-192.png",
+                    "src": "/legacy/images/icons/icon-192.png?v=2",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -68,7 +68,7 @@
             "url": "/legacy/sortir.html?source=app",
             "icons": [
                 {
-                    "src": "/legacy/images/icons/icon-192.png",
+                    "src": "/legacy/images/icons/icon-192.png?v=2",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -81,7 +81,7 @@
             "url": "/legacy/lectures.html?source=app",
             "icons": [
                 {
-                    "src": "/legacy/images/icons/icon-192.png",
+                    "src": "/legacy/images/icons/icon-192.png?v=2",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
