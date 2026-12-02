@@ -17792,3 +17792,11 @@ html.has-ptr {
     color: inherit;
     text-decoration: underline;
 }
+
+/* Boutons Gras / Italique de l'éditeur */
+.admin-format-button {
+    min-width: 40px;
+    padding-inline: 12px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1rem;
+}

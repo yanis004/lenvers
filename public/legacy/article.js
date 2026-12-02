@@ -215,21 +215,41 @@
 
     // Texte avec liens : « [mots](https://adresse) » devient un lien cliquable.
     // Construit élément par élément (jamais d'HTML injecté) ; seuls http(s) sont acceptés.
-    function appendRichText(parent, text) {
-        const pattern = /\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)\)/g;
+    // Mise en forme saisie dans l'administration : [mots](https://lien), **gras**, *italique*.
+    // Elles se combinent (lien en gras, italique dans un gras…). Un astérisque isolé reste tel quel.
+    // Ordre des cas : lien, gras + italique (***…***), gras (**…**), italique (*…*, qui peut contenir du **gras**).
+    const RICH = new RegExp([
+        String.raw`\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)\)`,
+        String.raw`\*\*\*(?=[^\s*])([^\n]*?[^\s*])\*\*\*`,
+        String.raw`\*\*(?=[^\s*])([^\n]*?[^\s*])\*\*`,
+        String.raw`\*(?=[^\s*])((?:\*\*[^*\n]+?\*\*|[^*\n])*?[^\s*])\*(?!\*)`
+    ].join("|"), "g");
+    function appendRichText(parent, text, depth = 0) {
+        text = String(text);
         let last = 0;
-        for (const match of String(text).matchAll(pattern)) {
+        for (const match of text.matchAll(RICH)) {
             if (match.index > last) parent.append(text.slice(last, match.index));
-            const link = document.createElement("a");
-            link.textContent = match[1];
-            link.href = match[2];
-            try {
-                if (new URL(match[2]).host !== window.location.host) {
-                    link.target = "_blank";
-                    link.rel = "noopener noreferrer";
-                }
-            } catch { /* adresse déjà validée par le motif */ }
-            parent.append(link);
+            let node;
+            let target;
+            if (match[1] !== undefined) {
+                node = target = document.createElement("a");
+                node.href = match[2];
+                try {
+                    if (new URL(match[2]).host !== window.location.host) {
+                        node.target = "_blank";
+                        node.rel = "noopener noreferrer";
+                    }
+                } catch { /* adresse déjà validée par le motif */ }
+            } else if (match[3] !== undefined) {
+                node = document.createElement("strong");
+                target = node.appendChild(document.createElement("em"));
+            } else {
+                node = target = document.createElement(match[4] !== undefined ? "strong" : "em");
+            }
+            const inner = match[1] ?? match[3] ?? match[4] ?? match[5];
+            if (depth < 3) appendRichText(target, inner, depth + 1);
+            else target.textContent = inner;
+            parent.append(node);
             last = match.index + match[0].length;
         }
         if (last < text.length) parent.append(text.slice(last));

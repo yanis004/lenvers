@@ -300,6 +300,56 @@
         }
     }
 
+    // ── Gras **mots** et italique *mots* ──
+    // Entoure la sélection (sans ses espaces de bord) ; si elle est déjà entourée, retire la mise en forme.
+    // Sans sélection, insère un texte d'exemple sélectionné, à remplacer en tapant.
+    function toggleFormat(area, marker, placeholder) {
+        let start = area.selectionStart;
+        let end = area.selectionEnd;
+        const value = area.value;
+        while (start < end && /\s/.test(value[start])) start += 1;
+        while (end > start && /\s/.test(value[end - 1])) end -= 1;
+        const size = marker.length;
+        // Astérisques collés à la sélection : « **mot** » (2) est en gras, « *mot* » (1) en italique,
+        // « ***mot*** » (3) les deux. Gras présent si 2 ou plus, italique si nombre impair.
+        let runBefore = 0;
+        while (value[start - 1 - runBefore] === "*") runBefore += 1;
+        let runAfter = 0;
+        while (value[end + runAfter] === "*") runAfter += 1;
+        const wrapped = size === 2
+            ? runBefore >= 2 && runAfter >= 2
+            : runBefore % 2 === 1 && runAfter % 2 === 1;
+        if (start < end && wrapped) {
+            area.value = value.slice(0, start - size) + value.slice(start, end) + value.slice(end + size);
+            area.setSelectionRange(start - size, end - size);
+        } else if (start < end) {
+            const selected = value.slice(start, end);
+            area.value = value.slice(0, start) + marker + selected + marker + value.slice(end);
+            area.setSelectionRange(start + size, end + size);
+        } else {
+            area.value = value.slice(0, start) + marker + placeholder + marker + value.slice(start);
+            area.setSelectionRange(start + size, start + size + placeholder.length);
+        }
+        area.focus();
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    }
+    const formatTarget = () => (lastTextArea && document.body.contains(lastTextArea) ? lastTextArea : fields.content);
+    document.getElementById("insert-bold")?.addEventListener("click", () => toggleFormat(formatTarget(), "**", "texte en gras"));
+    document.getElementById("insert-italic")?.addEventListener("click", () => toggleFormat(formatTarget(), "*", "texte en italique"));
+    // Raccourcis clavier dans le contenu et les encadrés : Ctrl+B (gras), Ctrl+I (italique) ; ⌘ sur Mac.
+    form.addEventListener("keydown", (event) => {
+        const area = event.target;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+        if (area !== fields.content && !area.classList?.contains("admin-box-text")) return;
+        const key = event.key.toLowerCase();
+        if (key !== "b" && key !== "i") return;
+        event.preventDefault();
+        lastTextArea = area;
+        if (key === "b") toggleFormat(area, "**", "texte en gras");
+        else toggleFormat(area, "*", "texte en italique");
+    });
+
     insertLinkButton.addEventListener("click", () => {
         const area = lastTextArea && document.body.contains(lastTextArea) ? lastTextArea : fields.content;
         const start = area.selectionStart;
