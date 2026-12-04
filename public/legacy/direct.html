@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Styles en premier, et bloquants : rien ne s'affiche sans eux (ils déclarent aussi les transitions entre pages). -->
+    <link rel="stylesheet" href="style.css" blocking="render">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script>(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add("ios-app");var v=document.querySelector("meta[name=viewport]");if(v&&v.content.indexOf("viewport-fit")<0)v.content+=", viewport-fit=cover"})()</script>
     <meta name="theme-color" content="#D3E4F1">
@@ -29,8 +31,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script>(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap";var s=false;try{s=localStorage.getItem("lenvers.fonts")==="1"}catch(e){}if(s){l.setAttribute("blocking","render")}else{l.media="print";l.onload=function(){l.media="all";try{localStorage.setItem("lenvers.fonts","1")}catch(e){}}}document.head.appendChild(l)})()</script><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap"></noscript>
+    <!-- L'affichage attend la fin de l'en-tête (repère « page-ready » juste avant le contenu). -->
     <link rel="expect" href="#page-ready" blocking="render">
-    <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
     <script src="intro.js"></script>
@@ -86,6 +88,8 @@
         <a href="rubrique.html?cat=sports">Sports</a>
     </nav>
 
+    <!-- Fin de l'en-tête : l'affichage peut commencer (styles et en-tête prêts). -->
+    <div id="page-ready" hidden></div>
     <main class="container live-page" id="main">
         <nav class="breadcrumb" aria-label="Fil d’Ariane">
             <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
@@ -119,6 +123,5 @@
     <script src="direct.js"></script>
     <script src="experience.js"></script>
     <script src="vitrine.js"></script>
-    <div id="page-ready" hidden></div>
 </body>
 </html>

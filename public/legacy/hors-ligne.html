@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- Styles en premier, et bloquants : rien ne s'affiche sans eux (ils déclarent aussi les transitions entre pages). -->
+    <link rel="stylesheet" href="style.css" blocking="render">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script>(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add("ios-app");var v=document.querySelector("meta[name=viewport]");if(v&&v.content.indexOf("viewport-fit")<0)v.content+=", viewport-fit=cover"})()</script>
     <meta name="theme-color" content="#D3E4F1">
@@ -10,10 +12,12 @@
     <title>Hors connexion — L’envers</title>
     <script src="theme.js"></script>
     <link rel="icon" type="image/png" href="images/favicon.png?v=2">
+    <!-- L'affichage attend la fin de l'en-tête (repère « page-ready » juste avant le contenu). -->
     <link rel="expect" href="#page-ready" blocking="render">
-    <link rel="stylesheet" href="style.css">
 </head>
 <body class="offline-page">
+    <!-- Fin de l'en-tête : l'affichage peut commencer (styles et en-tête prêts). -->
+    <div id="page-ready" hidden></div>
     <main class="offline-card">
         <span class="logo-img offline-logo" aria-hidden="true"></span>
         <p class="sur-titre">Hors connexion</p>
@@ -27,6 +31,5 @@
     </main>
     <script src="experience.js"></script>
     <script src="vitrine.js"></script>
-    <div id="page-ready" hidden></div>
 </body>
 </html>

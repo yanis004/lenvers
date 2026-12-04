@@ -58,7 +58,8 @@
     // Pastille d'état au-dessus de la une : le site est vivant (articles publiés aujourd'hui).
     function renderStatus(hero) {
         document.querySelector(".une-status")?.remove();
-        const dayKey = (value) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(value));
+        const dayFormat = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
+        const dayKey = (value) => dayFormat.format(new Date(value));
         const today = dayKey(Date.now());
         const stamps = homeArticles.map((article) => Date.parse(article.dateISO || article.date)).filter(Number.isFinite);
         if (!stamps.length) return;
@@ -350,6 +351,6 @@
     }
     };
 
-    // Script en fin de page : la une est dessinée avant le premier affichage (voir « page-ready »).
+    // Script en fin de page : la une est dessinée dès que possible (squelettes animés en attendant).
     render();
 })();

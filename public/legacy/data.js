@@ -399,8 +399,9 @@ const previousVisit = (() => {
     }
 })();
 
+const PARIS_DAY_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" });
 function parisDayNumber(date) {
-    const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(date).split("-").map(Number);
+    const [y, m, d] = PARIS_DAY_FORMAT.format(date).split("-").map(Number);
     return Date.UTC(y, m - 1, d) / 86400000;
 }
 

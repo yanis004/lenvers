@@ -478,7 +478,7 @@
         return link;
     }
 
-    // Le script est en fin de page : tout ce qu'il remplit existe déjà. On affiche l'article tout de suite
-    // (avant le premier affichage, voir « page-ready » dans article.html) : pas de texte d'attente qui saute.
+    // Le script est en fin de page : tout ce qu'il remplit existe déjà. On affiche l'article
+    // dès que possible ; en attendant, des squelettes animés occupent la place (classe « data-pending »).
     render();
 })();

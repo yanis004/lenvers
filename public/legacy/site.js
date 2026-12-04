@@ -112,7 +112,8 @@
         games.textContent = "Jeux";
         if (location.pathname.endsWith("/jeux.html")) games.classList.add("active");
         nav.append(games);
-        centerActiveRubric();
+        // Mesure à la prochaine image : pas de calcul de mise en page forcé pendant le chargement.
+        window.requestAnimationFrame(centerActiveRubric);
     }
 
     // Ruban des rubriques sur mobile : la rubrique ouverte est ramenée au centre.
@@ -281,9 +282,15 @@
         // Recherche insensible aux accents et à la casse : « societe » trouve « Société ».
         // Le repli se fait caractère par caractère pour garder les positions alignées
         // avec le texte d'origine (utile pour le surlignage).
+        const foldCache = new Map();
         const foldChar = (char) => {
-            const folded = char.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
-            return folded.length === 1 ? folded : char;
+            let folded = foldCache.get(char);
+            if (folded === undefined) {
+                const plain = char.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
+                folded = plain.length === 1 ? plain : char;
+                foldCache.set(char, folded);
+            }
+            return folded;
         };
         const fold = (text) => String(text ?? "").split("").map(foldChar).join("");
 
@@ -1498,19 +1505,23 @@
             window.requestAnimationFrame(() => heroPhoto.classList.add("hero-reveal"));
 
             let parallaxTicking = false;
+            let heroVisible = true;
             const updateHeroParallax = () => {
+                parallaxTicking = false;
+                if (!heroVisible) return;
                 const bounds = heroPhoto.getBoundingClientRect();
                 const distanceFromCenter = bounds.top + bounds.height / 2 - window.innerHeight / 2;
                 const offset = Math.max(-20, Math.min(20, distanceFromCenter * -0.05));
                 heroPhoto.style.transform = `translateY(${offset}px)`;
-                parallaxTicking = false;
             };
+            new IntersectionObserver((entries) => { heroVisible = entries.some((entry) => entry.isIntersecting); }).observe(heroPhoto);
             window.addEventListener("scroll", () => {
-                if (parallaxTicking) return;
+                if (parallaxTicking || !heroVisible) return;
                 parallaxTicking = true;
                 window.requestAnimationFrame(updateHeroParallax);
             }, { passive: true });
-            updateHeroParallax();
+            // Première position calculée après le premier affichage (pas pendant le chargement).
+            window.addEventListener("load", () => window.requestAnimationFrame(updateHeroParallax), { once: true });
         }
     };
 

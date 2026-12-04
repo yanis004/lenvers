@@ -1001,7 +1001,6 @@ html.menu-open body {
 @keyframes live-pulse {
     50% {
         opacity: 0.35;
-        box-shadow: 0 0 0 0.12em rgba(255, 65, 75, 0.24);
     }
 }
 
@@ -5634,6 +5633,8 @@ button:active:not(:disabled),
 }
 
 .radio-dock.is-playing .radio-eq i {
+    height: 100%;
+    transform-origin: bottom;
     animation: radio-eq 900ms ease-in-out infinite alternate;
 }
 
@@ -5642,8 +5643,8 @@ button:active:not(:disabled),
 .radio-eq i:nth-child(4) { animation-delay: -150ms; }
 
 @keyframes radio-eq {
-    from { height: 20%; }
-    to { height: 100%; }
+    from { transform: scaleY(0.2); }
+    to { transform: scaleY(1); }
 }
 
 .radio-select {
@@ -18061,9 +18062,8 @@ html.pv-open body {
 }
 
 @keyframes island-pulse {
-    0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); }
-    70% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.78); }
 }
 
 .island-tag {
@@ -18896,4 +18896,28 @@ html.ios-app .site-scroll-progress {
     .rub-track > .rub-card:active {
         transform: none;
     }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   15 · Fluidité : le flou d'arrière-plan (« verre ») est réservé à ce qui reste fixe à l'écran
+   (en-tête, barre d'onglets, barre d'actions, panneaux). Sur ce qui défile avec la page,
+   ou sur un bouton déjà posé dans l'en-tête flouté, il coûte à chaque image sans se voir.
+   ════════════════════════════════════════════════════════════════════════ */
+.main-header .menu-btn,
+.main-header .search-toggle,
+.main-header .theme-toggle,
+.main-nav,
+.essentiel-btn,
+.une-status,
+.save-btn,
+.card-category,
+.short-duration,
+.short-play {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Sur une photo, sans flou : un fond un peu plus couvrant pour que le marque-page reste net. */
+.save-btn:not(.save-btn-inline) {
+    background-color: color-mix(in srgb, var(--paper) 90%, transparent);
 }

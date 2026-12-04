@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Styles en premier, et bloquants : rien ne s'affiche sans eux (ils déclarent aussi les transitions entre pages). -->
+    <link rel="stylesheet" href="style.css" blocking="render">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script>(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add("ios-app");var v=document.querySelector("meta[name=viewport]");if(v&&v.content.indexOf("viewport-fit")<0)v.content+=", viewport-fit=cover"})()</script>
     <meta name="theme-color" content="#D3E4F1">
@@ -28,8 +30,8 @@
     <meta name="apple-mobile-web-app-title" content="L’envers">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <!-- L'affichage attend la fin de l'en-tête (repère « page-ready » juste avant le contenu). -->
     <link rel="expect" href="#page-ready" blocking="render">
-    <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
     <script src="intro.js"></script>
@@ -85,6 +87,8 @@
         <a href="rubrique.html?cat=sports">Sports</a>
     </nav>
 
+    <!-- Fin de l'en-tête : l'affichage peut commencer (styles et en-tête prêts). -->
+    <div id="page-ready" hidden></div>
     <main class="container" id="main">
         <!-- FIL D'ARIANE ET TITRE DE RUBRIQUE -->
         <div class="rubrique-header">
@@ -197,6 +201,5 @@
     <script src="agenda.js"></script>
     <script src="experience.js"></script>
     <script src="vitrine.js"></script>
-    <div id="page-ready" hidden></div>
 </body>
 </html>

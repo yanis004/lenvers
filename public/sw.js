@@ -4,7 +4,7 @@
 // — Photos d'articles allégées (/api/img, adresses versionnées) : cache d'abord, gardées pour le hors ligne.
 // — Articles enregistrés dans « Mes lectures » : copie complète dans « lenvers-saved » (gardée entre versions).
 // — Autres API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v17";
+const VERSION = "lenvers-v18";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = "lenvers-images"; // adresses versionnées : jamais périmées, gardées entre versions

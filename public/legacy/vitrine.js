@@ -547,12 +547,14 @@
         let feed = Array.isArray(window.lenversLiveFeed) ? window.lenversLiveFeed : [];
         const clock = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
         const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
-        const dayKey = (date) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(date);
+        const dayFormat = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
+        const dayKey = (date) => dayFormat.format(date);
         const when = (iso) => {
             const date = new Date(iso);
             if (Number.isNaN(date.getTime())) return "";
-            if (dayKey(date) === dayKey(new Date())) return clock.format(date);
-            if (dayKey(date) === dayKey(new Date(Date.now() - 86400000))) return "Hier";
+            const key = dayKey(date);
+            if (key === dayKey(new Date())) return clock.format(date);
+            if (key === dayKey(new Date(Date.now() - 86400000))) return "Hier";
             return day.format(date).replace(".", "");
         };
         const renderFil = () => {

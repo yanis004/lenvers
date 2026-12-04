@@ -19,7 +19,8 @@
     const known = new Set();
     const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
     const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
-    const dayKey = (iso) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(iso));
+    const dayKeyFormat = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
+    const dayKey = (iso) => dayKeyFormat.format(new Date(iso));
 
     // Texte avec liens « [mots](https://…) » et retours à la ligne, sans jamais injecter d'HTML.
     function appendRich(parent, text) {

@@ -78,6 +78,7 @@
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || `Fil d’info indisponible (${response.status}).`);
             const items = Array.isArray(result.items) ? result.items : [];
+            await new Promise((resolve) => (window.requestIdleCallback ? window.requestIdleCallback(resolve, { timeout: 1500 }) : window.setTimeout(resolve, 200)));
             render(items);
             // Partagé avec la colonne « Le fil » de l'accueil sur ordinateur (vitrine.js).
             window.lenversLiveFeed = items;
