@@ -255,6 +255,37 @@
         if (last < text.length) parent.append(text.slice(last));
     }
 
+    // Paragraphe ; ses lignes « * », « - » ou « • » deviennent une vraie liste à puces.
+    function appendParagraph(parent, text) {
+        const lines = String(text).split("\n").map((line) => line.trim()).filter(Boolean);
+        const isItem = (line) => /^[*\-•]\s+\S/.test(line);
+        if (!lines.some(isItem)) {
+            const paragraph = document.createElement("p");
+            appendRichText(paragraph, lines.join(" "));
+            parent.append(paragraph);
+            return;
+        }
+        let list = null;
+        lines.forEach((line) => {
+            if (isItem(line)) {
+                if (!list) {
+                    list = document.createElement("ul");
+                    list.className = "article-list";
+                    parent.append(list);
+                }
+                const item = document.createElement("li");
+                appendRichText(item, line.replace(/^[*\-•]\s+/, ""));
+                list.append(item);
+            } else {
+                list = null;
+                const paragraph = document.createElement("p");
+                appendRichText(paragraph, line);
+                parent.append(paragraph);
+            }
+        });
+    }
+
+
     body.replaceChildren();
     const boxes = article.sections.filter((section) => section.encadre);
     article.sections.filter((section) => !section.encadre).forEach((section) => {
@@ -309,9 +340,7 @@
                 sectionElement.append(block);
                 return;
             }
-            const paragraph = document.createElement("p");
-            appendRichText(paragraph, text);
-            sectionElement.append(paragraph);
+            appendParagraph(sectionElement, text);
         });
         body.append(sectionElement);
     });
@@ -327,11 +356,7 @@
             heading.textContent = titre;
             aside.append(heading);
         }
-        box.paragraphes.forEach((text) => {
-            const paragraph = document.createElement("p");
-            appendRichText(paragraph, text);
-            aside.append(paragraph);
-        });
+        box.paragraphes.forEach((text) => appendParagraph(aside, text));
         body.append(aside);
     });
 

@@ -146,7 +146,10 @@
                 current = { titre: "", paragraphes: [] };
                 sections.push(current);
             }
-            current.paragraphes.push(lines.join(" "));
+            // Liste à puces (lignes « * », « - » ou « • ») : les retours à la ligne sont gardés,
+            // sinon les lignes d'un même paragraphe sont recollées.
+            const isList = lines.some((line) => /^[*\-•]\s+\S/.test(line));
+            current.paragraphes.push(lines.join(isList ? "\n" : " "));
         });
 
         const complete = sections.filter((section, index) => (section.titre || index === 0) && section.paragraphes.length);
