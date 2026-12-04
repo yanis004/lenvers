@@ -46,9 +46,38 @@
         if (root.tagName === "IMG") blurUp(root);
         root.querySelectorAll?.("img[src*='/api/img/']").forEach(blurUp);
     };
+
+    // ── 1 bis. Couleur de rubrique sur chaque lien d'article ──────────────
+    // Le lien reçoit data-cat (politique, sports…) : le CSS colore l'étiquette de rubrique qu'il contient.
+    let categoryBySlug = null;
+    const categoryOf = (slug) => {
+        if (!categoryBySlug) {
+            const list = typeof homeArticles !== "undefined" ? homeArticles : [];
+            if (!list.length) return "";
+            categoryBySlug = new Map(list.map((article) => [article.slug, article.categoryKey]));
+        }
+        return categoryBySlug.get(slug) || "";
+    };
+    window.addEventListener("lenvers:data-loaded", () => { categoryBySlug = null; scanLinks(document); });
+    const tagLink = (link) => {
+        if (link.dataset.cat) return;
+        const slug = (link.getAttribute("href") || "").match(/[?&]slug=([^&#]+)/)?.[1];
+        const key = slug ? categoryOf(decodeURIComponent(slug)) : "";
+        if (key) link.dataset.cat = key;
+    };
+    function scanLinks(root) {
+        if (root.tagName === "A" && root.matches("a[href*='article.html?slug=']")) tagLink(root);
+        root.querySelectorAll?.("a[href*='article.html?slug=']").forEach(tagLink);
+    }
+
     scanImages(document);
+    Promise.resolve(window.siteDataReady).then(() => scanLinks(document));
     new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => mutation.addedNodes.forEach((node) => { if (node.nodeType === 1) scanImages(node); }));
+        mutations.forEach((mutation) => mutation.addedNodes.forEach((node) => {
+            if (node.nodeType !== 1) return;
+            scanImages(node);
+            scanLinks(node);
+        }));
     }).observe(document.documentElement, { childList: true, subtree: true });
 
     // ── 2. Photo en plein écran ───────────────────────────────────────────

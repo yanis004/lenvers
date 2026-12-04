@@ -44,7 +44,8 @@
         <div class="region-map-chips" role="group" aria-label="Villes citées"></div>
         <div class="region-map-canvas" hidden></div>
         <p class="region-map-credit" hidden>Fond de carte © contributeurs OpenStreetMap · position au centre de chaque ville.</p>`;
-    header.after(section);
+    // L'actualité d'abord : la carte et l'agenda viennent après les articles de la rubrique.
+    (document.getElementById("rub-collection") || header).after(section);
 
     // « Sortir à Lille » a sa place dans la rubrique Région : bloc des 7 prochains jours (agenda.js)
     // et lien vers l'agenda complet, toujours visible.

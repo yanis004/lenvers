@@ -445,18 +445,30 @@
 
     const related = document.getElementById("related-articles");
     related.replaceChildren();
-    // D'abord la même rubrique (les plus récents), puis on complète avec les autres articles récents.
-    const others = homeArticles.filter((item) => item.slug !== article.slug);
+    const others = homeArticles.filter((item) => item.slug !== article.slug && item.isPublished !== false);
     const sameSection = others.filter((item) => item.categoryKey && item.categoryKey === article.categoryKey);
-    const picks = [...sameSection, ...others.filter((item) => !sameSection.includes(item))].slice(0, 3);
-    picks.forEach((item) => related.append(createRelatedCard(item)));
+    const recent = (a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
+    // « La suite » (fin d'article, reading.js) : l'article suivant, puis les plus récents de la même rubrique,
+    // puis les plus récents du site. Un seul endroit décide, pour qu'aucun article n'apparaisse deux fois.
+    const suite = [];
+    const addTo = (list, item, max) => { if (item && list.length < max && !list.some((chosen) => chosen.slug === item.slug)) list.push(item); };
+    addTo(suite, sameSection[0] || others[0], 3);
+    [...sameSection].sort(recent).forEach((item) => addTo(suite, item, 3));
+    [...others].sort(recent).forEach((item) => addTo(suite, item, 3));
+    window.currentArticleSuite = suite;
+    // « Ailleurs sur L'envers » : trois articles récents d'autres rubriques, jamais ceux de « La suite ».
+    const elsewhere = [];
+    const taken = (item) => suite.some((chosen) => chosen.slug === item.slug);
+    [...others].sort(recent).filter((item) => item.categoryKey !== article.categoryKey && !taken(item)).forEach((item) => addTo(elsewhere, item, 3));
+    [...others].sort(recent).filter((item) => !taken(item)).forEach((item) => addTo(elsewhere, item, 3));
+    elsewhere.forEach((item) => related.append(createRelatedCard(item)));
+    related.closest(".related-articles")?.toggleAttribute("hidden", !elsewhere.length);
     const relatedTitle = document.getElementById("related-title");
-    if (relatedTitle) {
-        const sectionName = article.categoryTitle || article.categorie;
-        relatedTitle.textContent = sameSection.length >= 2 && sectionName ? `Aussi en ${sectionName}` : "À découvrir aussi";
-    }
+    if (relatedTitle) relatedTitle.textContent = "Ailleurs sur L’envers";
     if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
     // Signal pour les outils de lecture (écoute, taille du texte, fin d'article…).
+    // Couleur de la rubrique pour la page (étiquette, point, barre de lecture).
+    if (article.categoryKey) document.documentElement.dataset.cat = article.categoryKey;
     window.currentArticle = article;
     window.currentArticleNext = sameSection[0] || others[0] || null;
     window.dispatchEvent(new CustomEvent("lenvers:article-ready", { detail: { article } }));

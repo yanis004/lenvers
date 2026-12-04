@@ -510,9 +510,14 @@
         const recent = (a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
         const picks = [];
         const pick = (item) => { if (item && !picks.some((chosen) => chosen.slug === item.slug) && picks.length < 3) picks.push(item); };
-        pick(next && pool.find((item) => item.slug === next.slug));
-        pool.filter((item) => item.categoryKey === article.categoryKey).sort(recent).forEach(pick);
-        [...pool].sort(recent).forEach(pick);
+        // Sélection faite par article.js (« Ailleurs sur L'envers » prend d'autres articles) ; sinon, même logique ici.
+        if (Array.isArray(window.currentArticleSuite) && window.currentArticleSuite.length) {
+            window.currentArticleSuite.forEach(pick);
+        } else {
+            pick(next && pool.find((item) => item.slug === next.slug));
+            pool.filter((item) => item.categoryKey === article.categoryKey).sort(recent).forEach(pick);
+            [...pool].sort(recent).forEach(pick);
+        }
         if (picks.length) {
             const done = el("section", { className: "end-reco", ariaLabel: "Continuer la lecture" });
             const sameCategory = picks.every((item) => item.categoryKey === article.categoryKey);

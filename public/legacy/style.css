@@ -18921,3 +18921,146 @@ html.ios-app .site-scroll-progress {
 .save-btn:not(.save-btn-inline) {
     background-color: color-mix(in srgb, var(--paper) 90%, transparent);
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   16 · Glow-up : une seule échelle de titres, rubrique en grille, cartes épurées,
+        une couleur d'accent par rubrique (partout où une rubrique est nommée)
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Échelle des titres : page (Région, Rechercher…), section (Dernières infos…), bloc (La carte…) ── */
+:root {
+    --title-page: clamp(2.3rem, 1.6rem + 3vw, 4.25rem);
+    --title-section: clamp(1.8rem, 1.2rem + 2.4vw, 2.85rem);
+    --title-block: clamp(1.3rem, 1rem + 1.2vw, 1.9rem);
+}
+
+#rubrique-title,
+h1.search-page-title,
+h1.section-title-header {
+    font-size: var(--title-page);
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+}
+
+#fil-title,
+#articles-title,
+#agenda-home-title,
+#videos-title,
+#poll-title,
+#related-title,
+#newsletter-title,
+.rub-title-row h2,
+.explore-section h2 {
+    color: var(--ink);
+    font-size: var(--title-section);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+}
+
+/* Titres posés sur un fond bordeaux : ils restent clairs. */
+.fil-matin #fil-title,
+.footer-top #newsletter-title,
+.explore-section h2 {
+    color: inherit;
+}
+
+#region-map-title,
+#podcast-title,
+.end-reco-title {
+    font-size: var(--title-block);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+}
+
+/* ── Cartes : toute la carte est cliquable, le « Lire → » répété disparaît ── */
+.fil-card-link,
+.rub-card-more {
+    display: none !important;
+}
+
+/* ── Rubrique sur tablette et ordinateur : tous les articles en grille, sans flèches ── */
+@media (min-width: 641px) {
+    .rub-carousel {
+        display: block;
+    }
+
+    .rub-nav {
+        display: none !important;
+    }
+
+    .rub-carousel .rub-track {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: clamp(16px, 1.8vw, 24px);
+        overflow: visible;
+        padding: 6px 0 18px;
+        scroll-snap-type: none;
+    }
+
+    .rub-track > .rub-card {
+        width: auto;
+    }
+}
+
+/* ── Une couleur par rubrique : étiquettes des cartes, page rubrique, article ── */
+:root,
+[data-cat] {
+    --cat: #73272d;
+}
+
+[data-cat="international"], :root[data-rubrique="international"] { --cat: #2f5d8a; }
+[data-cat="societe"], :root[data-rubrique="societe"] { --cat: #1f6f6a; }
+[data-cat="economie"], :root[data-rubrique="economie"] { --cat: #a35a14; }
+[data-cat="culture"], :root[data-rubrique="culture"] { --cat: #6b3f8f; }
+[data-cat="region"], :root[data-rubrique="region"] { --cat: #5c6b22; }
+[data-cat="sports"], :root[data-rubrique="sports"] { --cat: #b8322a; }
+[data-cat="planete"], :root[data-rubrique="planete"] { --cat: #2e7d4f; }
+
+/* Teinte du texte : la couleur telle quelle en clair, éclaircie en sombre (lisible sur fond nuit). */
+:root,
+[data-cat] {
+    --cat-ink: var(--cat);
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] [data-cat] {
+    --cat-ink: color-mix(in srgb, var(--cat) 52%, #fff);
+}
+
+[data-cat] .tag-category,
+[data-cat] .une-item-category,
+[data-cat] .end-reco-tag,
+.fil-card[data-cat] .card-category,
+[data-cat] .rub-card-badge,
+:root[data-cat] #article-category-link {
+    color: var(--cat-ink);
+}
+
+/* Un point de la couleur de la rubrique devant son nom (hors étiquettes posées sur les photos). */
+[data-cat] .tag-category::before,
+[data-cat] .une-item-category::before,
+[data-cat] .end-reco-tag::before,
+:root[data-cat] #article-category-link::before {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 0.45em;
+    border-radius: 50%;
+    background: var(--cat);
+    content: "";
+    vertical-align: 0.08em;
+}
+
+/* Article : la barre de lecture prend la couleur de la rubrique. */
+:root[data-cat] .reading-progress span {
+    background: var(--cat);
+}
+
+/* Étiquettes posées sur les photos du bloc « Dernières infos » : fond clair dans les deux thèmes,
+   donc couleur pleine de la rubrique (la teinte éclaircie du mode sombre y serait illisible). */
+.fil-card[data-cat] .card-category {
+    color: var(--cat);
+}
