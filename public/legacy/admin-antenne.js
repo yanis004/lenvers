@@ -212,18 +212,24 @@
 
     $("live-create-form").addEventListener("submit", async (event) => {
         event.preventDefault();
+        const notify = $("live-new-notify")?.checked === true;
+        if (notify && !window.confirm("Envoyer aussi une notification sur les téléphones des lecteurs abonnés ?")) return;
         const button = event.submitter;
         if (button) button.disabled = true;
         try {
             const result = await send("/api/admin/live", "POST", {
                 action: "create",
                 title: $("live-new-title").value,
-                description: $("live-new-desc").value
+                description: $("live-new-desc").value,
+                notify
             });
             event.target.reset();
             $("live-new-wrap").open = false;
             await loadLive(result.event.id);
-            say(liveStatus, "Direct ouvert : le bandeau « En direct » apparaît sur le site sous une minute.");
+            const pushNote = !result.push ? ""
+                : result.push.error ? ` Notification : ${result.push.error}`
+                : ` Notification envoyée à ${result.push.sent} appareil${result.push.sent > 1 ? "s" : ""}.`;
+            say(liveStatus, `Direct ouvert : il apparaît sur le site sous une minute (pastille sur iPhone, bandeau ailleurs).${pushNote}`, result.push?.error ? "error" : "info");
             liveText.focus();
         } catch (error) {
             if (!showSetup(error.message)) say(liveStatus, error.message, "error");

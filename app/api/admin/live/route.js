@@ -1,4 +1,5 @@
-import { requireAdmin } from "../../../../lib/supabase/server";
+import { requireAdmin, createServiceSupabaseClient } from "../../../../lib/supabase/server";
+import { sendPushToAll, pushTableMissing } from "../../../../lib/push";
 import { slugify } from "../../../../lib/articles";
 import { mapLiveEvent, mapLivePost, tableMissing, ANTENNE_MIGRATION_MESSAGE } from "../../../../lib/antenne";
 
@@ -51,7 +52,24 @@ export async function POST(request) {
         const { data, error } = await db.from("live_events")
             .insert({ slug, title, description: description || null, status: "live" }).select("*").single();
         if (error) return failure(error, "Directs : création impossible.");
-        return Response.json({ event: mapLiveEvent(data) }, { status: 201 });
+        // Notification facultative aux abonnés des alertes (comme pour l'alerte info).
+        let push = null;
+        if (body.notify === true) {
+            try {
+                push = await sendPushToAll(createServiceSupabaseClient(), {
+                    title: "En direct · L’envers",
+                    body: title,
+                    url: `/legacy/direct.html?slug=${encodeURIComponent(slug)}`,
+                    tag: `direct-${slug}`
+                });
+            } catch (pushError) {
+                push = { error: pushError?.code === "CONFIG" ? pushError.message
+                    : pushTableMissing(pushError) ? "Table des notifications manquante (migration 202611220001)."
+                    : "Notification non envoyée." };
+                if (!push.error.startsWith("Notifications non configurées")) console.error("Direct : notification impossible.", pushError);
+            }
+        }
+        return Response.json({ event: mapLiveEvent(data), push }, { status: 201 });
     }
 
     if (body.action === "post") {

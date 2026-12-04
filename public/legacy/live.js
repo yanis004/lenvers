@@ -77,7 +77,11 @@
             const response = await fetch("/api/live-feed", { cache: "no-store" });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || `Fil d’info indisponible (${response.status}).`);
-            render(Array.isArray(result.items) ? result.items : []);
+            const items = Array.isArray(result.items) ? result.items : [];
+            render(items);
+            // Partagé avec la colonne « Le fil » de l'accueil sur ordinateur (vitrine.js).
+            window.lenversLiveFeed = items;
+            window.dispatchEvent(new CustomEvent("lenvers:live-feed", { detail: items }));
         } catch (error) {
             console.warn("Fil d’info indisponible.", error);
             if (!track.children.length) ticker.hidden = true;

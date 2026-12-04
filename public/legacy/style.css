@@ -17800,3 +17800,931 @@ html.has-ptr {
     font-family: Georgia, "Times New Roman", serif;
     font-size: 1rem;
 }
+
+/* ── Barre d'onglets : bulle manipulable au doigt (glisser pour changer d'onglet) ── */
+@media (max-width: 800px) {
+    .tab-bar {
+        /* Le doigt glisse la bulle au lieu de faire défiler la page ou de sélectionner du texte. */
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .tab-bar.is-dragging .tab-bar-glider {
+        opacity: 1;
+        transform: translateX(var(--drag-x, 0px)) scale(1.1, 1.16);
+        /* Suit le doigt presque instantanément, avec juste ce qu'il faut de douceur. */
+        transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease, box-shadow 220ms ease;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35)), rgba(115, 39, 45, 0.12);
+        box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 1), inset 0 0 0 0.5px rgba(115, 39, 45, 0.18),
+                    0 14px 28px -10px rgba(115, 39, 45, 0.5), 0 2px 6px rgba(23, 25, 28, 0.12);
+    }
+
+    :root[data-theme="dark"] .tab-bar.is-dragging .tab-bar-glider {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), rgba(232, 165, 169, 0.16);
+        box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+                    0 14px 28px -10px rgba(0, 0, 0, 0.7);
+    }
+
+    .tab-bar-item.is-hover .tab-bar-icon {
+        transform: translateY(-2px) scale(1.16);
+    }
+
+    .tab-bar-item.is-hover {
+        color: var(--wine);
+    }
+
+    :root[data-theme="dark"] .tab-bar-item.is-hover {
+        color: #f0b9bc;
+    }
+}
+
+@media (max-width: 800px) and (prefers-reduced-motion: reduce) {
+    .tab-bar.is-dragging .tab-bar-glider {
+        transform: translateX(var(--drag-x, 0px));
+        transition: none;
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   12 · Vitrine : photos floues au chargement, photo plein écran, pastille « En direct »,
+        colonne « Le fil », chiffres clés, fin d'article « Tu as tout lu »
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Aperçu flou pendant le chargement d'une photo ── */
+img.lqip {
+    background-color: var(--blue-deep);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+img.lqip-done {
+    animation: lqip-in 480ms ease-out;
+}
+
+@keyframes lqip-in {
+    from { filter: blur(10px) saturate(1.2); }
+    to { filter: none; }
+}
+
+/* ── Photo d'un article en plein écran ── */
+.is-zoomable {
+    cursor: zoom-in;
+}
+
+html.pv-open,
+html.pv-open body {
+    overflow: hidden;
+}
+
+.photo-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.pv-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 6, 8, 0.96);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    opacity: 0;
+    transition: opacity 380ms ease;
+}
+
+.photo-viewer.is-open .pv-backdrop {
+    opacity: 1;
+}
+
+.photo-viewer.is-closing .pv-backdrop {
+    opacity: 0 !important;
+    transition-duration: 300ms;
+}
+
+.pv-img {
+    position: absolute;
+    max-width: none;
+    object-fit: contain;
+    transform-origin: center;
+    will-change: transform;
+}
+
+.pv-close {
+    position: absolute;
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    cursor: pointer;
+}
+
+.pv-close svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+.pv-caption {
+    position: absolute;
+    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 20px;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.pv-caption:empty {
+    display: none;
+}
+
+.pv-hint {
+    position: absolute;
+    top: calc(26px + env(safe-area-inset-top));
+    right: 72px;
+    left: 18px;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.74rem;
+    line-height: 1.35;
+    animation: pv-hint 3.2s ease forwards;
+}
+
+@keyframes pv-hint {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .pv-hint {
+        display: none;
+    }
+}
+
+.pv-close,
+.pv-caption {
+    opacity: 0;
+    transition: opacity 300ms ease 120ms;
+}
+
+.photo-viewer.is-open .pv-close,
+.photo-viewer.is-open .pv-caption {
+    opacity: 1;
+}
+
+.photo-viewer.is-dragging .pv-close,
+.photo-viewer.is-dragging .pv-caption,
+.photo-viewer.is-dragging .pv-hint,
+.photo-viewer.is-closing .pv-close,
+.photo-viewer.is-closing .pv-caption {
+    opacity: 0;
+    transition-delay: 0ms;
+}
+
+/* ── « En direct » / « Alerte info » : pastille façon Dynamic Island ── */
+.island {
+    interpolate-size: allow-keywords; /* largeur qui s'anime entre « ajustée » et « ouverte » (Chrome) */
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    z-index: 40;
+    width: fit-content;
+    max-width: min(88vw, 440px);
+    overflow: hidden;
+    border-radius: 22px;
+    background: #0c0c0e;
+    color: #fff;
+    box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.08) inset;
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px) scale(0.86);
+    transition: opacity 280ms ease, transform 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)),
+                width 520ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)), border-radius 520ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.island.is-in {
+    opacity: 1;
+    transform: translateX(-50%);
+}
+
+.island.is-open {
+    width: min(92vw, 420px);
+    border-radius: 28px;
+}
+
+.island.is-leaving {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.8);
+}
+
+.island-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: min(88vw, 440px);
+    height: 38px;
+    padding: 0 16px 0 13px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 0.82rem/1 var(--font-body);
+    cursor: pointer;
+}
+
+.island-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff3b30;
+    animation: island-pulse 1.6s ease-out infinite;
+}
+
+@keyframes island-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); }
+    70% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+
+.island-tag {
+    flex: none;
+    color: #ff6b61;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.island-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Ouverte : le détail reprend le titre, la ligne du haut ne garde que « ● Direct ». */
+.island.is-open .island-text {
+    display: none;
+}
+
+.island-block:first-child .island-kicker {
+    display: none;
+}
+
+.island-block:first-child {
+    padding-top: 0;
+}
+
+.island-more {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 520ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.island.is-open .island-more {
+    grid-template-rows: 1fr;
+}
+
+.island-inner {
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 18px;
+}
+
+.island-block {
+    padding: 4px 0 16px;
+}
+
+.island-block + .island-block {
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.island-kicker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 6px 0 6px;
+    color: #ff6b61;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.island-title {
+    margin: 0 0 8px;
+    font: 700 1.02rem/1.3 var(--font-display);
+}
+
+.island-latest {
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, 0.74);
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+.island-latest:empty {
+    display: none;
+}
+
+.island-time {
+    color: #fff;
+    font-weight: 700;
+}
+
+.island-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.island-cta,
+.island-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 999px;
+    font: 700 0.82rem/1 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.island-cta {
+    background: #fff;
+    color: #0c0c0e;
+}
+
+.island-secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .island,
+    .island-more {
+        transition: opacity 200ms ease;
+    }
+
+    .island-dot {
+        animation: none;
+    }
+}
+
+/* ── Accueil sur ordinateur : colonne « Le fil » ── */
+.fil-side {
+    display: none;
+}
+
+@media (min-width: 1100px) {
+    .hero-section .une-side {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .fil-side {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 280px;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+    }
+
+    .fil-side-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .fil-side-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        color: var(--wine);
+        font: 800 0.76rem/1 var(--font-body);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .fil-side-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e0322a;
+        animation: island-pulse 1.8s ease-out infinite;
+    }
+
+    .fil-side-updated {
+        color: var(--muted);
+        font-size: 0.72rem;
+    }
+
+    .fil-side-list {
+        flex: 1 1 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0 6px 18px 0;
+        overflow-y: auto;
+        list-style: none;
+        -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+        mask-image: linear-gradient(to bottom, #000 82%, transparent);
+        scrollbar-width: thin;
+    }
+
+    .fil-side-item {
+        display: grid;
+        grid-template-columns: 46px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .fil-side-time {
+        padding-top: 1px;
+        color: var(--wine);
+        font: 800 0.74rem/1.3 var(--font-body);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .fil-side-source {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--muted);
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .is-own .fil-side-source {
+        color: var(--wine);
+    }
+
+    .fil-side-text {
+        display: -webkit-box;
+        overflow: hidden;
+        font-size: 0.86rem;
+        font-weight: 600;
+        line-height: 1.35;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        transition: color 200ms ease;
+    }
+
+    .fil-side-item:hover .fil-side-text,
+    .fil-side-item:focus-visible .fil-side-text {
+        color: var(--wine);
+    }
+}
+
+/* ── Chiffres clés dans les articles ── */
+.article-stats {
+    display: grid;
+    gap: 14px;
+    margin: 30px 0;
+}
+
+.article-stats.is-many {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.article-stat {
+    margin: 0;
+    padding: 22px 24px;
+    border: 1px solid color-mix(in srgb, var(--wine) 18%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--wine) 7%, transparent);
+}
+
+.article-body .article-stat p {
+    margin: 0;
+}
+
+.article-body .article-stat .article-stat-value {
+    color: var(--wine);
+    font: 800 clamp(2.4rem, 7vw, 3.6rem)/1 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.article-body .article-stat .article-stat-label {
+    margin-top: 10px;
+    font-size: 1rem;
+    line-height: 1.45;
+}
+
+/* Pas de lettrine sur un chiffre clé placé en début d'article. */
+.article-body .article-stats .article-stat p:is(.article-stat-value, .article-stat-label)::first-letter {
+    float: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+}
+
+/* ── Fin d'article : « Tu as tout lu ✓ » et la suite en carrousel ── */
+.end-reco {
+    margin-top: 30px;
+}
+
+.end-reco-head {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.end-reco-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    color: var(--wine);
+    font: 800 0.76rem/1 var(--font-body);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.end-reco-check {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--wine);
+    opacity: 0.35;
+    transform: scale(0.6);
+    transition: transform 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)), opacity 300ms ease;
+}
+
+.end-reco-check::after {
+    position: absolute;
+    top: 4px;
+    left: 8px;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2.2px 2.2px 0;
+    content: "";
+    transform: rotate(45deg) scale(0);
+    transition: transform 380ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)) 220ms;
+}
+
+.end-reco.is-done .end-reco-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.end-reco.is-done .end-reco-check::after {
+    transform: rotate(45deg) scale(1);
+}
+
+.end-reco-title {
+    margin: 0;
+    font: 800 clamp(1.35rem, 3.5vw, 1.7rem)/1.15 var(--font-display);
+    letter-spacing: -0.01em;
+}
+
+.end-reco-track {
+    display: grid;
+    grid-auto-columns: 80%;
+    grid-auto-flow: column;
+    gap: 12px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.end-reco-track::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 720px) {
+    .end-reco-track {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        overflow: visible;
+    }
+}
+
+.end-reco-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--paper);
+    color: inherit;
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition: transform 380ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)), box-shadow 380ms ease;
+}
+
+.end-reco-card:active {
+    transform: scale(0.98);
+}
+
+@media (hover: hover) {
+    .end-reco-card:hover {
+        box-shadow: 0 18px 34px -22px rgba(23, 25, 28, 0.45);
+        transform: translateY(-3px);
+    }
+}
+
+.end-reco-media {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--blue-deep);
+}
+
+.end-reco-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.end-reco-copy {
+    display: grid;
+    gap: 6px;
+    padding: 13px 15px 16px;
+}
+
+.end-reco-tag {
+    color: var(--wine);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.end-reco-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font: 700 1rem/1.3 var(--font-display);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.end-reco-meta {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.end-reco-meta:empty {
+    display: none;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   13 · Appli installée sur iPhone / iPad : le site passe sous la barre d'état
+   (heure, batterie en blanc) ; une bande bordeaux les garde lisibles.
+   La classe « ios-app » n'est posée que dans l'appli installée (navigator.standalone).
+   ════════════════════════════════════════════════════════════════════════ */
+html.ios-app {
+    --sat: env(safe-area-inset-top, 0px);
+}
+
+html.ios-app::before {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 220;
+    height: var(--sat);
+    background: #73272d;
+    content: "";
+    pointer-events: none;
+}
+
+html.ios-app[data-theme="dark"]::before {
+    background: #1b0d10;
+}
+
+html.ios-app .main-header {
+    top: var(--sat);
+}
+
+html.ios-app body.is-scrolled .main-header {
+    top: calc(var(--sat) + 8px);
+}
+
+html.ios-app .menu-panel,
+html.ios-app .radio-shell-frame {
+    top: var(--sat);
+}
+
+html.ios-app .site-scroll-progress {
+    top: var(--sat);
+}
+
+@media (max-width: 800px) {
+    html.ios-app .search-panel {
+        top: var(--sat);
+    }
+}
+
+/* ── Pastille accrochée au vrai Dynamic Island (iPhone 14 Pro et suivants, appli installée) ──
+   L'îlot de l'iPhone mesure 126 × 37 points, à 11 points du haut. Repliée, la pastille l'entoure
+   (point rouge à gauche, « Direct » à droite) comme une Activité en direct ; ouverte, elle s'étire
+   vers le bas depuis l'îlot. */
+.island.is-anchored {
+    position: fixed;
+    top: 11px;
+    left: 50%;
+    z-index: 240;
+    width: 196px; /* reste entre l'heure (à gauche) et les icônes réseau / batterie (à droite) */
+    height: 37px;
+    max-width: none;
+    border-radius: 19px;
+    background: #000;
+    box-shadow: none;
+    opacity: 1;
+    transform: translateX(-50%) scale(0.62, 1);
+    transition: width 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)), height 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)),
+                border-radius 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)), transform 520ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1)),
+                top 560ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.island.is-anchored.is-in {
+    transform: translateX(-50%);
+}
+
+.island.is-anchored.is-open {
+    top: 9px;
+    width: calc(100vw - 18px);
+    height: var(--island-open-height, 190px);
+    border-radius: 44px;
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+}
+
+.island.is-anchored.is-bump {
+    animation: island-bump 520ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+@keyframes island-bump {
+    0% { transform: translateX(-50%) scale(1); }
+    35% { transform: translateX(-50%) scale(1.08, 1.12); }
+    100% { transform: translateX(-50%) scale(1); }
+}
+
+/* Repliée : point rouge et « Direct » de part et d'autre de la caméra, rien dessous. */
+.island.is-anchored .island-pill {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    justify-content: space-between;
+    height: 37px;
+    max-width: none;
+    padding: 0 11px 0 15px;
+}
+
+.island.is-anchored .island-text {
+    display: none;
+}
+
+/* Seuls 35 points restent visibles de chaque côté de l'îlot : un signe, pas un mot. */
+.island-trail {
+    display: none;
+}
+
+.island.is-anchored .island-tag {
+    display: none;
+}
+
+.island.is-anchored .island-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 14px;
+}
+
+.island-trail i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: #ff453a;
+    transform-origin: center;
+    animation: island-wave 1.1s ease-in-out infinite;
+}
+
+.island-trail i:nth-child(2) {
+    animation-delay: -0.35s;
+}
+
+.island-trail i:nth-child(3) {
+    animation-delay: -0.7s;
+}
+
+@keyframes island-wave {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+}
+
+/* Alerte : un « ! » rouge au lieu des barres. */
+.island.is-breaking .island-trail i {
+    display: none;
+}
+
+.island.is-anchored.is-breaking .island-trail::before {
+    display: grid;
+    width: 16px;
+    height: 16px;
+    place-items: center;
+    border-radius: 50%;
+    background: #ff453a;
+    color: #000;
+    content: "!";
+    font: 900 0.7rem/1 var(--font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .island-trail i {
+        animation: none;
+        transform: scaleY(0.7);
+    }
+}
+
+/* Le détail est toujours mis en page à la largeur « ouverte » : la hauteur mesurée est la bonne. */
+.island.is-anchored .island-more {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    display: block;
+    width: calc(100vw - 18px);
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+.island.is-anchored.is-open .island-more {
+    opacity: 1;
+    transition: opacity 320ms ease 180ms;
+}
+
+.island.is-anchored .island-inner {
+    padding: 0 22px;
+}
+
+/* Ouverte : la ligne du haut (de part et d'autre de la caméra) s'efface, le détail prend la place. */
+.island.is-anchored.is-open .island-pill {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.island.is-anchored .island-block:first-child .island-kicker {
+    display: flex;
+}
+
+/* Lien « Installer l'appli » (iPhone dans Safari) */
+.island-install {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, 0.72);
+    font: 600 0.78rem/1.2 var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .island.is-anchored,
+    .island.is-anchored.is-bump {
+        transition: opacity 200ms ease;
+        animation: none;
+    }
+}

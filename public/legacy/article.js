@@ -269,6 +269,29 @@
             sectionElement.classList.add("is-intro");
         }
         section.paragraphes.forEach((text) => {
+            // Chiffre clé : « [chiffre] 42 % | des Lillois prennent le métro » (séparateur | ou —).
+            // Plusieurs chiffres à la suite se rangent côte à côte.
+            const stat = String(text).match(/^\[chiffre\]\s*(.+?)\s+[|—–]\s+(.+)$/i);
+            if (stat) {
+                let group = sectionElement.lastElementChild;
+                if (!group?.classList.contains("article-stats")) {
+                    group = document.createElement("div");
+                    group.className = "article-stats";
+                    sectionElement.append(group);
+                }
+                const figure = document.createElement("figure");
+                figure.className = "article-stat";
+                const value = document.createElement("p");
+                value.className = "article-stat-value";
+                value.textContent = stat[1].trim();
+                const label = document.createElement("p");
+                label.className = "article-stat-label";
+                appendRichText(label, stat[2].trim());
+                figure.append(value, label);
+                group.append(figure);
+                group.classList.toggle("is-many", group.children.length > 1);
+                return;
+            }
             // Citation mise en valeur : paragraphe qui commence par « > », auteur après « — ».
             const quote = /^>\s*/.test(text) ? text.replace(/^>\s*/, "") : null;
             if (quote !== null) {

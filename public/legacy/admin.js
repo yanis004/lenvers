@@ -373,6 +373,25 @@
         editorDirty = true;
     });
 
+    // ── Chiffre clé : « [chiffre] 42 % | légende », seul dans son paragraphe ──
+    // Sélection éventuelle = la légende. Le chiffre d'exemple est sélectionné pour être remplacé.
+    document.getElementById("insert-stat")?.addEventListener("click", () => {
+        const area = fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        const selected = area.value.slice(start, end).trim().replace(/\s+/g, " ");
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        const value = "42 %";
+        const line = `[chiffre] ${value} | ${selected || "ce que représente ce chiffre"}`;
+        area.value = `${before}${before ? "\n\n" : ""}${line}${after ? "\n\n" : ""}${after}`;
+        const lineStart = before.length + (before ? 2 : 0);
+        area.focus();
+        area.setSelectionRange(lineStart + 10, lineStart + 10 + value.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    });
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;

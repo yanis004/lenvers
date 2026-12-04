@@ -4,12 +4,13 @@
 // — Photos d'articles allégées (/api/img, adresses versionnées) : cache d'abord, gardées pour le hors ligne.
 // — Articles enregistrés dans « Mes lectures » : copie complète dans « lenvers-saved » (gardée entre versions).
 // — Autres API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v16";
+const VERSION = "lenvers-v17";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = "lenvers-images"; // adresses versionnées : jamais périmées, gardées entre versions
 const SAVED = "lenvers-saved";   // rempli par la page quand on enregistre un article
-const KEEP = [IMAGES, SAVED];
+const META = "lenvers-meta";     // compteur de la pastille sur l'icône de l'appli
+const KEEP = [IMAGES, SAVED, META];
 const OFFLINE_URL = "/legacy/hors-ligne.html";
 
 const PRECACHE = [
@@ -26,6 +27,7 @@ const PRECACHE = [
     "/legacy/article.js",
     "/legacy/reading.js",
     "/legacy/experience.js",
+    "/legacy/vitrine.js",
     "/legacy/mes-lectures.js",
     "/legacy/lectures.html",
     "/legacy/images/logo-blanc.png",
@@ -167,16 +169,32 @@ self.addEventListener("push", (event) => {
         data = { title: "L’envers", body: event.data ? event.data.text() : "" };
     }
     const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/legacy/index.html";
-    event.waitUntil(self.registration.showNotification(data.title || "L’envers", {
-        body: data.body || "",
-        icon: "/legacy/images/icons/icon-192.png",
-        badge: "/legacy/images/icons/icon-192.png",
-        image: data.image || undefined,
-        tag: data.tag || undefined,
-        lang: "fr",
-        data: { url }
-    }));
+    event.waitUntil(Promise.all([
+        self.registration.showNotification(data.title || "L’envers", {
+            body: data.body || "",
+            icon: "/legacy/images/icons/icon-192.png",
+            badge: "/legacy/images/icons/icon-192.png",
+            image: data.image || undefined,
+            tag: data.tag || undefined,
+            lang: "fr",
+            data: { url }
+        }),
+        bumpAppBadge()
+    ]));
 });
+
+// Pastille rouge sur l'icône de l'appli (iPhone : iOS 16.4+, appli installée) : +1 par notification,
+// remise à zéro par la page dès qu'on ouvre L'envers.
+async function bumpAppBadge() {
+    if (!("setAppBadge" in self.navigator)) return;
+    try {
+        const cache = await caches.open(META);
+        const stored = await cache.match("/__badge");
+        const count = Math.min(99, (stored ? Number(await stored.text()) || 0 : 0) + 1);
+        await cache.put("/__badge", new Response(String(count)));
+        await self.navigator.setAppBadge(count);
+    } catch { /* pastille non prise en charge : la notification suffit */ }
+}
 
 self.addEventListener("notificationclick", (event) => {
     event.notification.close();

@@ -928,63 +928,7 @@
     });
     document.body.append(backToTop);
 
-    // ── Bandeaux « Alerte info » et « En direct », en haut de toutes les pages ──
-    const renderAntenne = () => {
-        document.querySelectorAll(".antenne-banner").forEach((node) => node.remove());
-        const antenne = window.siteAntenne || {};
-        const banners = [];
-        const live = antenne.live;
-        const onLivePage = location.pathname.endsWith("/direct.html");
-        if (live && !onLivePage) {
-            const link = document.createElement("a");
-            link.className = "antenne-banner is-live";
-            link.href = `direct.html?slug=${encodeURIComponent(live.slug)}`;
-            const tag = document.createElement("span");
-            tag.className = "antenne-tag";
-            tag.textContent = "En direct";
-            const text = document.createElement("span");
-            text.className = "antenne-text";
-            text.textContent = live.title;
-            const arrow = document.createElement("span");
-            arrow.className = "antenne-arrow";
-            arrow.setAttribute("aria-hidden", "true");
-            arrow.textContent = "→";
-            link.append(tag, text, arrow);
-            banners.push(link);
-        }
-        const breaking = antenne.breaking;
-        let dismissed = "";
-        try { dismissed = sessionStorage.getItem("lenvers-breaking-dismissed") || ""; } catch { /* stockage indisponible */ }
-        if (breaking && Date.parse(breaking.until) > Date.now() && dismissed !== breaking.id) {
-            const box = document.createElement("div");
-            box.className = "antenne-banner is-breaking";
-            box.setAttribute("role", "status");
-            const inner = document.createElement(breaking.url ? "a" : "span");
-            inner.className = "antenne-main";
-            if (breaking.url) inner.href = breaking.url;
-            const tag = document.createElement("span");
-            tag.className = "antenne-tag";
-            tag.textContent = "Alerte info";
-            const text = document.createElement("span");
-            text.className = "antenne-text";
-            text.textContent = breaking.text;
-            inner.append(tag, text);
-            const close = document.createElement("button");
-            close.type = "button";
-            close.className = "antenne-close";
-            close.setAttribute("aria-label", "Masquer l’alerte");
-            close.textContent = "×";
-            close.addEventListener("click", () => {
-                try { sessionStorage.setItem("lenvers-breaking-dismissed", breaking.id); } catch { /* idem */ }
-                box.remove();
-            });
-            box.append(inner, close);
-            banners.unshift(box);
-        }
-        const anchor = document.querySelector(".masthead-meta") || document.querySelector(".main-header");
-        if (anchor && banners.length) anchor.before(...banners);
-    };
-    window.siteDataReady.then(renderAntenne);
+    // « Alerte info » et « En direct » : pastille façon Dynamic Island, en haut de toutes les pages (vitrine.js).
 
     // ── Téléphone : barre d'onglets en bas (comme l'appli d'un média) ──
     // Pas sur la page article : sa propre barre d'actions (écouter, taille, enregistrer, partager) y est déjà.
@@ -1077,6 +1021,86 @@
         window.addEventListener("lenvers:radio-state", (event) => paintRadio(event.detail));
         paintRadio(radioApi()?.state?.());
         moveGlider();
+
+        // Bulle manipulable (comme la barre d'onglets d'iOS 26) : on glisse le doigt le long de la barre,
+        // la bulle suit et grossit comme une loupe ; au lâcher, elle se cale sur l'onglet et l'ouvre.
+        // Un simple toucher reste un toucher (le glissement démarre après 8 px à l'horizontale).
+        let drag = null;
+        let swallowClick = false;
+        const itemUnder = (x, items) => {
+            let best = items[0];
+            let bestDistance = Infinity;
+            items.forEach((item) => {
+                const box = item.getBoundingClientRect();
+                const distance = Math.abs(x - (box.left + box.width / 2));
+                if (distance < bestDistance) { bestDistance = distance; best = item; }
+            });
+            return best;
+        };
+        const placeGlider = (x) => {
+            const barBox = bar.getBoundingClientRect();
+            const width = glider.offsetWidth; // largeur sans l'effet loupe (transform)
+            const inner = barBox.width - 12;
+            const offset = Math.min(Math.max(x - barBox.left - 6 - width / 2, 0), inner - width);
+            bar.style.setProperty("--drag-x", `${offset}px`);
+        };
+        const endDrag = (event, cancelled) => {
+            if (!drag) return;
+            const { started, hover, pointerId } = drag;
+            drag = null;
+            try { bar.releasePointerCapture(pointerId); } catch { /* déjà relâché */ }
+            bar.querySelectorAll(".tab-bar-item.is-hover").forEach((item) => item.classList.remove("is-hover"));
+            if (!started) return; // simple toucher : le clic habituel s'en charge
+            bar.classList.remove("is-dragging");
+            swallowClick = true;
+            window.setTimeout(() => { swallowClick = false; }, 450);
+            if (cancelled || !hover) { moveGlider(); return; }
+            window.lenversHaptic?.(12);
+            if (hover.classList.contains("is-active")) { moveGlider(); return; }
+            // La bulle se cale sur l'onglet choisi, puis l'onglet agit comme s'il avait été touché.
+            if (!hover.classList.contains("is-radio")) gliderTarget = hover;
+            moveGlider();
+            swallowClick = false;
+            hover.click();
+            swallowClick = true; // le clic que le navigateur envoie ensuite sur l'onglet de départ
+            if (hover.classList.contains("is-radio") || hover.classList.contains("is-rubriques")) {
+                // Radio et Rubriques n'ouvrent pas de page : la bulle revient sur la page en cours.
+                gliderTarget = bar.querySelector(".tab-bar-item.is-active");
+                window.setTimeout(moveGlider, 260);
+            }
+        };
+        bar.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || bar.classList.contains("is-hidden")) return;
+            drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, started: false, hover: null };
+        });
+        bar.addEventListener("pointermove", (event) => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const dx = event.clientX - drag.startX;
+            if (!drag.started) {
+                if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - drag.startY)) return;
+                drag.started = true;
+                try { bar.setPointerCapture(event.pointerId); } catch { /* capture indisponible */ }
+                bar.classList.add("is-dragging");
+                window.lenversHaptic?.(6);
+            }
+            event.preventDefault();
+            placeGlider(event.clientX);
+            const hover = itemUnder(event.clientX, visibleItems());
+            if (hover !== drag.hover) {
+                drag.hover?.classList.remove("is-hover");
+                hover.classList.add("is-hover");
+                if (drag.hover) window.lenversHaptic?.(5);
+                drag.hover = hover;
+            }
+        });
+        bar.addEventListener("pointerup", (event) => endDrag(event, false));
+        bar.addEventListener("pointercancel", (event) => endDrag(event, true));
+        // Après un glissement, le navigateur peut envoyer un clic sur l'onglet de départ : on l'ignore.
+        bar.addEventListener("click", (event) => {
+            if (!swallowClick) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
 
         // Pastille : nombre d'articles mis de côté.
 

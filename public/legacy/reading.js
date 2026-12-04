@@ -503,19 +503,61 @@
         share.append(shareRow);
         end.append(share);
 
-        if (next) {
-            const nextLink = el("a", { className: "article-end-next", href: `article.html?slug=${encodeURIComponent(next.slug)}` });
-            const img = el("img", { src: next.image || "", alt: "", loading: "lazy" });
-            img.addEventListener("error", () => img.remove());
-            nextLink.append(
-                img,
-                el("span", { className: "article-end-next-text" }, [
-                    el("span", { className: "article-end-label", text: next.categoryKey === article.categoryKey ? `À lire ensuite en ${next.categorie}` : "À lire ensuite" }),
-                    el("strong", { text: next.titre })
+        // « Tu as tout lu ✓ » : trois articles à enchaîner, en carrousel glissable (grille sur ordinateur).
+        // D'abord l'article suivant, puis les plus récents de la même rubrique, puis les plus récents du site.
+        const pool = (typeof homeArticles !== "undefined" ? homeArticles : [])
+            .filter((item) => item.slug && item.slug !== article.slug && item.isPublished !== false);
+        const recent = (a, b) => (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
+        const picks = [];
+        const pick = (item) => { if (item && !picks.some((chosen) => chosen.slug === item.slug) && picks.length < 3) picks.push(item); };
+        pick(next && pool.find((item) => item.slug === next.slug));
+        pool.filter((item) => item.categoryKey === article.categoryKey).sort(recent).forEach(pick);
+        [...pool].sort(recent).forEach(pick);
+        if (picks.length) {
+            const done = el("section", { className: "end-reco", ariaLabel: "Continuer la lecture" });
+            const sameCategory = picks.every((item) => item.categoryKey === article.categoryKey);
+            done.append(el("div", { className: "end-reco-head" }, [
+                el("p", { className: "end-reco-done" }, [
+                    el("span", { className: "end-reco-check", ariaHidden: "true" }),
+                    el("span", { text: "Tu as tout lu" })
                 ]),
-                icon(ICONS.arrow)
-            );
-            end.append(nextLink);
+                el("h2", { className: "end-reco-title", text: sameCategory ? `La suite en ${article.categoryTitle || article.categorie}` : "La suite pour toi" })
+            ]));
+            const track = el("div", { className: "end-reco-track" });
+            picks.forEach((item) => {
+                const card = el("a", { className: "end-reco-card", href: `article.html?slug=${encodeURIComponent(item.slug)}` });
+                const media = el("span", { className: "end-reco-media" });
+                const img = el("img", { src: (typeof articleImageUrl === "function" ? articleImageUrl(item, 800) : item.image) || "", alt: "", loading: "lazy", decoding: "async" });
+                const fallback = typeof mediaData !== "undefined" ? mediaData[item.categoryKey]?.image : "";
+                img.addEventListener("error", () => {
+                    if (item.image && img.src !== item.image && !img.dataset.retried) { img.dataset.retried = "1"; img.src = item.image; }
+                    else if (fallback && img.src !== fallback) img.src = fallback;
+                    else img.remove();
+                });
+                media.append(img);
+                const minutes = typeof readingMinutesOf === "function" ? readingMinutesOf(item) : 0;
+                card.append(media, el("span", { className: "end-reco-copy" }, [
+                    el("span", { className: "end-reco-tag", text: item.categoryTitle || item.categorie || "" }),
+                    el("strong", { text: item.titre }),
+                    el("span", { className: "end-reco-meta", text: minutes ? `${minutes} min de lecture` : "" })
+                ]));
+                card.addEventListener("click", () => haptic(8));
+                track.append(card);
+            });
+            done.append(track);
+            end.append(done);
+            // La coche se dessine quand le bloc arrive à l'écran.
+            if ("IntersectionObserver" in window) {
+                const seen = new IntersectionObserver((entries) => {
+                    if (!entries.some((entry) => entry.isIntersecting)) return;
+                    seen.disconnect();
+                    done.classList.add("is-done");
+                    haptic([8, 40, 8]);
+                }, { threshold: 0.4 });
+                seen.observe(done);
+            } else {
+                done.classList.add("is-done");
+            }
         }
 
         // Alertes : seulement si le navigateur peut les recevoir (ou iPhone avec l'appli à installer).

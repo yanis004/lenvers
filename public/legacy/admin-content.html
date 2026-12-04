@@ -118,12 +118,13 @@
                                         <button class="admin-button is-secondary admin-insert-heading admin-format-button" id="insert-italic" type="button" title="Italique (Ctrl+I) : sélectionne des mots, puis clique" aria-label="Italique"><em>I</em></button>
                                         <button class="admin-button is-secondary admin-insert-heading" id="insert-link" type="button" title="Sélectionne des mots, puis clique pour en faire un lien">🔗 Lien</button>
                                         <button class="admin-button is-secondary admin-insert-heading" id="insert-quote" type="button" title="Insère une citation mise en valeur dans l’article">« » Citation</button>
+                                        <button class="admin-button is-secondary admin-insert-heading" id="insert-stat" type="button" title="Insère un chiffre clé affiché en grand (plusieurs à la suite se rangent côte à côte)">📊 Chiffre clé</button>
                                         <button class="admin-button is-secondary admin-insert-heading" id="insert-heading" type="button">+ Intertitre</button>
                                     </div>
                                 </div>
                                 <textarea id="article-content-input" name="content" rows="18" placeholder="Introduction (facultatif)…&#10;&#10;## Titre de la première partie&#10;Premier paragraphe…&#10;&#10;Deuxième paragraphe…" required></textarea>
                                 <p class="admin-outline" id="content-outline" aria-live="polite"></p>
-                                <small>Un intertitre commence par « ## » (bouton « + Intertitre »). Laisse une ligne vide entre deux paragraphes. Ne supprime pas les « ## » : ce sont eux qui créent les intertitres. Gras et italique : sélectionne des mots, puis « G » ou « I » (ou Ctrl+B, Ctrl+I) ; ils apparaissent entre **astérisques** dans le texte. Pour un lien : sélectionne des mots, puis « 🔗 Lien ». Pour une citation mise en valeur : « « » Citation » (une ligne qui commence par « > »).</small>
+                                <small>Un intertitre commence par « ## » (bouton « + Intertitre »). Laisse une ligne vide entre deux paragraphes. Ne supprime pas les « ## » : ce sont eux qui créent les intertitres. Gras et italique : sélectionne des mots, puis « G » ou « I » (ou Ctrl+B, Ctrl+I) ; ils apparaissent entre **astérisques** dans le texte. Pour un lien : sélectionne des mots, puis « 🔗 Lien ». Pour un chiffre en grand : « 📊 Chiffre clé » (une ligne « [chiffre] 42 % | légende » ; plusieurs à la suite se rangent côte à côte). Pour une citation mise en valeur : « « » Citation » (une ligne qui commence par « > »).</small>
                             </div>
 
                             <div class="admin-field admin-boxes">
@@ -497,6 +498,7 @@
                                 <label for="live-new-desc">Chapô (facultatif)</label>
                                 <textarea id="live-new-desc" rows="2" maxlength="500"></textarea>
                             </div>
+                            <label class="antenne-check"><input type="checkbox" id="live-new-notify"> Envoyer aussi une notification aux abonnés des alertes</label>
                             <button class="admin-button" type="submit">Ouvrir le direct</button>
                         </form>
                     </details>
