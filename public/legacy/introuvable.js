@@ -35,7 +35,8 @@
     }
 
     // Les mots du lien (« metro-lille-ligne-1.html » → « metro lille ligne 1 »).
-    const IGNORED = new Set(["legacy", "html", "htm", "php", "index", "article", "articles", "page", "www", "amp"]);
+    const IGNORED = new Set(["legacy", "html", "htm", "php", "index", "article", "articles", "page", "www", "amp",
+        "le", "la", "les", "de", "du", "des", "un", "une", "et", "en", "au", "aux", "l", "d", "a"]);
     const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const slugParam = new URLSearchParams(location.search).get("slug") || "";
     const words = fold(`${path} ${slugParam}`)

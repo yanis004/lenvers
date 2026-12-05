@@ -19501,7 +19501,7 @@ h1.section-title-header {
     text-transform: uppercase;
 }
 
-.nf-guess {
+.nf-page > .nf-guess {
     max-width: 640px;
     margin: clamp(36px, 6vw, 56px) auto 0;
 }
@@ -19549,7 +19549,7 @@ h1.section-title-header {
     transform: translateY(-1px);
 }
 
-.nf-latest {
+.nf-page > .nf-latest {
     max-width: 1100px;
     margin: clamp(40px, 7vw, 64px) auto 0;
 }
@@ -20077,7 +20077,8 @@ footer.footer-bottom > .footer-poster {
 
 .footer-poster-logo {
     display: block;
-    width: 100%;
+    width: 102.7%;
+    margin-left: -2.7%;
     aspect-ratio: 2124 / 615;
     background: linear-gradient(180deg, var(--logo-color) 30%, color-mix(in srgb, var(--logo-color) 30%, transparent) 100%);
     -webkit-mask: url("images/logo.png") left bottom / contain no-repeat;
@@ -20109,4 +20110,19 @@ footer.footer-bottom > .footer-poster {
 @keyframes poster-line {
     from { opacity: 0; letter-spacing: 0.5em; }
     to { opacity: 1; letter-spacing: 0.22em; }
+}
+
+/* Marque-page enregistré : bordeaux plein, icône blanche (une règle « verre » plus récente
+   rendait le fond blanc et l'icône invisible). */
+.save-btn.is-saved,
+.save-btn.is-saved:not(.save-btn-inline) {
+    border-color: #73272d;
+    background-color: #73272d;
+    color: #fff;
+}
+
+:root[data-theme="dark"] .save-btn.is-saved,
+:root[data-theme="dark"] .save-btn.is-saved:not(.save-btn-inline) {
+    border-color: #8d3a40;
+    background-color: #8d3a40;
 }
