@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Styles en premier, et bloquants : rien ne s'affiche sans eux (ils déclarent aussi les transitions entre pages). -->
+    <link rel="stylesheet" href="style.css" blocking="render">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script>(function(){if(navigator.standalone!==true)return;document.documentElement.classList.add("ios-app");var v=document.querySelector("meta[name=viewport]");if(v&&v.content.indexOf("viewport-fit")<0)v.content+=", viewport-fit=cover"})()</script>
+    <meta name="theme-color" content="#D3E4F1">
+    <meta name="description" content="Cette page n’existe pas ou plus sur L’envers.">
+    <title>Page introuvable — L’envers</title>
+    <meta name="robots" content="noindex">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="L’envers">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Page introuvable — L’envers">
+    <meta property="og:description" content="Cette page n’existe pas ou plus sur L’envers.">
+    <meta property="og:image" content="https://lenvers.netlify.app/legacy/images/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="theme.js"></script>
+    <link rel="icon" type="image/png" href="images/favicon.png?v=2">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png?v=2">
+    <meta name="apple-mobile-web-app-title" content="L’envers">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap";var s=false;try{s=localStorage.getItem("lenvers.fonts")==="1"}catch(e){}if(s){l.setAttribute("blocking","render")}else{l.media="print";l.onload=function(){l.media="all";try{localStorage.setItem("lenvers.fonts","1")}catch(e){}}}document.head.appendChild(l)})()</script><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap"></noscript>
+    <!-- L'affichage attend la fin de l'en-tête (repère « page-ready » juste avant le contenu). -->
+    <link rel="expect" href="#page-ready" blocking="render">
+</head>
+<body id="top">
+    <div class="masthead-meta">
+        <div class="weather" id="weather" aria-live="polite">
+            <span class="weather-icon" aria-hidden="true">◌</span>
+            <span id="weather-label">Météo de Lille…</span>
+        </div>
+        <time class="masthead-date" id="masthead-date"></time>
+    </div>
+    <header class="main-header">
+        <div class="header-left">
+            <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+                <span class="burger-icon" aria-hidden="true"><span></span><span></span></span><span>Menu</span>
+            </button>
+        </div>
+        <div class="logo-container">
+            <a href="index.html" class="logo" aria-label="L’envers, accueil"><span class="logo-img" aria-hidden="true"></span></a>
+            <div class="logo-subtitle">L’actualité qui retourne la tête</div>
+        </div>
+        <div class="header-right">
+            <button class="icon-circle search-toggle" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="search-panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            </button>
+            <a class="btn-abonner" href="index.html#newsletter">S’abonner</a>
+        </div>
+    </header>
+    <div class="menu-panel" id="menu-panel" hidden>
+        <div class="menu-panel-inner">
+            <div class="menu-panel-heading"><button class="theme-toggle menu-theme-toggle" type="button" aria-label="Basculer en mode sombre" aria-pressed="false"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span class="menu-theme-label">Thème</span></button><button class="panel-close" type="button" aria-label="Fermer le menu">×</button></div>
+            <nav class="menu-links" aria-label="Toutes les rubriques"></nav>
+        </div>
+    </div>
+    <div class="search-panel" id="search-panel" hidden>
+        <form class="site-search" role="search">
+            <label for="site-search-input">Rechercher un article</label>
+            <div class="search-field"><input id="site-search-input" type="search" placeholder="Un sujet, un lieu, un nom…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-results-list" aria-autocomplete="list"><button type="submit">Rechercher</button></div>
+        </form>
+        <ul class="search-results" id="search-results-list" role="listbox" aria-label="Résultats de recherche" aria-live="polite"></ul>
+    </div>
+    <nav class="main-nav" aria-label="Rubriques principales">
+        <a href="index.html">À la une</a>
+        <a href="rubrique.html?cat=politique">Politique</a>
+        <a href="rubrique.html?cat=international">International</a>
+        <a href="rubrique.html?cat=societe">Société</a>
+        <a href="rubrique.html?cat=economie">Économie</a>
+        <a href="rubrique.html?cat=culture">Culture</a>
+        <a href="rubrique.html?cat=region">Région</a>
+        <a href="rubrique.html?cat=sports">Sports</a>
+    </nav>
+
+    <!-- Fin de l'en-tête : l'affichage peut commencer (styles et en-tête prêts). -->
+    <div id="page-ready" hidden></div>
+    <main class="container nf-page" id="main">
+        <section class="nf-hero" aria-labelledby="nf-title">
+            <p class="nf-code" aria-hidden="true"><span class="nf-digit is-flipped">4</span><span class="nf-digit nf-zero">0</span><span class="nf-digit">4</span></p>
+            <p class="sur-titre">Erreur 404</p>
+            <h1 class="nf-title" id="nf-title">Cette page est passée à l’envers.</h1>
+            <p class="nf-text">L’adresse demandée ne mène nulle part. L’article a peut-être changé de titre, ou le lien est incomplet.</p>
+            <p class="nf-path" id="nf-path" hidden></p>
+            <form class="nf-search" action="recherche.html" role="search">
+                <label class="visually-hidden" for="nf-search-input">Rechercher sur L’envers</label>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7.5"></circle><path d="M20.5 20.5l-4.2-4.2" stroke-linecap="round"></path></svg>
+                <input id="nf-search-input" name="q" type="search" placeholder="Un sujet, un lieu, un nom…" autocomplete="off" enterkeyhint="search">
+                <button type="submit">Rechercher</button>
+            </form>
+            <div class="nf-actions">
+                <a class="empty-state-btn is-primary" href="index.html">Retour à la une</a>
+                <a class="empty-state-btn" href="direct.html">Le direct</a>
+                <a class="empty-state-btn" href="lectures.html">Mes lectures</a>
+            </div>
+        </section>
+        <section class="nf-guess" id="nf-guess" hidden aria-labelledby="nf-guess-title">
+            <p class="nf-block-title" id="nf-guess-title">Vous cherchiez peut-être</p>
+            <div class="nf-guess-card" id="nf-guess-card"></div>
+        </section>
+        <nav class="nf-rubriques" id="nf-rubriques" aria-label="Les rubriques" hidden></nav>
+        <section class="nf-latest" id="nf-latest" hidden aria-labelledby="nf-latest-title">
+            <p class="nf-block-title" id="nf-latest-title">À lire en ce moment</p>
+            <div class="for-you-grid" id="nf-latest-grid"></div>
+        </section>
+    </main>
+
+    <footer class="article-footer">
+        <a class="footer-logo" href="index.html"><img class="logo-img" src="images/logo-blanc.png" alt="L’envers"></a>
+        <a href="index.html#newsletter">La lettre du soir</a>
+        <nav class="footer-legal" aria-label="Informations légales">
+            <a href="qui-sommes-nous.html">Qui sommes-nous</a>
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="confidentialite.html">Confidentialité</a>
+            <a href="adminlogin.html">Administration</a>
+        </nav>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="site.js"></script>
+    <script src="radio.js"></script>
+    <script src="introuvable.js"></script>
+    <script src="experience.js"></script>
+    <script src="vitrine.js"></script>
+</body>
+</html>

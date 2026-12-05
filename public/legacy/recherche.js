@@ -13,8 +13,42 @@
     let activeCategory = params.get("cat") || "";
     let index = [];
 
+    // Période (« quand ») et ordre (« tri ») : gardés dans l'adresse, comme la rubrique.
+    const WHEN = [["", "Toutes les dates"], ["jour", "Aujourd’hui"], ["7j", "7 jours"], ["30j", "30 jours"]];
+    const SORTS = [["", "Pertinence"], ["recent", "Plus récents"]];
+    let activeWhen = WHEN.some(([key]) => key && key === params.get("quand")) ? params.get("quand") : "";
+    let sortBy = params.get("tri") === "recent" ? "recent" : "";
+    const tools = document.createElement("div");
+    tools.className = "search-tools";
+    tools.hidden = true;
+    const dateGroup = Object.assign(document.createElement("div"), { className: "search-dates" });
+    dateGroup.setAttribute("role", "group");
+    dateGroup.setAttribute("aria-label", "Filtrer par date");
+    const sortGroup = Object.assign(document.createElement("div"), { className: "search-sort" });
+    sortGroup.setAttribute("role", "group");
+    sortGroup.setAttribute("aria-label", "Trier les résultats");
+    tools.append(dateGroup, sortGroup);
+    (filters || form).after(tools);
+
+    const withinWhen = (entry, when = activeWhen) => {
+        if (!when) return true;
+        const time = Date.parse(entry.dateISO);
+        if (!time) return false;
+        if (when === "jour") return parisDayNumber(new Date(time)) === parisDayNumber(new Date());
+        return Date.now() - time <= (when === "7j" ? 7 : 30) * 86400000;
+    };
+
     // Repli caractère par caractère : les positions restent alignées avec le texte d'origine.
+    // Mémorisé : chaque caractère n'est replié qu'une fois (le texte complet en compte des centaines de milliers).
+    const foldCache = new Map();
     const foldChar = (char) => {
+        const known = foldCache.get(char);
+        if (known !== undefined) return known;
+        const value = foldCharOnce(char);
+        foldCache.set(char, value);
+        return value;
+    };
+    const foldCharOnce = (char) => {
         const folded = char.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr");
         return folded.length === 1 ? folded : char;
     };
@@ -118,6 +152,7 @@
     const createCard = (entry, terms) => {
         const card = document.createElement("article");
         card.className = "home-article-card search-card";
+        if (entry.categoryKey) card.dataset.cat = entry.categoryKey;
         const link = document.createElement("a");
         link.className = "home-article-link";
         link.href = `article.html?slug=${encodeURIComponent(entry.slug)}`;
@@ -171,22 +206,27 @@
         const url = new URL(window.location.href);
         if (query) url.searchParams.set("q", query); else url.searchParams.delete("q");
         if (activeCategory) url.searchParams.set("cat", activeCategory); else url.searchParams.delete("cat");
+        if (activeWhen) url.searchParams.set("quand", activeWhen); else url.searchParams.delete("quand");
+        if (sortBy) url.searchParams.set("tri", sortBy); else url.searchParams.delete("tri");
         window.history.replaceState(null, "", url);
         document.title = query ? `« ${query} » — Recherche — L’envers` : "Recherche — L’envers";
 
-        // Filtres : seulement les rubriques présentes dans les résultats, avec leur nombre.
+        // Filtres : seulement les rubriques présentes dans les résultats (sur la période choisie),
+        // avec leur nombre et la couleur de la rubrique.
+        const dated = results.filter((entry) => withinWhen(entry));
         const counts = new Map();
-        results.forEach((entry) => counts.set(entry.categoryKey, (counts.get(entry.categoryKey) || 0) + 1));
+        dated.forEach((entry) => counts.set(entry.categoryKey, (counts.get(entry.categoryKey) || 0) + 1));
         if (activeCategory && !counts.has(activeCategory)) activeCategory = "";
         filters.replaceChildren();
         if (counts.size > 1) {
-            const chips = [["", "Tout", results.length], ...[...counts.entries()]
+            const chips = [["", "Tout", dated.length], ...[...counts.entries()]
                 .filter(([key]) => key)
-                .map(([key, total]) => [key, mediaData[key]?.titre || results.find((entry) => entry.categoryKey === key)?.categorie || key, total])];
+                .map(([key, total]) => [key, mediaData[key]?.titre || dated.find((entry) => entry.categoryKey === key)?.categorie || key, total])];
             chips.forEach(([key, label, total]) => {
                 const chip = document.createElement("button");
                 chip.type = "button";
                 chip.className = "search-chip";
+                if (key) chip.dataset.cat = key;
                 chip.setAttribute("aria-pressed", String(key === activeCategory));
                 chip.append(label, Object.assign(document.createElement("span"), { textContent: String(total) }));
                 chip.addEventListener("click", () => {
@@ -197,7 +237,43 @@
             });
         }
 
-        const shown = activeCategory ? results.filter((entry) => entry.categoryKey === activeCategory) : results;
+        // Période et ordre : affichés dès qu'il y a des résultats. Chaque période indique son nombre
+        // d'articles (dans la rubrique choisie) ; une période vide reste visible mais grisée.
+        tools.hidden = !results.length;
+        const inCategory = activeCategory ? results.filter((entry) => entry.categoryKey === activeCategory) : results;
+        dateGroup.replaceChildren(...WHEN.map(([key, label]) => {
+            const total = inCategory.filter((entry) => withinWhen(entry, key)).length;
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "search-chip is-date";
+            chip.setAttribute("aria-pressed", String(key === activeWhen));
+            chip.disabled = !total && key !== activeWhen;
+            chip.append(label);
+            if (key) chip.append(Object.assign(document.createElement("span"), { textContent: String(total) }));
+            chip.addEventListener("click", () => {
+                activeWhen = key;
+                render();
+            });
+            return chip;
+        }));
+        sortGroup.replaceChildren(...SORTS.map(([key, label]) => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "search-sort-option";
+            option.textContent = label;
+            option.setAttribute("aria-pressed", String(key === sortBy));
+            option.addEventListener("click", () => {
+                sortBy = key;
+                render();
+            });
+            return option;
+        }));
+        sortGroup.style.setProperty("--sort-index", String(sortBy ? 1 : 0));
+
+        let shown = activeCategory ? dated.filter((entry) => entry.categoryKey === activeCategory) : dated;
+        if (sortBy === "recent") {
+            shown = [...shown].sort((a, b) => (Date.parse(b.dateISO) || 0) - (Date.parse(a.dateISO) || 0));
+        }
         grid.replaceChildren(...shown.slice(0, 60).map((entry) => createCard(entry, terms)));
         grid.classList.toggle("is-empty", !shown.length);
         // Rubriques proposées quand il n'y a rien à afficher.
@@ -224,6 +300,15 @@
                 chips: rubriqueChips,
                 suggestions: latestArticles(4)
             }));
+        } else if (!shown.length) {
+            count.textContent = "";
+            const period = activeWhen === "jour" ? "aujourd’hui" : `ces ${activeWhen === "7j" ? 7 : 30} derniers jours`;
+            grid.replaceChildren(createEmptyState({
+                icon: "search",
+                title: `Rien sur « ${query} » ${period}`,
+                text: `${results.length} article${results.length > 1 ? "s plus anciens parlent" : " plus ancien parle"} de ce sujet.`,
+                actions: [{ label: "Voir toutes les dates", primary: true, onClick: () => { activeWhen = ""; render(); } }]
+            }));
         } else {
             count.textContent = `${shown.length} article${shown.length > 1 ? "s" : ""} pour « ${query} »${shown.length > 60 ? " (60 premiers affichés)" : ""}`;
         }
@@ -242,9 +327,20 @@
         input.blur();
     });
 
-    window.siteDataReady.then(() => {
+    window.siteDataReady.then(async () => {
         buildIndex();
         render();
         if (!input.value) input.focus();
+        // Données « légères » (sans le texte des articles) : on charge le texte complet, puis on relance
+        // la recherche pour qu'elle fouille aussi l'intérieur des articles.
+        if (window.lenversDataIsLight && typeof window.lenversFullData === "function") {
+            try {
+                await window.lenversFullData();
+                buildIndex();
+                render();
+            } catch (error) {
+                console.warn("Recherche : texte complet des articles indisponible, titres et résumés seulement.", error);
+            }
+        }
     });
 })();

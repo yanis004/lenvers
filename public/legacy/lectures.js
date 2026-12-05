@@ -162,11 +162,14 @@ const savedArticles = (() => {
                 document.querySelectorAll(`.save-btn[data-slug="${CSS.escape(slug)}"]`).forEach((other) => {
                     syncButton(other, result.saved);
                 });
-                if (result.saved) {
-                    button.classList.add("just-saved");
-                    window.lenversHaptic?.(15);
-                    window.setTimeout(() => button.classList.remove("just-saved"), 500);
-                }
+                // Marque-page animé : il tombe et se remplit (enregistré), ou se soulève (retiré).
+                const flash = result.saved ? "just-saved" : "just-unsaved";
+                button.classList.remove("just-saved", "just-unsaved");
+                void button.offsetWidth;
+                button.classList.add(flash);
+                window.clearTimeout(Number(button.dataset.flashTimer));
+                button.dataset.flashTimer = String(window.setTimeout(() => button.classList.remove(flash), 720));
+                if (result.saved) window.lenversHaptic?.(15);
                 announce(result.saved
                     ? result.accountSynced
                         ? "Article ajouté à tes lectures synchronisées."

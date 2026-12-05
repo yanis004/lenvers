@@ -568,6 +568,18 @@
         if (year) year.textContent = String(now.getFullYear());
     }
     updateDateDisplay();
+
+    // Pied de page « affiche » : le logo L'ENVƎЯS en très grand, sur toute la largeur, tout en bas.
+    // Décoratif (masqué aux lecteurs d'écran) ; une seule fois, sur le dernier pied de page de la page.
+    // Accueil : dans la bande bleue du bas (celle des liens), pour former un seul bloc avec elle.
+    const siteFooter = [...document.querySelectorAll("body > footer")].pop();
+    if (siteFooter && !siteFooter.querySelector(".footer-poster")) {
+        const poster = document.createElement("div");
+        poster.className = "footer-poster";
+        poster.setAttribute("aria-hidden", "true");
+        poster.innerHTML = '<span class="footer-poster-line">L’actualité qui retourne la tête</span><span class="footer-poster-logo"></span>';
+        (siteFooter.querySelector(":scope > .footer-bottom") || siteFooter).append(poster);
+    }
     // Recalculée chaque minute : la date (et l'année en pied de page) reste juste
     // même si la page reste ouverte à cheval sur minuit, sans recharger quoi que ce soit.
     window.setInterval(updateDateDisplay, 60 * 1000);
@@ -971,6 +983,15 @@
             { key: "games", label: "JƎUX", aria: "Jeux", href: "jeux.html", active: page === "jeux.html" },
             { key: "saved", label: "Lectures", aria: "Mes lectures", href: "lectures.html", active: page === "lectures.html" }
         ];
+        const TAB_LAND_KEY = "lenvers-tab-land";
+        const bounceTab = (item) => {
+            if (!item) return;
+            item.classList.remove("is-bounce");
+            void item.offsetWidth;
+            item.classList.add("is-bounce");
+            window.clearTimeout(Number(item.dataset.bounceTimer));
+            item.dataset.bounceTimer = String(window.setTimeout(() => item.classList.remove("is-bounce"), 760));
+        };
         const bar = document.createElement("nav");
         bar.className = "tab-bar";
         bar.setAttribute("aria-label", "Navigation principale (raccourcis)");
@@ -988,6 +1009,11 @@
             item.innerHTML = `<span class="tab-bar-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[key]}</svg>${extra}</span><span class="tab-bar-label"${aria ? ' aria-hidden="true"' : ""}>${label}</span>`;
             item.addEventListener("click", (event) => {
                 window.lenversHaptic(8);
+                // L'icône rebondit au toucher ; la page ouverte la fait « atterrir » à son tour.
+                bounceTab(item);
+                if (href && !item.classList.contains("is-active")) {
+                    try { sessionStorage.setItem(TAB_LAND_KEY, key); } catch { /* stockage indisponible */ }
+                }
                 // Onglet de la page en cours : retour en haut (comme sur iPhone), sans recharger.
                 if (href && item.classList.contains("is-active")) {
                     event.preventDefault();
@@ -1042,6 +1068,14 @@
         window.addEventListener("lenvers:radio-state", (event) => paintRadio(event.detail));
         paintRadio(radioApi()?.state?.());
         moveGlider();
+
+        // Arrivée par un onglet : l'icône de la page ouverte rebondit une fois (après la transition).
+        try {
+            const landed = sessionStorage.getItem(TAB_LAND_KEY);
+            sessionStorage.removeItem(TAB_LAND_KEY);
+            const target = landed && bar.querySelector(`.tab-bar-item.is-${CSS.escape(landed)}.is-active`);
+            if (target) window.setTimeout(() => bounceTab(target), 260);
+        } catch { /* stockage indisponible */ }
 
         // Bulle manipulable (comme la barre d'onglets d'iOS 26) : on glisse le doigt le long de la barre,
         // la bulle suit et grossit comme une loupe ; au lâcher, elle se cale sur l'onglet et l'ouvre.

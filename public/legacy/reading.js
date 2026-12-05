@@ -835,10 +835,20 @@
             window.addEventListener("lenvers:reading-mode", (event) => barReading.classList.toggle("is-on", event.detail.on));
             const saveSource = () => document.querySelector(".article-byline .save-btn");
             const barSave = action("save", "Enregistrer", () => saveSource()?.click());
+            let wasSaved = null;
             const syncSave = () => {
                 const saved = saveSource()?.getAttribute("aria-pressed") === "true";
                 barSave.classList.toggle("is-on", saved);
                 barSave.querySelector("span").textContent = saved ? "Enregistré" : "Enregistrer";
+                // Même animation que le marque-page des cartes, seulement quand l'état change vraiment.
+                if (wasSaved !== null && wasSaved !== saved) {
+                    const flash = saved ? "just-saved" : "just-unsaved";
+                    barSave.classList.remove("just-saved", "just-unsaved");
+                    void barSave.offsetWidth;
+                    barSave.classList.add(flash);
+                    window.setTimeout(() => barSave.classList.remove(flash), 720);
+                }
+                wasSaved = saved;
             };
             window.setTimeout(() => {
                 const source = saveSource();

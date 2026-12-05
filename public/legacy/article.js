@@ -402,6 +402,24 @@
         timeLeft.setAttribute("aria-hidden", "true");
         document.body.append(timeLeft);
     }
+    // Anneau d'avancement (rempli par --read) et texte ; le chiffre défile quand une minute passe.
+    timeLeft.replaceChildren();
+    const timeRing = document.createElement("span");
+    timeRing.className = "read-left-ring";
+    const timeText = document.createElement("span");
+    timeText.className = "read-left-text";
+    timeLeft.append(timeRing, timeText);
+    let shownLeft = "";
+    const setTimeLeft = (text) => {
+        if (text === shownLeft) return;
+        const changed = shownLeft !== "";
+        shownLeft = text;
+        timeText.textContent = text;
+        if (!changed) return;
+        timeText.classList.remove("is-tick");
+        void timeText.offsetWidth;
+        timeText.classList.add("is-tick");
+    };
     let finishedShown = false;
     let finishedTimer = 0;
     let ticking = false;
@@ -419,7 +437,7 @@
         if (percentage >= 99.5) {
             if (!finishedShown) {
                 finishedShown = true;
-                timeLeft.textContent = "✓ Article terminé";
+                setTimeLeft("Article terminé");
                 timeLeft.classList.add("is-visible", "is-done");
                 window.clearTimeout(finishedTimer);
                 finishedTimer = window.setTimeout(() => timeLeft.classList.remove("is-visible"), 2600);
@@ -428,7 +446,7 @@
             if (percentage < 97) finishedShown = false;
             window.clearTimeout(finishedTimer);
             const left = readingMinutes * (1 - percentage / 100);
-            timeLeft.textContent = left < 1 ? "Moins d’une minute" : `${Math.ceil(left)} min restante${Math.ceil(left) > 1 ? "s" : ""}`;
+            setTimeLeft(left < 1 ? "Moins d’une minute" : `${Math.ceil(left)} min restante${Math.ceil(left) > 1 ? "s" : ""}`);
             timeLeft.classList.remove("is-done");
             timeLeft.classList.toggle("is-visible", reading && !document.documentElement.classList.contains("reading-mode"));
         }
