@@ -82,8 +82,6 @@
         <a href="rubrique.html?cat=sports">Sports</a>
     </nav>
 
-    <!-- Fin de l'en-tête : l'affichage peut commencer (styles et en-tête prêts). -->
-    <div id="page-ready" hidden></div>
     <main class="article-shell container" id="main">
         <nav class="breadcrumb" aria-label="Fil d’Ariane">
             <a href="index.html">Accueil</a><span class="separator" aria-hidden="true">›</span>
@@ -93,8 +91,25 @@
         <article class="article-detail">
             <figure class="article-figure">
                 <img id="article-image" src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&amp;fit=crop&amp;q=80&amp;w=1200" alt="Rue parisienne, image d’illustration" fetchpriority="high">
+                <script>
+                    /* Vol de la photo (carte → article) sur tous les navigateurs, Safari compris : dès que la grande photo
+                       existe, elle reprend la vignette déjà chargée et le nom de transition de la carte touchée. */
+                    (function () {
+                        try {
+                            var vt = JSON.parse(sessionStorage.getItem("lenvers-vt") || "null");
+                            if (!vt || vt.slug !== new URLSearchParams(location.search).get("slug") || Date.now() - vt.at > 8000) return;
+                            var photo = document.getElementById("article-image");
+                            if (vt.src) { photo.dataset.vt = "1"; photo.dataset.fade = "off"; photo.src = vt.src; }
+                            photo.style.viewTransitionName = "article-photo";
+                            document.documentElement.classList.add("vt-photo");
+                            setTimeout(function () { photo.style.viewTransitionName = ""; document.documentElement.classList.remove("vt-photo"); }, 1600);
+                        } catch (error) { /* stockage indisponible : simple fondu */ }
+                    })();
+                </script>
                 <figcaption id="article-image-caption"></figcaption>
             </figure>
+            <!-- L'affichage commence ici : en-tête et grande photo prêts (la photo peut « voler » depuis la carte). -->
+            <div id="page-ready" hidden></div>
             <header class="article-header">
                 <div class="article-tags"><span class="tag-category" id="article-category"></span><span class="tag-type" id="article-type"></span></div>
                 <h1 id="article-title">Chargement de l’article…</h1>

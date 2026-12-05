@@ -94,11 +94,14 @@
                         <button class="admin-back" id="cancel-edit" type="button"><span aria-hidden="true">←</span> Articles</button>
                         <h1 id="editor-heading">Nouvel article</h1>
                         <div class="admin-editor-actions">
+                            <span class="admin-autosave" id="admin-autosave" aria-live="polite"></span>
                             <span class="admin-editor-hint">Ctrl + S pour enregistrer</span>
                             <button class="admin-button admin-button-ghost" id="preview-article" type="button">Aperçu</button>
                             <button class="admin-button" id="save-article" type="submit">Créer l’article</button>
                         </div>
                     </div>
+
+                    <div class="admin-draft-banner" id="admin-draft-banner" role="status" hidden></div>
 
                     <div class="admin-editor-grid">
                         <div class="admin-editor-main">
@@ -138,6 +141,10 @@
                         </div>
 
                         <aside class="admin-editor-side">
+                            <div class="admin-card publish-checks" id="publish-checks">
+                                <h2 class="admin-card-title">Avant de publier</h2>
+                                <ul class="publish-check-list" id="publish-check-list"></ul>
+                            </div>
                             <div class="admin-card">
                                 <h2 class="admin-card-title">Classement</h2>
                                 <div class="admin-field">

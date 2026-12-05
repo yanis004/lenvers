@@ -842,7 +842,8 @@
             const response = await fetch("/api/push/subscribe", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ subscription: subscription.toJSON() })
+                // Les rubriques suivies accompagnent l'abonnement : alerte à chaque nouvel article de ces rubriques.
+                body: JSON.stringify({ subscription: subscription.toJSON(), topics: window.lenversFollow?.list() || [] })
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) {
@@ -880,6 +881,19 @@
         }
     };
     window.lenversPush = lenversPush;
+
+    // Rubrique suivie ou délaissée : l'abonnement aux alertes (s'il existe) est mis à jour.
+    document.addEventListener("lenvers:follow-changed", async () => {
+        try {
+            const subscription = await currentSubscription();
+            if (!subscription) return;
+            await fetch("/api/push/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ subscription: subscription.toJSON(), topics: window.lenversFollow.list(), sync: true })
+            });
+        } catch { /* hors ligne : la prochaine modification resynchronisera */ }
+    });
 
     const updateAlertsButton = async () => {
         const state = await lenversPush.state().catch(() => "unsupported");
@@ -1195,15 +1209,52 @@
                 : '<span class="follow-icon" aria-hidden="true">+</span><span>Suivre</span>';
         };
         paint();
-        followButton.addEventListener("click", () => {
+        // Une fois la rubrique suivie : « M'alerter des nouveaux articles » (notification à chaque nouvel article).
+        const alertButton = document.createElement("button");
+        alertButton.type = "button";
+        alertButton.className = "follow-alert";
+        alertButton.hidden = true;
+        const rubricName = () => mediaData[rubriqueKey]?.titre || rubriqueTitle.textContent;
+        const pushState = () => (window.lenversPush ? window.lenversPush.state().catch(() => "unsupported") : Promise.resolve("unsupported"));
+        const paintAlert = async () => {
+            const state = await pushState();
+            alertButton.hidden = !window.lenversFollow.has(rubriqueKey) || state === "unsupported" || state === "blocked";
+            alertButton.dataset.state = state;
+            alertButton.disabled = state === "on";
+            alertButton.innerHTML = state === "on"
+                ? '<span aria-hidden="true">🔔</span><span>Alertes actives</span>'
+                : '<span aria-hidden="true">🔔</span><span>M’alerter des nouveaux articles</span>';
+        };
+        alertButton.addEventListener("click", async () => {
+            const state = await pushState();
+            if (state === "needs-install") { await window.lenversPush.toggle(); return; }
+            if (state !== "off") return;
+            alertButton.disabled = true;
+            try {
+                await window.lenversPush.enable();
+                window.lenversToast?.(`C’est noté : une alerte à chaque nouvel article « ${rubricName()} ».`, "success");
+                window.dispatchEvent(new CustomEvent("lenvers:push-changed"));
+            } catch (error) {
+                window.lenversToast?.(error.message, "error");
+            }
+            paintAlert();
+        });
+        followButton.addEventListener("click", async () => {
             const on = window.lenversFollow.toggle(rubriqueKey);
             paint();
+            const alertsOn = (await pushState()) === "on";
             window.lenversToast?.(on
-                ? `Rubrique suivie : ses derniers articles s’afficheront dans « Pour vous » sur l’accueil.`
+                ? (alertsOn
+                    ? `Rubrique suivie : une alerte à chaque nouvel article, et ses articles dans « Pour vous ».`
+                    : `Rubrique suivie : ses derniers articles s’afficheront dans « Pour vous » sur l’accueil.`)
                 : "Vous ne suivez plus cette rubrique.");
+            paintAlert();
         });
-        document.addEventListener("lenvers:follow-changed", paint);
+        document.addEventListener("lenvers:follow-changed", () => { paint(); paintAlert(); });
+        window.addEventListener("lenvers:push-changed", paintAlert);
         rubriqueTitle.after(followButton);
+        followButton.after(alertButton);
+        paintAlert();
     }
 
     // ── Verre liquide : le reflet suit la souris sur les surfaces de verre (ordinateur seulement) ──

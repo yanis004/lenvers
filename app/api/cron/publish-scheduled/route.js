@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
+import { notifyNewArticle } from "../../../../lib/push";
 
 // Publication programmée : appelée toutes les 5 minutes par la tâche planifiée Netlify.
 // Les articles dont l'heure est arrivée passent en ligne, avec cette heure comme date de publication.
@@ -22,7 +23,7 @@ async function handle(request) {
     const supabase = createServiceSupabaseClient();
     const now = new Date().toISOString();
     const { data: due, error } = await supabase.from("articles")
-        .select("slug,title,scheduled_at")
+        .select("slug,title,scheduled_at,category_key")
         .eq("is_published", false)
         .not("scheduled_at", "is", null)
         .lte("scheduled_at", now)
@@ -42,7 +43,12 @@ async function handle(request) {
             .eq("slug", article.slug)
             .eq("is_published", false);
         if (updateError) console.error(`Publication programmée de « ${article.slug} » impossible.`, updateError);
-        else published.push(article.title);
+        else {
+            published.push(article.title);
+            // Alerte aux abonnés de la rubrique (l'heure de publication programmée sert de date).
+            const { data: category } = await supabase.from("categories").select("title").eq("slug", article.category_key).maybeSingle();
+            await notifyNewArticle(createServiceSupabaseClient, { ...article, published_at: article.scheduled_at }, category?.title || "");
+        }
     }
     return Response.json({ published });
 }

@@ -1,5 +1,5 @@
 import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
-import { parseSubscription, pushTableMissing, PUSH_MIGRATION_MESSAGE } from "../../../../lib/push";
+import { parseSubscription, pushTableMissing, PUSH_MIGRATION_MESSAGE, cleanTopics, topicsColumnMissing, TOPICS_MIGRATION_MESSAGE } from "../../../../lib/push";
 
 // Abonnement (POST) et désabonnement (DELETE) d'un appareil aux alertes.
 export const dynamic = "force-dynamic";
@@ -37,17 +37,22 @@ export async function POST(request) {
     const subscription = parseSubscription(body?.subscription);
     if (!subscription) return Response.json({ error: "Abonnement invalide." }, { status: 400 });
 
+    // Rubriques suivies sur cet appareil : alerte à chaque nouvel article de ces rubriques.
+    const topics = cleanTopics(body?.topics);
+    const row = { ...subscription, user_agent: (request.headers.get("user-agent") || "").slice(0, 300) || null };
     try {
         const supabase = createServiceSupabaseClient();
-        const { error } = await supabase.from("push_subscriptions").upsert({
-            ...subscription,
-            user_agent: (request.headers.get("user-agent") || "").slice(0, 300) || null
-        }, { onConflict: "endpoint" });
+        let { error } = await supabase.from("push_subscriptions").upsert({ ...row, topics }, { onConflict: "endpoint" });
+        if (error && topicsColumnMissing(error)) {
+            // Migration des rubriques pas encore appliquée : les alertes générales fonctionnent quand même.
+            console.error(TOPICS_MIGRATION_MESSAGE);
+            ({ error } = await supabase.from("push_subscriptions").upsert(row, { onConflict: "endpoint" }));
+        }
         if (error) return unavailable(error);
     } catch (error) {
         return unavailable(error);
     }
-    return Response.json({ message: "C’est noté : tu recevras les alertes de L’envers." });
+    return Response.json({ message: body?.sync ? "Rubriques suivies mises à jour." : "C’est noté : tu recevras les alertes de L’envers.", topics });
 }
 
 export async function DELETE(request) {

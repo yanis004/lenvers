@@ -257,7 +257,11 @@
             const box = hero.getBoundingClientRect();
             const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
             if (shown >= Math.min(box.height, window.innerHeight) * 0.45) flying(event.viewTransition, hero);
-            else document.documentElement.classList.add("vt-photo", "vt-zoom");
+            else {
+                // Photo hors écran : pas de vol (le nom posé par article.html dès la lecture de la photo est retiré).
+                hero.style.viewTransitionName = "";
+                document.documentElement.classList.add("vt-photo", "vt-zoom");
+            }
             event.viewTransition.finished.finally(() => document.documentElement.classList.remove("vt-photo", "vt-zoom")).catch(() => {});
             return;
         }

@@ -367,7 +367,19 @@
             }, 400);
         }, { passive: true });
 
-        if (saved && saved.ratio > 0.08 && window.scrollY < 80 && !window.location.hash) {
+        // Arrivée par la pastille « Reprendre » de l'accueil : on va directement là où l'on s'était arrêté.
+        let resumeNow = false;
+        try {
+            resumeNow = sessionStorage.getItem("lenvers-resume-go") === slug;
+            sessionStorage.removeItem("lenvers-resume-go");
+        } catch { /* stockage indisponible */ }
+        if (saved && resumeNow && saved.ratio > 0.08) {
+            window.setTimeout(() => {
+                const top = body.getBoundingClientRect().top + window.scrollY;
+                const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                window.scrollTo({ top: top + saved.ratio * body.offsetHeight - window.innerHeight * 0.3, behavior: calm ? "auto" : "smooth" });
+            }, 450);
+        } else if (saved && saved.ratio > 0.08 && window.scrollY < 80 && !window.location.hash) {
             const resume = el("div", { className: "reading-resume", role: "status" });
             const go = el("button", { type: "button", className: "reading-resume-go", text: "Reprendre la lecture" });
             const close = el("button", { type: "button", className: "reading-resume-close", ariaLabel: "Ignorer", text: "×" });
@@ -501,6 +513,90 @@
         }
         shareRow.append(...socialButtons.map(({ button }) => button));
         share.append(shareRow);
+        // ── Réactions : « Cet article vous a… » 😮 👏 😡 🤔 (compteurs anonymes, choix gardé sur l'appareil) ──
+        const REACTIONS = [["wow", "😮", "Étonné"], ["bravo", "👏", "Bravo"], ["colere", "😡", "Révolté"], ["question", "🤔", "Perplexe"]];
+        const REACTED_KEY = "lenvers-reactions";
+        const readReacted = () => { try { return JSON.parse(localStorage.getItem(REACTED_KEY) || "{}") || {}; } catch { return {}; } };
+        const saveReacted = (value) => {
+            const all = readReacted();
+            if (value) all[slug] = value; else delete all[slug];
+            const keys = Object.keys(all);
+            if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((key) => delete all[key]);
+            try { localStorage.setItem(REACTED_KEY, JSON.stringify(all)); } catch { /* navigation privée */ }
+        };
+        const reactions = el("div", { className: "article-reactions", hidden: true, role: "group", ariaLabel: "Votre réaction à cet article" });
+        reactions.append(el("p", { className: "article-end-label", text: "Votre réaction" }));
+        const reactionRow = el("div", { className: "reaction-row" });
+        let counts = null;
+        let mine = readReacted()[slug] || null;
+        const reactionButtons = REACTIONS.map(([kind, emoji, label]) => {
+            const button = el("button", { type: "button", className: "reaction-btn", dataReaction: kind }, [
+                el("span", { className: "reaction-emoji", ariaHidden: "true", text: emoji }),
+                el("span", { className: "reaction-label", text: label }),
+                el("span", { className: "reaction-count" })
+            ]);
+            button.addEventListener("click", () => react(kind, button));
+            reactionRow.append(button);
+            return button;
+        });
+        reactions.append(reactionRow);
+        const paintReactions = () => {
+            reactionButtons.forEach((button) => {
+                const kind = button.dataset.reaction;
+                const count = counts?.[kind] || 0;
+                button.setAttribute("aria-pressed", String(mine === kind));
+                button.querySelector(".reaction-count").textContent = count ? String(count) : "";
+                button.setAttribute("aria-label", `${button.querySelector(".reaction-label").textContent}${count ? `, ${count}` : ""}`);
+            });
+        };
+        async function react(kind, button) {
+            const previous = mine;
+            const next = previous === kind ? null : kind;
+            // Affichage immédiat, corrigé par la réponse du serveur.
+            const before = { ...counts };
+            if (previous) counts[previous] = Math.max(0, (counts[previous] || 0) - 1);
+            if (next) counts[next] = (counts[next] || 0) + 1;
+            mine = next;
+            paintReactions();
+            if (next) { button.classList.remove("is-pop"); void button.offsetWidth; button.classList.add("is-pop"); haptic([8, 30, 8]); }
+            try {
+                const response = await fetch("/api/reactions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ slug, kind: next, previous })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || "Réaction non enregistrée.");
+                counts = result.counts;
+                saveReacted(next);
+            } catch (error) {
+                counts = before;
+                mine = previous;
+                window.lenversToast?.(error.message, "error");
+            }
+            paintReactions();
+        }
+        const loadReactions = async () => {
+            try {
+                const response = await fetch(`/api/reactions?slug=${encodeURIComponent(slug)}`);
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.counts) return; // pas encore disponible : le bloc reste masqué
+                counts = result.counts;
+                paintReactions();
+                reactions.hidden = false;
+            } catch { /* hors ligne : bloc masqué */ }
+        };
+        if ("IntersectionObserver" in window) {
+            const reactionObserver = new IntersectionObserver((entries) => {
+                if (!entries.some((entry) => entry.isIntersecting)) return;
+                reactionObserver.disconnect();
+                loadReactions();
+            }, { rootMargin: "800px 0px" });
+            reactionObserver.observe(share);
+        } else {
+            loadReactions();
+        }
+        end.append(reactions);
         end.append(share);
 
         // « Tu as tout lu ✓ » : trois articles à enchaîner, en carrousel glissable (grille sur ordinateur).

@@ -82,6 +82,7 @@
         if (!inEditor || !editorDirty) return true;
         if (!window.confirm("Quitter l’éditeur ? Les modifications non enregistrées seront perdues.")) return false;
         editorDirty = false;
+        try { localStorage.removeItem("lenvers-admin-draft:" + (editingSlug || "nouvel-article")); } catch { /* stockage indisponible */ }
         return true;
     }
 
@@ -221,12 +222,16 @@
         updateOutline();
     });
 
-    function openEditor() {
+    function openEditor(article = null) {
         showView("editor");
         refreshCounters();
         updateImagePreview();
         updateOutline();
         editorDirty = false;
+        if (autosaveNote) autosaveNote.textContent = "";
+        // Brouillon non enregistré gardé sur cet appareil ? On propose de le reprendre.
+        offerDraft(article);
+        renderChecks();
     }
 
     // ── Encadrés : titre + texte, affichés en bas de l'article (un ou plusieurs) ──
@@ -272,7 +277,10 @@
         return [...boxList.querySelectorAll(".admin-box-editor")].map((editor) => {
             const titre = editor.querySelector(".admin-box-title").value.trim();
             const paragraphes = editor.querySelector(".admin-box-text").value.replace(/\r\n?/g, "\n").trim()
-                .split(/\n\s*\n/).map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+                .split(/\n\s*\n/).map((paragraph) => (/^\s*[*\-•]\s+\S/m.test(paragraph)
+                    // Liste à puces : une ligne par élément ; sinon les lignes sont recollées.
+                    ? paragraph.split("\n").map((line) => line.trim()).filter(Boolean).join("\n")
+                    : paragraph.replace(/\s*\n\s*/g, " ").trim())).filter(Boolean);
             return { titre, paragraphes, encadre: true };
         }).filter((box) => box.paragraphes.length);
     }
@@ -452,7 +460,7 @@
         const isDraft = article.isPublished === false;
         editorHeading.textContent = isDraft ? "Relire le brouillon" : "Modifier l’article";
         saveButton.textContent = "Enregistrer";
-        openEditor();
+        openEditor(article);
         fields.title.focus({ preventScroll: true });
     }
 
@@ -676,6 +684,10 @@
 
     async function setPublished(article, publish, button) {
         if (!publish && !window.confirm(`Retirer « ${article.titre} » du site ? Il redeviendra un brouillon.`)) return;
+        if (publish && !confirmPublication(publicationChecks({
+            title: article.titre, deck: article.desc, categoryKey: article.categoryKey, image: article.image,
+            alt: article.alt, credit: article.imageCredit || "", sections: article.sections || []
+        }), article.titre)) return;
         button.disabled = true;
         try {
             const saved = await requestJson(`/api/admin/articles/${encodeURIComponent(article.slug)}`, {
@@ -747,6 +759,200 @@
         window.open("/legacy/article.html?preview=1", "lenvers-apercu");
     });
 
+    // ── Sauvegarde automatique : le texte en cours est gardé sur cet appareil toutes les secondes ──
+    // (onglet fermé, coupure de réseau, mauvais clic : rien n'est perdu). Effacée une fois l'article enregistré.
+    const DRAFT_PREFIX = "lenvers-admin-draft:";
+    const autosaveNote = document.getElementById("admin-autosave");
+    const draftBanner = document.getElementById("admin-draft-banner");
+    const clockFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const draftDayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const draftKey = (slug = editingSlug) => DRAFT_PREFIX + (slug || "nouvel-article");
+    const readDraft = (slug) => {
+        try { return JSON.parse(localStorage.getItem(draftKey(slug)) || "null"); } catch { return null; }
+    };
+    const clearDraft = (slug) => {
+        try { localStorage.removeItem(draftKey(slug)); } catch { /* stockage indisponible */ }
+        if (autosaveNote) autosaveNote.textContent = "";
+    };
+    const snapshotEditor = () => ({
+        title: fields.title.value,
+        deck: fields.deck.value,
+        categoryKey: categorySelect.value,
+        type: fields.type.value,
+        image: fields.image.value,
+        alt: fields.alt.value,
+        credit: fields.credit.value,
+        author: fields.author ? fields.author.value : "",
+        content: fields.content.value,
+        boxes: [...boxList.querySelectorAll(".admin-box-editor")].map((box) => ({
+            titre: box.querySelector(".admin-box-title").value,
+            texte: box.querySelector(".admin-box-text").value
+        })),
+        at: Date.now()
+    });
+    let draftTimer = 0;
+    const saveDraft = () => {
+        if (document.querySelector('[data-view="editor"]').hidden || !editorDirty) return;
+        const snapshot = snapshotEditor();
+        if (!snapshot.title.trim() && !snapshot.content.trim() && !snapshot.deck.trim()) return;
+        try {
+            localStorage.setItem(draftKey(), JSON.stringify(snapshot));
+            if (autosaveNote) autosaveNote.textContent = `Brouillon gardé sur cet appareil · ${clockFormat.format(new Date())}`;
+        } catch {
+            if (autosaveNote) autosaveNote.textContent = "Sauvegarde automatique impossible (stockage plein ou navigation privée)";
+        }
+    };
+    form.addEventListener("input", () => {
+        window.clearTimeout(draftTimer);
+        draftTimer = window.setTimeout(saveDraft, 900);
+        scheduleChecks();
+    });
+    // Dernière chance : la page se ferme pendant la frappe.
+    window.addEventListener("pagehide", saveDraft);
+
+    function applyDraft(draft) {
+        fields.title.value = draft.title || "";
+        fields.deck.value = draft.deck || "";
+        if (draft.categoryKey && mediaData[draft.categoryKey]) categorySelect.value = draft.categoryKey;
+        fields.type.value = draft.type || fields.type.value;
+        fields.image.value = draft.image || "";
+        fields.alt.value = draft.alt || "";
+        fields.credit.value = draft.credit || "";
+        if (fields.author) fields.author.value = draft.author || "";
+        fields.content.value = draft.content || "";
+        boxList.replaceChildren();
+        (draft.boxes || []).forEach((box) => {
+            addBoxEditor({ titre: box.titre || "", paragraphes: [] });
+            const last = boxList.lastElementChild;
+            if (last) last.querySelector(".admin-box-text").value = box.texte || "";
+        });
+        refreshCounters();
+        updateImagePreview();
+        updateOutline();
+        editorDirty = true;
+        renderChecks();
+    }
+
+    // À l'ouverture de l'éditeur : un brouillon plus récent que l'article est proposé.
+    function offerDraft(article) {
+        if (!draftBanner) return;
+        draftBanner.hidden = true;
+        draftBanner.replaceChildren();
+        const draft = readDraft();
+        if (!draft) return;
+        const current = snapshotEditor();
+        const differs = ["title", "deck", "content", "image"].some((key) => (draft[key] || "").trim() !== (current[key] || "").trim());
+        const newer = !article || !article.updatedAt || draft.at > Date.parse(article.updatedAt);
+        if (!differs || !newer) { if (!differs) clearDraft(); return; }
+        const text = document.createElement("span");
+        text.textContent = `Un brouillon non enregistré du ${draftDayFormat.format(new Date(draft.at))} est gardé sur cet appareil.`;
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "admin-button";
+        restore.textContent = "Reprendre ce brouillon";
+        restore.addEventListener("click", () => {
+            applyDraft(draft);
+            draftBanner.hidden = true;
+            setStatus("Brouillon repris. Pense à enregistrer l’article.");
+        });
+        const ignore = document.createElement("button");
+        ignore.type = "button";
+        ignore.className = "admin-button is-secondary";
+        ignore.textContent = "Ignorer";
+        ignore.addEventListener("click", () => {
+            clearDraft();
+            draftBanner.hidden = true;
+        });
+        draftBanner.append(text, restore, ignore);
+        draftBanner.hidden = false;
+    }
+
+    // ── Vérifications avant publication ──
+    // ✗ bloquant, ⚠ à vérifier, ✓ bon. Affichées en direct dans l'éditeur, et rappelées avant de publier.
+    const FREE_PHOTO_HOSTS = /(^|\.)(wikimedia\.org|pexels\.com|staticflickr\.com|unsplash\.com|openverse\.org)$/i;
+    const wordCount = (sections) => sections.flatMap((section) => section.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
+    function publicationChecks(input) {
+        const checks = [];
+        const add = (level, text) => checks.push({ level, text });
+        const title = (input.title || "").trim();
+        if (!title) add("error", "Titre manquant.");
+        else if (title.length > 110) add("warn", `Titre très long (${title.length} caractères) : coupé sur Google et dans les partages. Idéal : moins de 70.`);
+        else if (title.length > 70) add("warn", `Titre un peu long pour Google (${title.length} caractères, moins de 70 conseillé).`);
+        else add("ok", `Titre de bonne longueur (${title.length} caractères).`);
+
+        const deck = (input.deck || "").trim();
+        if (!deck) add("error", "Chapô manquant.");
+        else if (deck.length < 60) add("warn", "Chapô très court : deux phrases qui donnent envie de lire.");
+        else if (deck.length > 320) add("warn", `Chapô long (${deck.length} caractères) : il sera coupé dans les cartes.`);
+        else add("ok", "Chapô de bonne longueur.");
+
+        if (!input.categoryKey || !mediaData[input.categoryKey]) add("error", "Rubrique non choisie.");
+
+        const image = (input.image || "").trim();
+        let host = "";
+        try { host = new URL(image).hostname; } catch { /* adresse vide ou invalide */ }
+        const ownStorage = /(^|\.)supabase\.co$/i.test(host) && image.includes("/storage/v1/object/public/");
+        if (!host) add("error", "Photo manquante.");
+        else if (!ownStorage && !FREE_PHOTO_HOSTS.test(host)) add("warn", "Photo d’un autre site : elle n’est sans doute pas libre de droits. Utilise « Chercher une photo libre de droits » ou envoie ta propre photo.");
+        else add("ok", ownStorage ? "Photo envoyée par la rédaction." : "Photo libre de droits.");
+        if (host && !(input.credit || "").trim() && !ownStorage) add("warn", "Crédit photo manquant.");
+        if (host && !(input.alt || "").trim()) add("error", "Légende de la photo manquante.");
+
+        const sections = input.sections || [];
+        if (input.sectionsError) add("error", input.sectionsError);
+        else {
+            const words = wordCount(sections);
+            const headings = sections.filter((section) => !section.encadre && (section.titre || "").trim()).length;
+            if (words < 120) add("warn", `Article très court (${words} mots).`);
+            else add("ok", `${words} mots · environ ${Math.max(1, Math.round(words / 220))} min de lecture.`);
+            if (words > 600 && !headings) add("warn", "Long article sans intertitre : ajoute des « ## » pour l’aérer.");
+            const text = sections.flatMap((section) => section.paragraphes || []).join("\n");
+            if (/[^\n]\s\*\s+[A-ZÀ-Ý0-9]/.test(text) && !/^\s*\*\s/m.test(text)) add("warn", "Liste à puces sur une seule ligne : mets chaque élément sur sa propre ligne, commençant par « * ».");
+            if (/\]\(http:\/\//.test(text)) add("warn", "Un lien commence par http:// : préfère https:// si le site le permet.");
+        }
+        return checks;
+    }
+    const editorChecksInput = () => {
+        let sections = [];
+        let sectionsError = "";
+        try { sections = parseSections(fields.content.value).concat(readBoxes()); } catch (error) { sectionsError = error.message; }
+        return { title: fields.title.value, deck: fields.deck.value, categoryKey: categorySelect.value, image: fields.image.value, alt: fields.alt.value, credit: fields.credit.value, sections, sectionsError };
+    };
+    const checkList = document.getElementById("publish-check-list");
+    function renderChecks() {
+        if (!checkList) return;
+        const icons = { ok: "✓", warn: "!", error: "✕" };
+        checkList.replaceChildren(...publicationChecks(editorChecksInput()).map((check) => {
+            const item = document.createElement("li");
+            item.className = `publish-check is-${check.level}`;
+            const icon = document.createElement("span");
+            icon.className = "publish-check-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = icons[check.level];
+            const label = document.createElement("span");
+            label.textContent = check.text;
+            item.append(icon, label);
+            return item;
+        }));
+    }
+    let checksTimer = 0;
+    function scheduleChecks() {
+        window.clearTimeout(checksTimer);
+        checksTimer = window.setTimeout(renderChecks, 350);
+    }
+    // Avant de mettre en ligne : les points à revoir sont rappelés (on peut publier quand même).
+    function confirmPublication(checks, title) {
+        const issues = checks.filter((check) => check.level !== "ok");
+        if (!issues.length) return true;
+        const blocking = issues.filter((check) => check.level === "error");
+        const lines = issues.map((check) => `${check.level === "error" ? "✕" : "•"} ${check.text}`).join("\n");
+        if (blocking.length) {
+            window.alert(`« ${title} » ne peut pas encore être publié :\n\n${lines}`);
+            return false;
+        }
+        return window.confirm(`Avant de publier « ${title} » :\n\n${lines}\n\nPublier quand même ?`);
+    }
+
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const categoryKey = categorySelect.value;
@@ -807,6 +1013,8 @@
             fields.schedule.focus();
             return;
         }
+        // Nouvel article (mis en ligne dès sa création, sauf s'il est programmé) : rappel des points à revoir.
+        if (!existing && !article.scheduledAt && !confirmPublication(publicationChecks(article), article.title)) return;
         saveButton.disabled = true;
         try {
             const saved = await requestJson(
@@ -828,6 +1036,7 @@
                 : !existing ? "Article créé et publié."
                 : saved.isPublished === false ? "Brouillon enregistré. Clique sur « Publier » pour le mettre en ligne."
                 : "Article modifié.");
+            clearDraft(existing ? existing.slug : null);
             resetEditor();
             showView("articles");
             renderArticles();

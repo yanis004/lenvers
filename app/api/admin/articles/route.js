@@ -1,4 +1,6 @@
-import { requireAdmin, mapArticleRow } from "../../../../lib/supabase/server";
+import { after } from "next/server";
+import { requireAdmin, mapArticleRow, createServiceSupabaseClient } from "../../../../lib/supabase/server";
+import { notifyNewArticle } from "../../../../lib/push";
 import { validateArticle, toDatabaseRow, missingColumnMessage } from "../../../../lib/articles";
 
 function mapCategoryTitle(rows) {
@@ -65,5 +67,7 @@ export async function POST(request) {
             { status: error.code === "23505" ? 409 : 503 }
         );
     }
+    // Article créé directement « en ligne » : alerte aux abonnés de la rubrique, après la réponse.
+    if (data.is_published) after(() => notifyNewArticle(createServiceSupabaseClient, data, category.title));
     return Response.json(mapArticleRow({ ...data, category_title: category.title }), { status: 201 });
 }

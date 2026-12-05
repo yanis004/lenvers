@@ -628,4 +628,49 @@
         // La colonne « Aussi à la une » est reconstruite quand les données complètes arrivent : on suit.
         new MutationObserver(() => { if (!hero.querySelector(".fil-side")) renderFil(); }).observe(hero, { childList: true });
     }
+
+    // ── 5. Accueil : « Reprendre la lecture » ─────────────────────────────
+    // Le dernier article quitté en cours de route (lu entre 8 et 92 %, ces 10 derniers jours) :
+    // une pastille au-dessus de la une, qui rouvre l'article à l'endroit où l'on s'était arrêté.
+    const renderResume = () => {
+        const heroSection = document.querySelector(".hero-section");
+        if (!heroSection || document.querySelector(".resume-chip")) return;
+        let positions = {};
+        try { positions = JSON.parse(localStorage.getItem("lenvers-reading-positions") || "{}") || {}; } catch { return; }
+        const list = typeof homeArticles !== "undefined" ? homeArticles : [];
+        const entry = Object.entries(positions)
+            .filter(([, value]) => value && value.ratio > 0.08 && value.ratio < 0.92 && Date.now() - value.at < 10 * 86400000)
+            .sort((a, b) => b[1].at - a[1].at)
+            .map(([slug, value]) => ({ article: list.find((item) => item.slug === slug && item.isPublished !== false), value }))
+            .find((candidate) => candidate.article);
+        if (!entry) return;
+        const percent = Math.round(entry.value.ratio * 100);
+        const wrap = make("div", "resume-chip");
+        const link = make("a", "resume-link");
+        link.href = `article.html?slug=${encodeURIComponent(entry.article.slug)}`;
+        link.style.setProperty("--p", String(percent));
+        const ring = make("span", "resume-ring");
+        ring.setAttribute("aria-hidden", "true");
+        const text = make("span", "resume-text");
+        text.append(make("span", "resume-kicker", "Reprendre la lecture"), make("span", "resume-title", entry.article.titre));
+        link.append(ring, text, make("span", "resume-pct", `${percent} %`));
+        link.setAttribute("aria-label", `Reprendre la lecture : ${entry.article.titre}, lu à ${percent} %`);
+        link.addEventListener("click", () => { try { sessionStorage.setItem("lenvers-resume-go", entry.article.slug); } catch { /* stockage indisponible */ } });
+        const forget = make("button", "resume-close", "×");
+        forget.type = "button";
+        forget.setAttribute("aria-label", "Ne plus proposer cet article");
+        forget.addEventListener("click", () => {
+            try {
+                const all = JSON.parse(localStorage.getItem("lenvers-reading-positions") || "{}") || {};
+                delete all[entry.article.slug];
+                localStorage.setItem("lenvers-reading-positions", JSON.stringify(all));
+            } catch { /* stockage indisponible */ }
+            wrap.classList.add("is-leaving");
+            window.setTimeout(() => wrap.remove(), 260);
+            haptic(8);
+        });
+        wrap.append(link, forget);
+        heroSection.before(wrap);
+    };
+    Promise.resolve(window.siteDataReady).then(renderResume);
 })();

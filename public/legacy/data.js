@@ -405,7 +405,8 @@ function parisDayNumber(date) {
     return Date.UTC(y, m - 1, d) / 86400000;
 }
 
-// « à l’instant », « il y a 12 min », « il y a 3 h », « hier », « il y a 4 jours », puis la date.
+// Une règle unique sur tout le site : « à l’instant », « il y a 12 min », « il y a 3 h » (le jour même),
+// « hier », puis la date (« 23 nov. », avec l'année au-delà de dix mois).
 function relativeTime(value) {
     if (!value) return "";
     const date = new Date(value);
@@ -421,7 +422,6 @@ function relativeTime(value) {
         return "aujourd’hui";
     }
     if (days === 1) return "hier";
-    if (days > 1 && days < 7) return `il y a ${days} jours`;
     return new Intl.DateTimeFormat("fr-FR", {
         day: "numeric",
         month: "short",

@@ -1,5 +1,7 @@
 import { validateArticle, missingColumnMessage, scheduledDate } from "../../../../../lib/articles";
-import { requireAdmin, mapArticleRow } from "../../../../../lib/supabase/server";
+import { after } from "next/server";
+import { requireAdmin, mapArticleRow, createServiceSupabaseClient } from "../../../../../lib/supabase/server";
+import { notifyNewArticle } from "../../../../../lib/push";
 
 export async function PATCH(request, { params }) {
     const auth = await requireAdmin();
@@ -108,6 +110,8 @@ export async function PATCH(request, { params }) {
         return Response.json({ error: missingColumnMessage(error) || "Impossible d’enregistrer l’article." }, { status: 503 });
     }
     if (!data) return Response.json({ error: "Article introuvable." }, { status: 404 });
+    // Brouillon qui passe en ligne : alerte aux abonnés de la rubrique, après la réponse (l'enregistrement ne ralentit pas).
+    if (publishing && data.is_published) after(() => notifyNewArticle(createServiceSupabaseClient, data, category.title));
     return Response.json(mapArticleRow({ ...data, category_title: category.title }));
 }
 
