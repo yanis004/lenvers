@@ -568,18 +568,6 @@
         if (year) year.textContent = String(now.getFullYear());
     }
     updateDateDisplay();
-
-    // Pied de page « affiche » : le logo L'ENVƎЯS en très grand, sur toute la largeur, tout en bas.
-    // Décoratif (masqué aux lecteurs d'écran) ; une seule fois, sur le dernier pied de page de la page.
-    // Accueil : dans la bande bleue du bas (celle des liens), pour former un seul bloc avec elle.
-    const siteFooter = [...document.querySelectorAll("body > footer")].pop();
-    if (siteFooter && !siteFooter.querySelector(".footer-poster")) {
-        const poster = document.createElement("div");
-        poster.className = "footer-poster";
-        poster.setAttribute("aria-hidden", "true");
-        poster.innerHTML = '<span class="footer-poster-line">L’actualité qui retourne la tête</span><span class="footer-poster-logo"></span>';
-        (siteFooter.querySelector(":scope > .footer-bottom") || siteFooter).append(poster);
-    }
     // Recalculée chaque minute : la date (et l'année en pied de page) reste juste
     // même si la page reste ouverte à cheval sur minuit, sans recharger quoi que ce soit.
     window.setInterval(updateDateDisplay, 60 * 1000);
