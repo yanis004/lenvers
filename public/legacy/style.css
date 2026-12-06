@@ -13116,11 +13116,6 @@ main .hero-section .badge-blue {
 .jeux-preview {
     align-self: center;
     justify-self: start;
-    transition: transform 700ms var(--ease-out);
-}
-
-.jeux-tile:hover .jeux-preview {
-    transform: rotate(180deg);
 }
 
 .jeux-preview.is-mot {
@@ -13287,16 +13282,29 @@ main .hero-section .badge-blue {
    ÉPURÉ — en-tête « capsule » flottante, pastille d'état, mots soulignés à la main
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* En-tête : au défilement, il se détache des bords et devient une capsule flottante */
+/* En-tête : au défilement, il se détache des bords et devient une capsule flottante.
+   Transition fluide (courbe « expo-out ») sur l'ensemble des propriétés en même temps. */
 .main-header {
+    --header-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --header-duration: 520ms;
+    will-change: top, width, min-height, padding, border-radius, background, box-shadow;
     transition:
-        top 420ms var(--ease-out),
-        width 420ms var(--ease-out),
-        border-radius 420ms var(--ease-out),
-        min-height 320ms var(--ease-out),
-        padding 320ms var(--ease-out),
-        background 280ms ease,
-        box-shadow 280ms ease;
+        top var(--header-duration) var(--header-ease),
+        width var(--header-duration) var(--header-ease),
+        border-radius var(--header-duration) var(--header-ease),
+        min-height var(--header-duration) var(--header-ease),
+        padding var(--header-duration) var(--header-ease),
+        background var(--header-duration) var(--header-ease),
+        box-shadow var(--header-duration) var(--header-ease);
+}
+
+.main-header .logo .logo-img,
+.main-header .logo-subtitle {
+    transition:
+        height var(--header-duration, 520ms) var(--header-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        max-height var(--header-duration, 520ms) var(--header-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        opacity 280ms ease,
+        margin var(--header-duration, 520ms) var(--header-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 body.is-scrolled .main-header {
@@ -20162,11 +20170,7 @@ h1.section-title-header {
 
 /* Les aperçus existants sont adaptés aux couleurs de la carte. */
 .jeux-card-visual .jeux-preview {
-    transition: transform 700ms var(--ease-out, ease);
-}
-
-.jeux-card:hover .jeux-card-visual .jeux-preview {
-    transform: rotate(180deg);
+    /* L'aperçu reste stable : plus de rotation au survol. */
 }
 
 .jeux-card-visual .jeux-preview.is-mot span {
@@ -20369,33 +20373,44 @@ h1.section-title-header {
     }
 }
 
-/* Téléphone : plus de bannière grise pleine largeur, mais un mini-lecteur
-   compact, verre bordeaux, posé au-dessus de la barre d'onglets.
-   La pastille disparaît : on la lance depuis la barre d'onglets (icône Radio). */
+/* Téléphone : plus de bannière du tout. Un simple galet flottant posé en bas à
+   droite, juste au-dessus de la barre d'onglets. Il montre l'état « en direct »
+   avec une pastille rouge animée et un bouton lecture/pause. Toucher le galet
+   ouvre un tiroir compact avec la station et le volume ; un deuxième toucher
+   le referme. La pastille d'ordinateur disparaît sur téléphone. */
 @media (max-width: 800px) {
     .radio-pill {
         display: none !important;
     }
 
     .radio-bar {
-        left: 50%;
-        right: auto;
+        left: auto;
+        right: 14px;
         bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-        width: calc(100% - 16px);
-        max-width: 480px;
-        padding: 8px 10px 8px 8px;
-        border-radius: 22px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: linear-gradient(140deg, rgba(141, 58, 64, 0.95), rgba(73, 22, 28, 0.95));
+        width: auto;
+        max-width: calc(100vw - 28px);
+        min-height: 48px;
+        padding: 6px 8px 6px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: linear-gradient(140deg, rgba(141, 58, 64, 0.95), rgba(73, 22, 28, 0.96));
         -webkit-backdrop-filter: blur(22px) saturate(180%);
         backdrop-filter: blur(22px) saturate(180%);
-        box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.5),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.55),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.16);
         color: #fff;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 10px;
-        transform: translateX(-50%);
         animation-name: radio-rise;
+        /* Transition fluide quand le galet s'ouvre en tiroir. */
+        transition: right 300ms var(--ease-out, ease),
+                    left 300ms var(--ease-out, ease),
+                    width 300ms var(--ease-out, ease),
+                    border-radius 300ms var(--ease-out, ease),
+                    padding 300ms var(--ease-out, ease);
+        display: grid;
+        grid-template-areas: "play meta close";
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
     }
 
     html.has-tab-bar .radio-bar {
@@ -20406,48 +20421,77 @@ h1.section-title-header {
         bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Lecteur compact : bouton + nom + fermer. Le sélecteur de station et le
-       volume se replient dans un tiroir qui s'ouvre au toucher du nom. */
-    .radio-bar {
-        display: grid;
-        grid-template-areas: "play meta close" "panel panel panel";
+    .radio-play {
+        grid-area: play;
+        width: 36px;
+        height: 36px;
+        min-height: 0;
     }
 
-    .radio-play { grid-area: play; width: 42px; height: 42px; }
-    .radio-close { grid-area: close; width: 36px; height: 36px; border-color: rgba(255,255,255,.18); }
+    .radio-close {
+        grid-area: close;
+        width: 28px;
+        height: 28px;
+        min-height: 0;
+        border-color: rgba(255, 255, 255, 0.18);
+    }
 
     .radio-now {
         grid-area: meta;
         align-self: center;
         gap: 2px;
+        padding-right: 6px;
+        cursor: pointer;
     }
 
     .radio-now .radio-station-name {
-        font-size: 0.98rem;
-        line-height: 1.1;
+        font-size: 0.92rem;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 42vw;
     }
 
     .radio-now .radio-live {
-        font-size: 0.56rem;
+        font-size: 0.54rem;
+        letter-spacing: 0.1em;
     }
 
-    /* Un tiroir pour volume + station, ouvert uniquement sur demande. */
+    /* Le tiroir pour volume + station reste masqué par défaut. */
     .radio-bar .radio-select-wrap,
     .radio-bar .radio-volume-wrap {
-        grid-area: panel;
         display: none;
     }
 
+    /* État « tiroir ouvert » : le galet s'étend en pilule centrée bas, avec
+       une station et un volume qui apparaissent sur deux lignes. */
     .radio-bar.is-expanded {
-        padding-bottom: 14px;
+        left: 50%;
+        right: auto;
+        width: calc(100vw - 20px);
+        max-width: 420px;
+        padding: 10px 10px 12px 10px;
+        border-radius: 22px;
+        transform: translateX(-50%);
+        grid-template-areas:
+            "play meta close"
+            "stat stat stat"
+            "vol  vol  vol";
     }
+
+    .radio-bar.is-expanded .radio-select-wrap  { grid-area: stat; }
+    .radio-bar.is-expanded .radio-volume-wrap  { grid-area: vol; }
 
     .radio-bar.is-expanded .radio-select-wrap,
     .radio-bar.is-expanded .radio-volume-wrap {
         display: flex;
         align-items: center;
         gap: 10px;
-        margin-top: 4px;
+    }
+
+    .radio-bar.is-expanded .radio-select-wrap {
+        margin-top: 8px;
         padding-top: 10px;
         border-top: 1px solid rgba(255, 255, 255, 0.15);
     }
@@ -20455,43 +20499,30 @@ h1.section-title-header {
     .radio-bar.is-expanded .radio-select {
         flex: 1;
         max-width: none;
-        min-height: 36px;
-        font-size: 0.82rem;
+        min-height: 40px;
+        font-size: 0.86rem;
     }
 
     .radio-bar.is-expanded .radio-volume {
         flex: 1;
         width: auto;
+        min-width: 0;
     }
 
-    /* La poignée visuelle pour tirer / ouvrir le tiroir. */
-    .radio-now {
-        position: relative;
-        cursor: pointer;
+    .radio-bar.is-expanded .radio-volume-wrap::before {
+        content: "🔊";
+        font-size: 0.9rem;
     }
 
-    .radio-now::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        right: -14px;
-        width: 10px;
-        height: 10px;
-        margin-top: -5px;
-        border-right: 2px solid rgba(255, 255, 255, 0.65);
-        border-bottom: 2px solid rgba(255, 255, 255, 0.65);
-        transform: rotate(-135deg);
-        transition: transform 280ms var(--ease-out, ease);
-    }
-
-    .radio-bar.is-expanded .radio-now::after {
-        transform: rotate(45deg);
+    .radio-bar.is-expanded .radio-select-wrap::before {
+        content: "📻";
+        font-size: 0.9rem;
     }
 
     /* L'égaliseur reste caché sur téléphone (pas de place utile). */
     .radio-eq { display: none; }
 
-    /* Le statut se cale au-dessus du mini-lecteur, non coupé. */
+    /* Statut « Touchez ▶ pour reprendre l'écoute » : cale au-dessus du galet. */
     .radio-status {
         bottom: calc(100% + 10px);
         background: rgba(0, 0, 0, 0.82);
@@ -20599,63 +20630,6 @@ h1.section-title-header {
    plus discrète et uniquement après que l'utilisateur ait tenté une action. */
 .radio-dock.needs-resume .radio-play {
     animation: radio-call 2.4s ease-out 1.5s infinite;
-}
-
-/* ── Tiroir radio téléphone : station et volume chacun sur sa ligne ── */
-@media (max-width: 800px) {
-    .radio-bar {
-        grid-template-areas:
-            "play meta close";
-    }
-
-    .radio-bar.is-expanded {
-        grid-template-areas:
-            "play meta close"
-            "stat stat stat"
-            "vol  vol  vol";
-    }
-
-    .radio-bar .radio-select-wrap  { grid-area: stat; }
-    .radio-bar .radio-volume-wrap  { grid-area: vol; }
-
-    .radio-bar.is-expanded .radio-select-wrap,
-    .radio-bar.is-expanded .radio-volume-wrap {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: 2px;
-        padding: 0;
-        border: 0;
-    }
-
-    .radio-bar.is-expanded .radio-select-wrap {
-        margin-top: 8px;
-        padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.15);
-    }
-
-    .radio-bar.is-expanded .radio-select {
-        flex: 1;
-        max-width: none;
-        min-height: 40px;
-        font-size: 0.86rem;
-    }
-
-    .radio-bar.is-expanded .radio-volume {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-    }
-
-    .radio-bar.is-expanded .radio-volume-wrap::before {
-        content: "🔊";
-        font-size: 0.9rem;
-    }
-
-    .radio-bar.is-expanded .radio-select-wrap::before {
-        content: "📻";
-        font-size: 0.9rem;
-    }
 }
 
 /* ── Mini-lecteur « Écouter l'article » ── */
