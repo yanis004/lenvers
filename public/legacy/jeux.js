@@ -90,7 +90,7 @@
         { id: "mot", titre: "Le mot du jour", texte: "Trouvez le mot de 5 lettres en 6 essais.", icone: "Aa" },
         { id: "sudoku", titre: "Sudoku", texte: "Une grille par jour, en trois niveaux.", icone: "9" },
         { id: "meles", titre: "Mots mêlés", texte: "Douze mots cachés autour d’un thème.", icone: "≋" },
-        { id: "quiz", titre: "Le quiz de l’actu", texte: "Cinq questions sur l’actualité de la semaine.", icone: "?" }
+        { id: "quiz", titre: "Le quiz de l’actu", texte: "Dix questions sur l’actualité de la semaine. (Prenez du plaisir !)", icone: "?" }
     ];
 
     // Titre « JƎUX » : le E retourné, comme dans le logo L'ENVƎЯS.
@@ -115,7 +115,10 @@
         } else if (id === "sudoku") {
             ["5", "", "3", "", "7", "", "9", "", "1"].forEach((digit) => box.append(el("span", digit ? "" : "is-empty", digit)));
         } else if (id === "meles") {
-            "VOTELEIRSENTUDAPLMOAIXREN".split("").forEach((letter, index) => box.append(el("span", [0, 6, 12, 18, 24].includes(index) ? "is-hit" : "", letter)));
+            // Grille 6 × 5 : « ENVERS » caché sur la rangée du milieu (clin d'œil au nom du journal).
+            const letters = "TRAMIKOPHLUSENVERSUZDGNEXWBFMJ".split("");
+            const hitIndexes = new Set([12, 13, 14, 15, 16, 17]);
+            letters.forEach((letter, index) => box.append(el("span", hitIndexes.has(index) ? "is-hit" : "", letter)));
         } else {
             // Mini questionnaire : quatre réponses A B C D, une cochée.
             [["A", false], ["B", false], ["C", true], ["D", false]].forEach(([letter, picked]) => {

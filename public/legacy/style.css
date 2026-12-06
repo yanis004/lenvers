@@ -20168,22 +20168,25 @@ h1.section-title-header {
     display: flex;
     gap: 2px;
     align-items: center;
+    justify-content: center;
     padding: 6px 2px;
+    max-width: 100%;
 }
 
 .jeux-card-visual .jeux-preview.is-mot span {
     display: grid;
     place-items: center;
-    width: clamp(26px, 5.6vw, 38px);
+    width: clamp(20px, 4.4vw, 30px);
     aspect-ratio: 1;
     border-radius: 4px;
-    font: 900 clamp(1rem, 2.1vw, 1.4rem)/1 var(--font-display);
+    font: 900 clamp(0.82rem, 1.7vw, 1.15rem)/1 var(--font-display);
     color: var(--card-visual);
     background: #fff;
     box-shadow:
         0 6px 14px -8px rgba(0, 0, 0, 0.55),
         inset 0 -3px 0 color-mix(in srgb, var(--card-visual) 22%, transparent);
     transform-origin: center 80%;
+    flex-shrink: 0;
 }
 
 /* Chaque lettre adopte un angle propre, comme posée à la main. */
@@ -20239,12 +20242,12 @@ h1.section-title-header {
     color: transparent;
 }
 
-/* ── 3. Mots mêlés — pastilles rondes qui ondulent ── */
+/* ── 3. Mots mêlés — pastilles rondes qui ondulent, « ENVERS » caché en relief ── */
 .jeux-card-visual .jeux-preview.is-meles {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 3px;
-    width: clamp(92px, 12vw, 128px);
+    width: clamp(96px, 13vw, 132px);
 }
 
 .jeux-card-visual .jeux-preview.is-meles span {
@@ -20252,19 +20255,20 @@ h1.section-title-header {
     place-items: center;
     aspect-ratio: 1;
     border-radius: 999px;
-    font: 800 clamp(0.6rem, 1vw, 0.78rem)/1 var(--font-body);
+    font: 800 clamp(0.56rem, 0.94vw, 0.72rem)/1 var(--font-body);
     background: color-mix(in srgb, var(--card-visual) 22%, #fff);
     color: var(--card-visual);
     opacity: 0.82;
     transition: none;
 }
 
-/* Vague verticale : chaque colonne glisse légèrement sur un axe sinusoïdal. */
-.jeux-card-visual .jeux-preview.is-meles span:nth-child(5n+1) { transform: translateY(-2px); }
-.jeux-card-visual .jeux-preview.is-meles span:nth-child(5n+2) { transform: translateY(2px); }
-.jeux-card-visual .jeux-preview.is-meles span:nth-child(5n+3) { transform: translateY(-1px); }
-.jeux-card-visual .jeux-preview.is-meles span:nth-child(5n+4) { transform: translateY(3px); }
-.jeux-card-visual .jeux-preview.is-meles span:nth-child(5n)   { transform: translateY(0); }
+/* Vague verticale : chaque colonne glisse légèrement sur un axe sinusoïdal (6 colonnes). */
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n+1) { transform: translateY(-2px); }
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n+2) { transform: translateY(2px); }
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n+3) { transform: translateY(-1px); }
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n+4) { transform: translateY(3px); }
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n+5) { transform: translateY(0); }
+.jeux-card-visual .jeux-preview.is-meles span:nth-child(6n)   { transform: translateY(1px); }
 
 .jeux-card-visual .jeux-preview.is-meles .is-hit {
     background: var(--card-visual);
@@ -20272,11 +20276,12 @@ h1.section-title-header {
     opacity: 1;
     box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--card-visual) 70%, transparent);
 }
-.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(5n+1) { transform: translateY(-2px) scale(1.12); }
-.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(5n+2) { transform: translateY(2px)  scale(1.12); }
-.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(5n+3) { transform: translateY(-1px) scale(1.12); }
-.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(5n+4) { transform: translateY(3px)  scale(1.12); }
-.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(5n)   { transform: scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n+1) { transform: translateY(-2px) scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n+2) { transform: translateY(2px)  scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n+3) { transform: translateY(-1px) scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n+4) { transform: translateY(3px)  scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n+5) { transform: scale(1.12); }
+.jeux-card-visual .jeux-preview.is-meles .is-hit:nth-child(6n)   { transform: translateY(1px) scale(1.12); }
 
 /* ── 4. Quiz de l'actu — feuille de réponses A/B/C/D ── */
 .jeux-card-visual .jeux-preview.is-quiz {
