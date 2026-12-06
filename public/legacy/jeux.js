@@ -117,7 +117,10 @@
         } else if (id === "meles") {
             "VOTELEIRSENTUDAPLMOAIXREN".split("").forEach((letter, index) => box.append(el("span", [0, 6, 12, 18, 24].includes(index) ? "is-hit" : "", letter)));
         } else {
-            box.append(el("span", "jeux-preview-q", "?"), el("span", "jeux-preview-line", "Le ______ du jour"));
+            // Mini questionnaire : quatre réponses A B C D, une cochée.
+            [["A", false], ["B", false], ["C", true], ["D", false]].forEach(([letter, picked]) => {
+                box.append(el("span", `jeux-preview-choice${picked ? " is-picked" : ""}`, letter));
+            });
         }
         return box;
     }
