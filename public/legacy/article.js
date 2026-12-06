@@ -500,6 +500,7 @@
         img.src = articleImageUrl(item, 800);
         img.alt = item.alt || "";
         img.loading = "lazy";
+        img.decoding = "async";
         const label = document.createElement("span");
         label.textContent = item.categorie;
         const title = document.createElement("h3");

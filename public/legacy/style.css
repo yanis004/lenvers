@@ -19986,3 +19986,864 @@ h1.section-title-header {
     border-color: #8d3a40;
     background-color: #8d3a40;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   JEUX v2 — refonte façon La Croix : hero épuré, cartes pastel, visuel à gauche.
+   Garde l'ADN L'envers : le Ǝ inversé en bleu, Geist, bordeaux pour les textes
+   et boutons. Ces règles passent après le bloc d'origine et le remplacent.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.jeux-page {
+    max-width: 1080px;
+    padding-bottom: clamp(48px, 8vw, 96px);
+}
+
+/* Hero : un fond papier clair, un grand titre « JƎUX », rien d'autre. */
+.jeux-hero2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: clamp(14px, 2.5vw, 26px) 0 clamp(22px, 3vw, 34px);
+    padding: clamp(26px, 4vw, 42px) clamp(22px, 4vw, 40px);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 90% 10%, color-mix(in srgb, var(--blue-pale, #d3e4f1) 70%, transparent), transparent 55%),
+        var(--paper);
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    isolation: isolate;
+    overflow: hidden;
+    position: relative;
+}
+
+:root[data-theme="dark"] .jeux-hero2 {
+    background:
+        radial-gradient(ellipse at 90% 10%, color-mix(in srgb, var(--wine) 18%, transparent), transparent 55%),
+        var(--paper);
+    border-color: color-mix(in srgb, #fff 10%, transparent);
+}
+
+.jeux-hero2-kicker {
+    margin: 0;
+    color: var(--muted);
+    font: 800 0.76rem/1 var(--font-body);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+/* Titre JƎUX : le Ǝ en bleu du site, comme dans L'ENVƎЯS. */
+.jeux-hero2-title {
+    display: inline-flex;
+    margin: 6px 0 4px;
+    color: var(--ink);
+    font: 800 clamp(3.6rem, 12vw, 7.5rem)/0.88 var(--font-display);
+    letter-spacing: -0.04em;
+}
+
+.jeux-hero2-title span { display: inline-block; }
+
+.jeux-hero2-title .is-flipped {
+    color: var(--wine);
+    transform: scaleX(-1);
+}
+
+:root[data-theme="dark"] .jeux-hero2-title .is-flipped {
+    color: color-mix(in srgb, var(--wine) 55%, #fff);
+}
+
+.jeux-hero2-lead {
+    max-width: 50ch;
+    margin: 4px 0 0;
+    color: color-mix(in srgb, var(--ink) 75%, transparent);
+    font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+    line-height: 1.55;
+}
+
+.jeux-hero2-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--muted);
+    font: 700 0.84rem/1 var(--font-body);
+}
+
+.jeux-hero2-date {
+    text-transform: capitalize;
+}
+
+.jeux-hero2-score strong {
+    color: var(--ink);
+    font-weight: 800;
+}
+
+.jeux-hero2-streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--wine) 12%, transparent);
+    color: var(--wine);
+    font-weight: 800;
+    font-size: 0.78rem;
+}
+
+.jeux-hero2-streak::before {
+    content: "🔥";
+}
+
+/* Grille de cartes pastel : 2 colonnes PC, 1 colonne téléphone. */
+.jeux-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 720px) {
+    .jeux-cards { grid-template-columns: 1fr; gap: 12px; }
+}
+
+/* Chaque jeu a sa couleur pastel (fond carte + visuel appuyé). */
+.jeux-card {
+    --card-bg: #e2eef9;
+    --card-visual: #2f5d8a;
+    --card-ink: #17191c;
+    display: grid;
+    grid-template-columns: minmax(130px, 34%) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--card-bg);
+    color: var(--card-ink);
+    text-decoration: none;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+    animation: jeux2-rise 540ms var(--ease-out, ease-out) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+    transition: transform 320ms var(--ease-out, ease), box-shadow 320ms var(--ease-out, ease);
+}
+
+.jeux-card:hover,
+.jeux-card:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -22px rgba(23, 25, 28, 0.35);
+}
+
+.jeux-card:active {
+    transform: scale(0.99);
+    transition-duration: 120ms;
+}
+
+.jeux-card.is-mot    { --card-bg: #d9e7f4; --card-visual: #2f5d8a; }
+.jeux-card.is-sudoku { --card-bg: #f6dec0; --card-visual: #a35a14; }
+.jeux-card.is-meles  { --card-bg: #d9eadf; --card-visual: #1f6f6a; }
+.jeux-card.is-quiz   { --card-bg: #f4d4d7; --card-visual: #73272d; }
+
+:root[data-theme="dark"] .jeux-card.is-mot    { --card-bg: #1d2a38; --card-ink: #e9f0f7; --card-visual: #4b7ea9; }
+:root[data-theme="dark"] .jeux-card.is-sudoku { --card-bg: #2d2217; --card-ink: #f4e8d6; --card-visual: #c88a3e; }
+:root[data-theme="dark"] .jeux-card.is-meles  { --card-bg: #182723; --card-ink: #d8e9e3; --card-visual: #3e9891; }
+:root[data-theme="dark"] .jeux-card.is-quiz   { --card-bg: #2b1518; --card-ink: #f1d8db; --card-visual: #c86f72; }
+
+/* Visuel à gauche : mini-aperçu du jeu, dans un fond coloré plus soutenu. */
+.jeux-card-visual {
+    display: grid;
+    place-items: center;
+    padding: 20px 16px;
+    background: color-mix(in srgb, var(--card-visual) 22%, var(--card-bg));
+    border-right: 1px dashed color-mix(in srgb, var(--card-ink) 18%, transparent);
+}
+
+:root[data-theme="dark"] .jeux-card-visual {
+    background: color-mix(in srgb, var(--card-visual) 30%, var(--card-bg));
+}
+
+/* Les aperçus existants sont adaptés aux couleurs de la carte. */
+.jeux-card-visual .jeux-preview {
+    transition: transform 700ms var(--ease-out, ease);
+}
+
+.jeux-card:hover .jeux-card-visual .jeux-preview {
+    transform: rotate(180deg);
+}
+
+.jeux-card-visual .jeux-preview.is-mot span {
+    width: clamp(30px, 6vw, 40px);
+    border-radius: 8px;
+    color: #fff;
+}
+
+.jeux-card.is-mot .jeux-card-visual .jeux-preview.is-mot .is-good   { background: #fff;                 color: #2f5d8a; }
+.jeux-card.is-mot .jeux-card-visual .jeux-preview.is-mot .is-near   { background: rgba(255,255,255,.45); color: #fff; }
+.jeux-card.is-mot .jeux-card-visual .jeux-preview.is-mot .is-absent { background: rgba(0,0,0,.12);      color: #fff; }
+
+.jeux-card-visual .jeux-preview.is-sudoku {
+    width: clamp(90px, 12vw, 120px);
+    border-color: color-mix(in srgb, var(--card-visual) 60%, transparent);
+    color: #fff;
+}
+
+.jeux-card-visual .jeux-preview.is-sudoku span {
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+
+.jeux-card-visual .jeux-preview.is-meles {
+    width: clamp(100px, 14vw, 130px);
+    color: #fff;
+}
+
+.jeux-card-visual .jeux-preview.is-meles span {
+    background: color-mix(in srgb, var(--card-visual) 42%, transparent);
+    opacity: 1;
+}
+
+.jeux-card-visual .jeux-preview.is-meles .is-hit {
+    background: #fff;
+    color: var(--card-visual);
+}
+
+.jeux-card-visual .jeux-preview.is-quiz {
+    display: grid;
+    gap: 6px;
+    text-align: center;
+    color: #fff;
+}
+
+.jeux-card-visual .jeux-preview.is-quiz .jeux-preview-q {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--card-visual) 70%, transparent);
+    font: 800 2rem/1 var(--font-display);
+    margin-inline: auto;
+}
+
+.jeux-card-visual .jeux-preview.is-quiz .jeux-preview-line {
+    display: block;
+    font: 600 0.78rem/1.2 var(--font-body);
+    opacity: 0.85;
+}
+
+/* Côté droit : titre, texte, bouton pilule. */
+.jeux-card-body {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 6px;
+    padding: 18px 20px 20px;
+}
+
+.jeux-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 2px;
+}
+
+.jeux-card-number {
+    color: color-mix(in srgb, var(--card-ink) 55%, transparent);
+    font: 800 0.86rem/1 var(--font-display);
+    letter-spacing: 0.04em;
+}
+
+.jeux-card-done,
+.jeux-card-streak {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-ink) 10%, transparent);
+    color: var(--card-ink);
+    font: 800 0.68rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.jeux-card-done {
+    background: var(--card-ink);
+    color: var(--card-bg);
+}
+
+.jeux-card-title {
+    margin: 0;
+    color: var(--card-ink);
+    font: 800 clamp(1.4rem, 2.4vw, 1.75rem)/1.05 var(--font-display);
+    letter-spacing: -0.03em;
+}
+
+.jeux-card-text {
+    margin: 0 0 6px;
+    color: color-mix(in srgb, var(--card-ink) 70%, transparent);
+    font-size: 0.94rem;
+    line-height: 1.45;
+}
+
+.jeux-card-cta {
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--card-ink);
+    color: var(--card-bg);
+    font: 800 0.86rem/1 var(--font-body);
+    letter-spacing: 0.02em;
+    transition: transform 220ms var(--ease-out, ease), background 200ms ease;
+}
+
+.jeux-card-cta::after {
+    content: "→";
+    transition: transform 220ms var(--ease-out, ease);
+}
+
+.jeux-card:hover .jeux-card-cta::after {
+    transform: translateX(3px);
+}
+
+.jeux-card:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 3px;
+}
+
+@keyframes jeux2-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jeux-card,
+    .jeux-card-cta::after,
+    .jeux-card-visual .jeux-preview {
+        animation: none;
+        transition: none;
+    }
+}
+
+/* Supprime le bandeau bordeaux et les tuiles colorées d'origine : il reste inutile. */
+.jeux-hero,
+.jeux-grid {
+    display: none !important;
+}
+
+/* Petite marge sur l'ancien fil d'Ariane pour qu'il respire avant le nouveau hero. */
+.jeux-page > .breadcrumb + .jeux-hero2 {
+    margin-top: 10px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RADIO v2 — correction du chargement sur PC, refonte sur téléphone.
+   PC : pastille toujours visible (plus coupée sur les pages chargées) et pas
+   d'animation « radio-rise » qui saute au premier affichage. Téléphone : mini
+   lecteur compact posé juste au-dessus de la barre d'onglets.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Au premier chargement, la pastille / la barre ne jouent plus leur animation :
+   elles apparaissent calmement en même temps que le reste de la page. */
+.radio-dock:not(.radio-ready) .radio-bar,
+.radio-dock:not(.radio-ready) .radio-pill {
+    animation: none !important;
+}
+
+/* La pastille (radio fermée, ordinateur) : jamais coupée, un peu plus visible. */
+@media (min-width: 801px) {
+    .radio-pill {
+        left: 20px;
+        bottom: 20px;
+        padding: 0 18px 0 14px;
+        min-height: 48px;
+        font-size: 0.74rem;
+        border-radius: 999px;
+        background: linear-gradient(140deg, #8d3a40, #73272d 72%);
+        box-shadow: 0 10px 22px -10px rgba(85, 26, 32, 0.75),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .radio-pill:hover,
+    .radio-pill:focus-visible {
+        background: linear-gradient(140deg, #9c4249, #843037 72%);
+        transform: translateY(-2px);
+    }
+}
+
+/* Téléphone : plus de bannière grise pleine largeur, mais un mini-lecteur
+   compact, verre bordeaux, posé au-dessus de la barre d'onglets.
+   La pastille disparaît : on la lance depuis la barre d'onglets (icône Radio). */
+@media (max-width: 800px) {
+    .radio-pill {
+        display: none !important;
+    }
+
+    .radio-bar {
+        left: 50%;
+        right: auto;
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        width: calc(100% - 16px);
+        max-width: 480px;
+        padding: 8px 10px 8px 8px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: linear-gradient(140deg, rgba(141, 58, 64, 0.95), rgba(73, 22, 28, 0.95));
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        backdrop-filter: blur(22px) saturate(180%);
+        box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.5),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        color: #fff;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 10px;
+        transform: translateX(-50%);
+        animation-name: radio-rise;
+    }
+
+    html.has-tab-bar .radio-bar {
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.has-tab-bar.tab-bar-hidden .radio-bar {
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Lecteur compact : bouton + nom + fermer. Le sélecteur de station et le
+       volume se replient dans un tiroir qui s'ouvre au toucher du nom. */
+    .radio-bar {
+        display: grid;
+        grid-template-areas: "play meta close" "panel panel panel";
+    }
+
+    .radio-play { grid-area: play; width: 42px; height: 42px; }
+    .radio-close { grid-area: close; width: 36px; height: 36px; border-color: rgba(255,255,255,.18); }
+
+    .radio-now {
+        grid-area: meta;
+        align-self: center;
+        gap: 2px;
+    }
+
+    .radio-now .radio-station-name {
+        font-size: 0.98rem;
+        line-height: 1.1;
+    }
+
+    .radio-now .radio-live {
+        font-size: 0.56rem;
+    }
+
+    /* Un tiroir pour volume + station, ouvert uniquement sur demande. */
+    .radio-bar .radio-select-wrap,
+    .radio-bar .radio-volume-wrap {
+        grid-area: panel;
+        display: none;
+    }
+
+    .radio-bar.is-expanded {
+        padding-bottom: 14px;
+    }
+
+    .radio-bar.is-expanded .radio-select-wrap,
+    .radio-bar.is-expanded .radio-volume-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 4px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .radio-bar.is-expanded .radio-select {
+        flex: 1;
+        max-width: none;
+        min-height: 36px;
+        font-size: 0.82rem;
+    }
+
+    .radio-bar.is-expanded .radio-volume {
+        flex: 1;
+        width: auto;
+    }
+
+    /* La poignée visuelle pour tirer / ouvrir le tiroir. */
+    .radio-now {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .radio-now::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: -14px;
+        width: 10px;
+        height: 10px;
+        margin-top: -5px;
+        border-right: 2px solid rgba(255, 255, 255, 0.65);
+        border-bottom: 2px solid rgba(255, 255, 255, 0.65);
+        transform: rotate(-135deg);
+        transition: transform 280ms var(--ease-out, ease);
+    }
+
+    .radio-bar.is-expanded .radio-now::after {
+        transform: rotate(45deg);
+    }
+
+    /* L'égaliseur reste caché sur téléphone (pas de place utile). */
+    .radio-eq { display: none; }
+
+    /* Le statut se cale au-dessus du mini-lecteur, non coupé. */
+    .radio-status {
+        bottom: calc(100% + 10px);
+        background: rgba(0, 0, 0, 0.82);
+        color: #fff;
+    }
+}
+
+/* Mode sombre : léger ajustement pour la pastille. */
+:root[data-theme="dark"] .radio-pill {
+    background: linear-gradient(140deg, #9c4249, #6c242a 72%);
+}
+
+/* ── Corrections Jeux : visuels compacts qui restent dans leur colonne ── */
+.jeux-card-visual {
+    overflow: hidden;
+}
+
+.jeux-card-visual .jeux-preview.is-mot {
+    display: flex;
+    gap: 3px;
+    flex-wrap: nowrap;
+}
+
+.jeux-card-visual .jeux-preview.is-mot span {
+    width: clamp(22px, 2.6vw, 34px);
+    aspect-ratio: 1;
+    font: 800 clamp(0.72rem, 1.4vw, 0.95rem)/1 var(--font-display);
+    border-radius: 7px;
+}
+
+.jeux-card-visual .jeux-preview.is-sudoku {
+    width: clamp(78px, 9vw, 108px);
+}
+
+.jeux-card-visual .jeux-preview.is-sudoku span {
+    font: 800 clamp(0.78rem, 1.6vw, 1.1rem)/1 var(--font-display);
+}
+
+.jeux-card-visual .jeux-preview.is-meles {
+    width: clamp(92px, 11vw, 130px);
+    gap: 2px;
+}
+
+.jeux-card-visual .jeux-preview.is-meles span {
+    font-size: clamp(0.62rem, 1vw, 0.8rem);
+    border-radius: 4px;
+}
+
+@media (max-width: 720px) {
+    .jeux-card {
+        grid-template-columns: 112px minmax(0, 1fr);
+    }
+    .jeux-card-visual {
+        padding: 14px 10px;
+    }
+    .jeux-card-visual .jeux-preview.is-mot {
+        gap: 2px;
+    }
+    .jeux-card-visual .jeux-preview.is-mot span {
+        width: 16px;
+        font-size: 0.64rem;
+        border-radius: 4px;
+    }
+    .jeux-card-visual .jeux-preview.is-sudoku { width: 78px; }
+    .jeux-card-visual .jeux-preview.is-meles  { width: 86px; }
+    .jeux-card-body {
+        padding: 14px 16px 16px;
+    }
+    .jeux-card-title {
+        font-size: 1.35rem;
+    }
+    .jeux-card-text {
+        font-size: 0.88rem;
+    }
+}
+
+/* ── Radio : la bulle « Touchez ▶ » coulait sur d'autres éléments.
+   On la cale proprement contre la barre et on l'empêche d'apparaître en
+   infobulle flottante au premier affichage. */
+.radio-status {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(18, 22, 28, 0.92);
+    color: #fff;
+    font: 700 0.76rem/1 var(--font-body);
+    white-space: nowrap;
+    box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5);
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 240ms ease;
+}
+
+.radio-dock.radio-ready.has-status .radio-status {
+    opacity: 1;
+}
+
+.radio-status:empty {
+    display: none;
+}
+
+/* La pulsation « radio call » est trop agressive à l'ouverture : on la rend
+   plus discrète et uniquement après que l'utilisateur ait tenté une action. */
+.radio-dock.needs-resume .radio-play {
+    animation: radio-call 2.4s ease-out 1.5s infinite;
+}
+
+/* ── Tiroir radio téléphone : station et volume chacun sur sa ligne ── */
+@media (max-width: 800px) {
+    .radio-bar {
+        grid-template-areas:
+            "play meta close";
+    }
+
+    .radio-bar.is-expanded {
+        grid-template-areas:
+            "play meta close"
+            "stat stat stat"
+            "vol  vol  vol";
+    }
+
+    .radio-bar .radio-select-wrap  { grid-area: stat; }
+    .radio-bar .radio-volume-wrap  { grid-area: vol; }
+
+    .radio-bar.is-expanded .radio-select-wrap,
+    .radio-bar.is-expanded .radio-volume-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 2px;
+        padding: 0;
+        border: 0;
+    }
+
+    .radio-bar.is-expanded .radio-select-wrap {
+        margin-top: 8px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .radio-bar.is-expanded .radio-select {
+        flex: 1;
+        max-width: none;
+        min-height: 40px;
+        font-size: 0.86rem;
+    }
+
+    .radio-bar.is-expanded .radio-volume {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
+    .radio-bar.is-expanded .radio-volume-wrap::before {
+        content: "🔊";
+        font-size: 0.9rem;
+    }
+
+    .radio-bar.is-expanded .radio-select-wrap::before {
+        content: "📻";
+        font-size: 0.9rem;
+    }
+}
+
+/* ── Mini-lecteur « Écouter l'article » ── */
+.voice-player {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 72;
+    width: min(520px, calc(100vw - 24px));
+    transform: translateX(-50%);
+    display: grid;
+    gap: 10px;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: 0 22px 44px -22px rgba(23, 25, 28, 0.55);
+    --vp-progress: 0%;
+    animation: vp-rise 260ms var(--ease-out, cubic-bezier(.22,.9,.27,1)) both;
+}
+
+.voice-player[hidden] { display: none; }
+
+@keyframes vp-rise {
+    from { opacity: 0; transform: translate(-50%, 18px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.voice-player .vp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.voice-player .vp-title {
+    font: 700 0.72rem/1 var(--font-body);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #73272d;
+}
+
+:root[data-theme="dark"] .voice-player .vp-title { color: #e4a3a6; }
+
+.voice-player .vp-close {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+.voice-player .vp-close:hover { background: var(--blue-pale); }
+.voice-player .vp-close svg { width: 16px; height: 16px; }
+
+.voice-player .vp-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+}
+
+.voice-player .vp-track {
+    position: relative;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+    overflow: hidden;
+}
+
+.voice-player .vp-fill {
+    display: block;
+    width: var(--vp-progress);
+    height: 100%;
+    border-radius: inherit;
+    background: #73272d;
+    transition: width 320ms ease;
+}
+
+:root[data-theme="dark"] .voice-player .vp-fill { background: #e4a3a6; }
+
+.voice-player .vp-time {
+    font: 600 0.74rem/1 var(--font-body);
+    color: color-mix(in srgb, var(--ink) 70%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+
+.voice-player .vp-ctrl {
+    display: grid;
+    grid-template-columns: auto auto auto 1fr;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-player .vp-step,
+.voice-player .vp-play,
+.voice-player .vp-rate {
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.voice-player .vp-step {
+    width: 38px;
+    height: 38px;
+}
+.voice-player .vp-step svg { width: 20px; height: 20px; }
+.voice-player .vp-step:hover { background: var(--blue-pale); }
+
+.voice-player .vp-play {
+    width: 46px;
+    height: 46px;
+    background: #73272d;
+    color: #fff;
+}
+.voice-player .vp-play svg { width: 22px; height: 22px; }
+.voice-player .vp-play:active { transform: scale(0.96); }
+
+.voice-player .vp-rate {
+    justify-self: end;
+    height: 32px;
+    padding: 0 12px;
+    border-color: var(--line-soft);
+    font: 700 0.78rem/1 var(--font-body);
+    font-variant-numeric: tabular-nums;
+}
+.voice-player .vp-rate:hover { background: var(--blue-pale); }
+
+/* Décaler les flotteurs au-dessus du mini-lecteur */
+html.has-voice-player .radio-pill,
+html.has-voice-player .btn-up,
+html.has-voice-player .article-action-bar {
+    transform: translateY(calc(-1 * (var(--vp-lift, 120px))));
+}
+html.has-voice-player .article-action-bar.is-hidden { transform: translateY(130%); }
+
+/* Paragraphe en cours de lecture : marque discrète, pas d'animation agressive */
+.article-body .is-vp-cue,
+#article-title.is-vp-cue,
+#article-deck.is-vp-cue {
+    position: relative;
+    background: color-mix(in srgb, #73272d 6%, transparent);
+    border-radius: 6px;
+    box-shadow: inset 3px 0 0 #73272d;
+    padding-left: 10px;
+    transition: background 240ms ease, box-shadow 240ms ease;
+}
+
+:root[data-theme="dark"] .article-body .is-vp-cue,
+:root[data-theme="dark"] #article-title.is-vp-cue,
+:root[data-theme="dark"] #article-deck.is-vp-cue {
+    background: color-mix(in srgb, #e4a3a6 10%, transparent);
+    box-shadow: inset 3px 0 0 #e4a3a6;
+}
+
+@media (max-width: 800px) {
+    .voice-player {
+        bottom: calc(88px + env(safe-area-inset-bottom)); /* au-dessus de la barre d'onglets */
+        width: calc(100vw - 20px);
+    }
+    html.has-action-bar .voice-player {
+        bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .voice-player { animation: none; }
+    .voice-player .vp-fill { transition: none; }
+    .article-body .is-vp-cue { transition: none; }
+}
+
+/* ── Filet de sécurité : si l'utilisateur demande moins d'animations,
+       on coupe la durée partout, sans casser les transitionend. ── */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

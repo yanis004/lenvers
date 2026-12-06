@@ -127,37 +127,40 @@
         const totalStreak = Math.max(0, ...GAMES.map((game) => store.get(`${game.id}-stats`)?.streak || 0));
         const doneCount = GAMES.filter((game) => store.get(`${game.id}-done-${today}`)).length;
 
-        const hero = el("header", "jeux-hero");
-        const heroText = el("div", "jeux-hero-text");
-        heroText.append(
-            el("p", "jeux-hero-kicker", "Les jeux du jour"),
-            flippedTitle("jeux-hero-title"),
-            el("p", "jeux-hero-lead", "L’actualité qui retourne la tête… et quatre défis pour la remettre à l’endroit. Nouvelles parties chaque jour à minuit.")
+        // Hero épuré : un grand « JƎUX » (Ǝ inversé en bleu), la date, la progression du jour.
+        const hero = el("header", "jeux-hero2");
+        hero.append(
+            el("p", "jeux-hero2-kicker", "Les jeux du jour"),
+            flippedTitle("jeux-hero2-title"),
+            el("p", "jeux-hero2-lead", "Quatre défis pour retourner l’actualité en tête. Nouvelles parties chaque jour à minuit.")
         );
-        const heroMeta = el("div", "jeux-hero-meta");
-        const dateLine = el("p", "jeux-hero-date", todayLabel);
-        const score = el("p", "jeux-hero-score");
-        score.append(el("strong", "", `${doneCount}/${GAMES.length}`), el("span", "", " jeux terminés aujourd’hui"));
-        heroMeta.append(dateLine, score);
-        if (totalStreak > 1) heroMeta.append(el("p", "jeux-hero-streak", `🔥 Meilleure série en cours : ${totalStreak} jours`));
-        hero.append(heroText, heroMeta);
+        const meta = el("div", "jeux-hero2-meta");
+        meta.append(
+            Object.assign(el("time", "jeux-hero2-date"), { dateTime: today, textContent: todayLabel }),
+            (() => { const p = el("p", "jeux-hero2-score"); p.append(el("strong", "", `${doneCount}/${GAMES.length}`), el("span", "", " joués aujourd’hui")); return p; })()
+        );
+        if (totalStreak > 1) meta.append(el("p", "jeux-hero2-streak", `${totalStreak} jours d’affilée`));
+        hero.append(meta);
 
-        const grid = el("div", "jeux-grid");
+        // Grille de cartes pastel : visuel coloré à gauche, titre + bouton à droite.
+        const grid = el("div", "jeux-cards");
         GAMES.forEach((game, index) => {
-            const card = el("a", `jeux-tile is-${game.id}`);
+            const card = el("a", `jeux-card is-${game.id}`);
             card.href = `#${game.id}`;
             card.style.setProperty("--i", String(index));
             const done = store.get(`${game.id}-done-${today}`);
             const stats = store.get(`${game.id}-stats`);
-            const top = el("span", "jeux-tile-top");
-            const status = el("span", `jeux-tile-status${done ? " is-done" : ""}`, done ? "✓ Joué" : "Nouveau");
-            top.append(el("span", "jeux-tile-number", `0${index + 1}`), status);
-            const body = el("span", "jeux-tile-body");
-            body.append(el("span", "jeux-tile-title", game.titre), el("span", "jeux-tile-text", game.texte));
-            const foot = el("span", "jeux-tile-foot");
-            foot.append(el("span", "jeux-tile-cta", done ? "Revoir ma partie →" : "Jouer →"));
-            if (stats?.streak > 1) foot.append(el("span", "jeux-tile-streak", `Série ${stats.streak} j`));
-            card.append(top, preview(game.id), body, foot);
+            const visual = el("div", "jeux-card-visual");
+            visual.append(preview(game.id));
+            const body = el("div", "jeux-card-body");
+            const topRow = el("div", "jeux-card-top");
+            topRow.append(el("span", "jeux-card-number", `0${index + 1}`));
+            if (done) topRow.append(el("span", "jeux-card-done", "Joué ✓"));
+            else if (stats?.streak > 1) topRow.append(el("span", "jeux-card-streak", `Série ${stats.streak} j`));
+            body.append(topRow, el("h2", "jeux-card-title", game.titre), el("p", "jeux-card-text", game.texte));
+            const cta = el("span", "jeux-card-cta", done ? "Revoir" : "Je joue");
+            body.append(cta);
+            card.append(visual, body);
             grid.append(card);
         });
         app.replaceChildren(hero, grid);

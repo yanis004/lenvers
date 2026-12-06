@@ -35,6 +35,7 @@ const Football = (() => {
         image.src = `/legacy/images/championnats/${LEAGUE_LOGOS[league.code]}`;
         image.alt = "";
         image.loading = "lazy";
+        image.decoding = "async";
 
         const fallback = document.createElement("span");
         fallback.className = "football-tab-flag";
@@ -231,6 +232,7 @@ const Football = (() => {
                 crest.src = row.crest;
                 crest.alt = "";
                 crest.loading = "lazy";
+                crest.decoding = "async";
                 crest.addEventListener("error", () => { crest.style.display = "none"; });
                 teamCell.append(crest);
             }

@@ -84,6 +84,22 @@
     const bar = dock.querySelector(".radio-bar");
     const play = dock.querySelector(".radio-play");
     const nameLabel = dock.querySelector(".radio-station-name");
+    const now = dock.querySelector(".radio-now");
+    const mobileMedia = window.matchMedia("(max-width: 800px)");
+    // Tiroir : on l'ouvre et on le ferme en touchant le nom de la station.
+    const toggleExpanded = (open) => {
+        bar.classList.toggle("is-expanded", open ?? !bar.classList.contains("is-expanded"));
+        syncOffset();
+    };
+    if (now) {
+        now.setAttribute("role", "button");
+        now.setAttribute("tabindex", "0");
+        now.setAttribute("aria-label", "Choisir une station, régler le volume");
+        now.addEventListener("click", () => { if (mobileMedia.matches) toggleExpanded(); });
+        now.addEventListener("keydown", (event) => { if (mobileMedia.matches && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); toggleExpanded(); } });
+    }
+    // Repasser sur PC referme le tiroir : les deux commandes restent toujours visibles.
+    mobileMedia.addEventListener("change", (event) => { if (!event.matches) bar.classList.remove("is-expanded"); });
     const select = dock.querySelector(".radio-select");
     const volume = dock.querySelector(".radio-volume");
     const close = dock.querySelector(".radio-close");
@@ -294,6 +310,12 @@
         navigator.mediaSession.setActionHandler("stop", () => stop());
     }
     window.addEventListener("resize", syncOffset);
+
+    // Un repère de « radio prête » : au premier affichage, pas d'animation qui saute.
+    // Elle ne jouera qu'à partir de la première ouverture volontaire.
+    const markReady = () => { requestAnimationFrame(() => dock.classList.add("radio-ready")); };
+    if (document.readyState === "complete") markReady();
+    else window.addEventListener("load", markReady, { once: true });
 
     fetch("/api/radio")
         .then((response) => response.json())

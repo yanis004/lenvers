@@ -406,6 +406,7 @@
                 thumb.className = "search-thumb";
                 thumb.alt = "";
                 thumb.loading = "lazy";
+                thumb.decoding = "async";
                 thumb.src = typeof articleImageUrl === "function" ? articleImageUrl(article, 400) : (article.image || "");
                 thumb.addEventListener("error", () => thumb.remove(), { once: true });
                 const text = document.createElement("span");

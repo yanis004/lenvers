@@ -280,7 +280,7 @@
         smaller.addEventListener("click", () => { sizeIndex -= 1; applySize(); });
         bigger.addEventListener("click", () => { sizeIndex += 1; applySize(); });
 
-        // ── Écouter l'article (synthèse vocale du navigateur) ──
+        // ── Écouter l'article (synthèse vocale du navigateur + mini-lecteur) ──
         const tools = el("div", { className: "reading-tools", role: "group", ariaLabel: "Outils de lecture" });
         const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
         if (synth) {
@@ -288,56 +288,116 @@
             const listenLabel = el("span", { text: "Écouter" });
             const stop = el("button", { type: "button", className: "reading-tool reading-stop", ariaLabel: "Arrêter la lecture audio", hidden: true }, [icon(ICONS.stop)]);
             listen.append(icon(ICONS.play), listenLabel);
-            let state = "idle";
-            const setState = (nextState) => {
-                state = nextState;
-                listen.querySelector("svg").innerHTML = state === "playing" ? ICONS.pause : ICONS.play;
-                listenLabel.textContent = state === "playing" ? "Pause" : state === "paused" ? "Reprendre" : "Écouter";
-                listen.setAttribute("aria-pressed", String(state === "playing"));
-                stop.hidden = state === "idle";
-            };
-            const chunks = () => {
-                // Titre, chapô puis chaque intertitre et paragraphe : des phrases courtes,
-                // car certains navigateurs coupent les énoncés trop longs.
-                const parts = [article.titre, article.desc];
-                body.querySelectorAll("h2, h3, p:not(.article-source)").forEach((node) => parts.push(node.textContent));
-                return parts.map((text) => String(text || "").trim()).filter(Boolean)
-                    .flatMap((text) => text.match(/[^.!?…]+[.!?…]*\s*/g) || [text])
-                    .reduce((list, sentence) => {
-                        const last = list[list.length - 1];
-                        if (last && last.length + sentence.length < 220) list[list.length - 1] = last + sentence;
-                        else list.push(sentence);
-                        return list;
-                    }, []);
+
+            // Un morceau = un paragraphe ou un intertitre, lié à son nœud du document (pour le surligner).
+            const buildChunks = () => {
+                const list = [];
+                if (article.titre) list.push({ text: article.titre, node: document.getElementById("article-title") });
+                if (article.desc) list.push({ text: article.desc, node: document.getElementById("article-deck") });
+                body.querySelectorAll("h2, h3, p:not(.article-source)").forEach((node) => {
+                    const text = (node.textContent || "").trim();
+                    if (text) list.push({ text, node });
+                });
+                return list;
             };
             const pickVoice = () => {
                 const voices = synth.getVoices().filter((voice) => /^fr(-|_|$)/i.test(voice.lang));
                 return voices.find((voice) => /fr-FR/i.test(voice.lang) && /natural|google|premium|enhanced|amélie|thomas/i.test(voice.name))
                     || voices.find((voice) => /fr-FR/i.test(voice.lang)) || voices[0] || null;
             };
-            const speak = () => {
+
+            // Mini-lecteur discret, en bas de l'écran pendant l'écoute.
+            const player = el("div", { className: "voice-player", role: "region", ariaLabel: "Lecture audio de l’article", hidden: true });
+            const vpTitle = el("span", { className: "vp-title", text: "Lecture à voix haute" });
+            const vpClose = el("button", { type: "button", className: "vp-close", ariaLabel: "Arrêter l’écoute" }, [icon('<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')]);
+            const vpHead = el("div", { className: "vp-head" }, [vpTitle, vpClose]);
+            const vpTrack = el("div", { className: "vp-track" }, [el("span", { className: "vp-fill" })]);
+            const vpTime = el("span", { className: "vp-time", text: "0 / 0" });
+            const vpPrev = el("button", { type: "button", className: "vp-step vp-prev", ariaLabel: "Paragraphe précédent" }, [icon('<path d="M15 6l-6 6 6 6M9 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')]);
+            const vpNext = el("button", { type: "button", className: "vp-step vp-next", ariaLabel: "Paragraphe suivant" }, [icon('<path d="M9 6l6 6-6 6M15 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')]);
+            const vpPlay = el("button", { type: "button", className: "vp-play", ariaLabel: "Pause" });
+            const vpRate = el("button", { type: "button", className: "vp-rate", ariaLabel: "Changer la vitesse", text: "×1" });
+            const vpCtrl = el("div", { className: "vp-ctrl" }, [vpPrev, vpPlay, vpNext, vpRate]);
+            const vpBar = el("div", { className: "vp-bar" }, [vpTrack, vpTime]);
+            player.append(vpHead, vpBar, vpCtrl);
+            document.body.append(player);
+
+            const RATES = [1, 1.25, 1.5, 0.9];
+            let rateIndex = 0;
+            let chunks = [];
+            let index = 0;
+            let state = "idle";
+            let highlighted = null;
+
+            const setPlayIcon = () => {
+                vpPlay.innerHTML = "";
+                vpPlay.append(icon(state === "playing" ? ICONS.pause : ICONS.play));
+                vpPlay.setAttribute("aria-label", state === "playing" ? "Pause" : "Lire");
+            };
+            const setState = (nextState) => {
+                state = nextState;
+                listen.querySelector("svg").innerHTML = state === "playing" ? ICONS.pause : ICONS.play;
+                listenLabel.textContent = state === "playing" ? "Pause" : state === "paused" ? "Reprendre" : "Écouter";
+                listen.setAttribute("aria-pressed", String(state === "playing"));
+                stop.hidden = state === "idle";
+                player.hidden = state === "idle";
+                player.classList.toggle("is-playing", state === "playing");
+                document.documentElement.classList.toggle("has-voice-player", state !== "idle");
+                setPlayIcon();
+            };
+            const highlight = (node) => {
+                if (highlighted) highlighted.classList.remove("is-vp-cue");
+                highlighted = node || null;
+                if (node) node.classList.add("is-vp-cue");
+            };
+            const refreshProgress = () => {
+                const ratio = chunks.length ? (index + (state === "playing" ? 0.5 : 0)) / chunks.length : 0;
+                player.style.setProperty("--vp-progress", `${Math.min(100, Math.max(0, ratio * 100))}%`);
+                vpTime.textContent = `${Math.min(index + 1, chunks.length || 1)} / ${chunks.length || 1}`;
+            };
+            const speakFrom = (start) => {
                 synth.cancel();
-                const list = chunks();
+                if (!chunks.length) chunks = buildChunks();
+                index = Math.max(0, Math.min(start, chunks.length - 1));
                 const voice = pickVoice();
-                list.forEach((text, index) => {
-                    const utterance = new SpeechSynthesisUtterance(text);
+                const rate = RATES[rateIndex];
+                chunks.slice(index).forEach((chunk, offset) => {
+                    const utterance = new SpeechSynthesisUtterance(chunk.text);
                     utterance.lang = "fr-FR";
                     if (voice) utterance.voice = voice;
-                    utterance.rate = 1.02;
-                    if (index === list.length - 1) utterance.addEventListener("end", () => setState("idle"));
+                    utterance.rate = rate;
+                    utterance.addEventListener("start", () => {
+                        index = start + offset;
+                        highlight(chunk.node);
+                        refreshProgress();
+                    });
+                    if (offset === chunks.length - start - 1) {
+                        utterance.addEventListener("end", () => { highlight(null); setState("idle"); refreshProgress(); });
+                    }
                     utterance.addEventListener("error", (event) => {
-                        if (event.error !== "interrupted" && event.error !== "canceled") setState("idle");
+                        if (event.error !== "interrupted" && event.error !== "canceled") { highlight(null); setState("idle"); }
                     });
                     synth.speak(utterance);
                 });
                 setState("playing");
+                refreshProgress();
             };
-            listen.addEventListener("click", () => {
-                if (state === "idle") speak();
+            const toggle = () => {
+                if (state === "idle") speakFrom(0);
                 else if (state === "playing") { synth.pause(); setState("paused"); }
                 else { synth.resume(); setState("playing"); }
+            };
+            listen.addEventListener("click", toggle);
+            vpPlay.addEventListener("click", toggle);
+            stop.addEventListener("click", () => { synth.cancel(); highlight(null); setState("idle"); });
+            vpClose.addEventListener("click", () => { synth.cancel(); highlight(null); setState("idle"); });
+            vpPrev.addEventListener("click", () => { if (chunks.length) speakFrom(Math.max(0, index - 1)); });
+            vpNext.addEventListener("click", () => { if (chunks.length && index + 1 < chunks.length) speakFrom(index + 1); });
+            vpRate.addEventListener("click", () => {
+                rateIndex = (rateIndex + 1) % RATES.length;
+                vpRate.textContent = `×${RATES[rateIndex]}`;
+                if (state !== "idle") speakFrom(index);
             });
-            stop.addEventListener("click", () => { synth.cancel(); setState("idle"); });
             window.addEventListener("pagehide", () => synth.cancel());
             tools.append(listen, stop);
         }
