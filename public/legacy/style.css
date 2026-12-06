@@ -20899,3 +20899,63 @@ html.has-voice-player .article-action-bar.is-hidden { transform: translateY(130%
         scroll-behavior: auto !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PERFORMANCES — flou désactivé pendant le défilement, flous allégés sur
+   téléphone, saut du rendu des blocs hors écran.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Le navigateur peut sauter le rendu des cartes hors écran : gros gain
+      au défilement sur les pages longues (accueil, rubrique, mes lectures). */
+.home-article-grid > *,
+.jeux-cards > *,
+.for-you-card,
+.search-results > li {
+    content-visibility: auto;
+    contain-intrinsic-size: 280px 360px;
+}
+
+/* 2. Pendant que l'utilisateur fait défiler, on coupe les flous d'arrière-plan
+      (très lourds, surtout mobile). On remplace par un fond plein proche. */
+html.is-scrolling .main-header,
+html.is-scrolling .search-panel,
+html.is-scrolling .search-panel .search-field,
+html.is-scrolling .search-panel .search-results,
+html.is-scrolling .menu-panel,
+html.is-scrolling .article-action-bar,
+html.is-scrolling .voice-player,
+html.is-scrolling .radio-bar,
+html.is-scrolling .radio-pill,
+html.is-scrolling .tab-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 3. Sur téléphone, on allège encore les flous : blur ≤ 10 px et saturation
+      modérée. Suffit à conserver l'effet verre sans surcoût. */
+@media (max-width: 800px) {
+    .main-header,
+    .main-nav,
+    .tab-bar,
+    .search-panel,
+    .search-panel .search-field,
+    .search-panel .search-results,
+    .menu-panel,
+    .article-action-bar,
+    .voice-player,
+    .radio-bar,
+    .radio-pill {
+        -webkit-backdrop-filter: blur(10px) saturate(130%);
+        backdrop-filter: blur(10px) saturate(130%);
+    }
+}
+
+/* 4. Les animations qui bouclent en continu sont marquées pour que le
+      navigateur les compose sur le GPU (pas de reflow). */
+.radio-dock.needs-resume .radio-play,
+.loader,
+.live-dot,
+.radio-eq span,
+.radio-live {
+    will-change: transform, opacity;
+}

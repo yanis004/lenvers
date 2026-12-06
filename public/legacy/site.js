@@ -1448,7 +1448,17 @@
         updateHeaderTone();
         headerScrollScheduled = false;
     };
+    // Pendant le défilement, on marque le document avec `is-scrolling` : le CSS en profite
+    // pour désactiver les flous d'arrière-plan (backdrop-filter), très coûteux sur mobile.
+    let scrollingTimer = 0;
     window.addEventListener("scroll", () => {
+        if (!document.documentElement.classList.contains("is-scrolling")) {
+            document.documentElement.classList.add("is-scrolling");
+        }
+        window.clearTimeout(scrollingTimer);
+        scrollingTimer = window.setTimeout(() => {
+            document.documentElement.classList.remove("is-scrolling");
+        }, 140);
         if (headerScrollScheduled) return;
         headerScrollScheduled = true;
         window.requestAnimationFrame(updateHeaderState);
