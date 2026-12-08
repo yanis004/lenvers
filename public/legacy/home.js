@@ -94,6 +94,15 @@
     const container = document.getElementById("home-articles");
     if (!container) return;
 
+    // Les articles cochés « À la une » depuis l'admin remontent en tête, par date
+    // la plus récente. Les autres suivent, dans l'ordre reçu du serveur.
+    const headlineRank = (article) => (article?.headline === true ? 1 : 0);
+    homeArticles.sort((a, b) => {
+        const diff = headlineRank(b) - headlineRank(a);
+        if (diff) return diff;
+        return (Date.parse(b.dateISO || b.date) || 0) - (Date.parse(a.dateISO || a.date) || 0);
+    });
+
     const hero = document.querySelector(".hero-section");
     const lead = homeArticles[0];
     // « Aussi à la une » : les trois sujets suivants, affichés à côté du grand sujet.

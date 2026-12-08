@@ -10701,6 +10701,43 @@ html[data-theme="dark"] .market-card::after {
     line-height: 1.45;
 }
 
+/* Case à cocher « Mettre à la une » (et autres bascules admin). */
+.admin-field-check { margin-top: 12px; }
+
+.admin-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    color: var(--ink);
+    font: 700 0.9rem/1 var(--font-body);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+
+.admin-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #73272d;
+    margin: 0;
+    cursor: pointer;
+}
+
+.admin-check:hover {
+    border-color: #73272d;
+    background: color-mix(in srgb, #73272d 8%, var(--paper));
+}
+
+.admin-check:has(input:checked) {
+    border-color: #73272d;
+    background: color-mix(in srgb, #73272d 14%, var(--paper));
+    color: #73272d;
+}
+
 .admin-scheduled-badge {
     display: inline-block;
     margin-left: 6px;
@@ -21139,87 +21176,97 @@ html.is-scrolling .tab-bar {
     color: #ff8686;
 }
 
-/* Chaque mise à jour : bloc avec une ligne verticale à gauche + badge « heure ». */
+/* Chaque mise à jour : un vrai bloc-carte, séparé des autres (façon Le Monde). */
 .article-body .live-update {
-    position: relative;
-    margin: 0 0 24px;
-    padding: 0 0 4px 28px;
-    border-left: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
+    margin: 0 0 20px;
+    padding: 18px 22px 20px;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: var(--paper);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.article-body .live-update:first-of-type,
 .article-body .live-update.is-latest {
-    border-left-color: #d62828;
+    border-color: color-mix(in srgb, #d62828 55%, transparent);
+    box-shadow: 0 10px 28px -20px color-mix(in srgb, #d62828 70%, transparent),
+                0 1px 0 color-mix(in srgb, #d62828 10%, transparent);
 }
 
+/* En-tête du bloc : badge « heure » à gauche, place pour un éventuel tag à droite. */
 .article-body .live-update .live-stamp {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    position: relative;
-    margin: 0 0 8px -36px;
-    padding: 0;
+    gap: 12px;
+    margin: 0 0 12px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--line-soft);
 }
 
 .live-stamp-dot {
-    width: 14px;
-    height: 14px;
+    width: 10px;
+    height: 10px;
     border-radius: 999px;
-    background: #fff;
-    border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
     flex-shrink: 0;
 }
 
 .article-body .live-update.is-latest .live-stamp-dot {
     background: #d62828;
-    border-color: #d62828;
-    box-shadow: 0 0 0 4px color-mix(in srgb, #d62828 20%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, #d62828 22%, transparent);
+    animation: live-pulse 1.6s ease-out infinite;
 }
 
 .live-stamp-time {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    color: var(--ink);
-    font: 700 0.84rem/1 var(--font-body);
+    font: 700 0.95rem/1 var(--font-display);
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
+    color: var(--ink);
 }
 
 .article-body .live-update.is-latest .live-stamp-time {
-    background: #d62828;
-    color: #fff;
+    color: #d62828;
 }
 
-/* Les paragraphes de l'update collent au badge, sans grosse marge entre eux. */
+/* Les paragraphes du bloc gardent de l'air. */
 .article-body .live-update > p {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     font-size: 1.02rem;
     line-height: 1.6;
+}
+
+.article-body .live-update > p:last-child {
+    margin-bottom: 0;
 }
 
 .article-body .live-update > p:first-of-type:not(.article-source) {
     font-weight: 500;
 }
 
+/* Les citations et chiffres-clés gardent leur allure, légèrement resserrés dans le bloc. */
+.article-body .live-update .article-quote,
+.article-body .live-update .article-stats,
+.article-body .live-update .article-tweet {
+    margin: 10px 0;
+}
+
 :root[data-theme="dark"] .article-body .live-update {
-    border-left-color: color-mix(in srgb, var(--ink) 20%, transparent);
+    background: color-mix(in srgb, #171d25 90%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 :root[data-theme="dark"] .article-body .live-update.is-latest {
-    border-left-color: #ff6b6b;
+    border-color: color-mix(in srgb, #ff6b6b 55%, transparent);
+    box-shadow: 0 12px 30px -22px color-mix(in srgb, #ff6b6b 65%, transparent);
 }
 
 :root[data-theme="dark"] .article-body .live-update.is-latest .live-stamp-dot {
     background: #ff6b6b;
-    border-color: #ff6b6b;
     box-shadow: 0 0 0 4px color-mix(in srgb, #ff6b6b 25%, transparent);
 }
 
 :root[data-theme="dark"] .article-body .live-update.is-latest .live-stamp-time {
-    background: #ff6b6b;
-    color: #2b1515;
+    color: #ff8686;
 }
 
 /* Signale la nature « vivante » de la page : la pastille radio se masque pour
@@ -21239,14 +21286,16 @@ html.is-live-article .radio-pill { display: none; }
         font-size: 0.7rem;
     }
     .article-body .live-update {
-        padding-left: 22px;
+        padding: 14px 16px 16px;
+        border-radius: 14px;
     }
     .article-body .live-update .live-stamp {
-        margin-left: -30px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        gap: 10px;
     }
     .live-stamp-time {
-        font-size: 0.78rem;
-        padding: 3px 9px;
+        font-size: 0.88rem;
     }
 }
 

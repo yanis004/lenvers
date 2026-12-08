@@ -21,7 +21,8 @@
         credit: document.getElementById("article-credit-input"),
         content: document.getElementById("article-content-input"),
         author: document.getElementById("article-author-input"),
-        schedule: document.getElementById("article-schedule-input")
+        schedule: document.getElementById("article-schedule-input"),
+        headline: document.getElementById("article-headline-input")
     };
     const scheduleCard = document.getElementById("schedule-card");
     const scheduleLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -455,6 +456,7 @@
         // La programmation concerne les brouillons ; un article déjà en ligne n'est pas reprogrammé ici.
         if (scheduleCard) scheduleCard.hidden = article.isPublished !== false;
         if (fields.schedule) fields.schedule.value = article.scheduledAt ? toLocalInput(article.scheduledAt) : "";
+        if (fields.headline) fields.headline.checked = article.headline === true;
         fields.content.value = serializeSections(article.sections.filter((section) => !section.encadre));
         article.sections.filter((section) => section.encadre).forEach((box) => addBoxEditor(box));
         const isDraft = article.isPublished === false;
@@ -1003,6 +1005,7 @@
             alt: fields.alt.value.trim(),
             credit: fields.credit.value.trim(),
             author: fields.author ? fields.author.value.trim() : undefined,
+            headline: fields.headline?.checked === true,
             ...(scheduleCard && !scheduleCard.hidden
                 ? { scheduledAt: fields.schedule.value ? new Date(fields.schedule.value).toISOString() : "" }
                 : {}),
