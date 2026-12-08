@@ -21308,6 +21308,25 @@ html.is-live-article .radio-pill { display: none; }
    Syntaxe dans l'éditeur :
      [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03
    ═══════════════════════════════════════════════════════════════════════════ */
+.article-inline-figure {
+    margin: 18px 0;
+}
+.article-inline-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+}
+.article-inline-figure figcaption {
+    margin-top: 8px;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: var(--ink-soft, #6b6b6b);
+}
+.article-body .live-update .article-inline-figure {
+    margin: 14px 0 4px;
+}
+
 .article-tweet {
     display: grid;
     gap: 12px;

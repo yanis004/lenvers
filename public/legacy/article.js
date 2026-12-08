@@ -357,6 +357,27 @@
             sectionElement.classList.add("is-intro");
         }
         section.paragraphes.forEach((text) => {
+            // Photo dans le texte : « [image] https://… | Légende facultative ».
+            const image = String(text).match(/^\[image\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+            if (image && /^https?:\/\//i.test(image[1])) {
+                const figure = document.createElement("figure");
+                figure.className = "article-inline-figure";
+                const photo = document.createElement("img");
+                photo.src = image[1];
+                photo.loading = "lazy";
+                photo.decoding = "async";
+                photo.alt = (image[2] || "").trim();
+                photo.setAttribute("data-no-focus", "");
+                figure.append(photo);
+                const caption = (image[2] || "").trim();
+                if (caption) {
+                    const figcaption = document.createElement("figcaption");
+                    appendRichText(figcaption, caption);
+                    figure.append(figcaption);
+                }
+                sectionElement.append(figure);
+                return;
+            }
             // Tweet intégré : « [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03 »
             // Les séparateurs sont des « | ». Le lien « Voir sur X » apparaît si un @handle est présent.
             const tweet = String(text).match(/^\[tweet\]\s*([\s\S]+?)\s*\|\s*([^|]{1,120}?)\s*\|\s*([^|]{1,80})\s*$/i);

@@ -497,6 +497,43 @@
         editorDirty = true;
     });
 
+    // Bouton « 🖼 Photo » : envoie le fichier choisi, puis insère « [image] adresse | Légende » à l'endroit du curseur.
+    const inlineImageFile = document.getElementById("inline-image-file");
+    document.getElementById("insert-photo")?.addEventListener("click", () => inlineImageFile?.click());
+    inlineImageFile?.addEventListener("change", async () => {
+        const file = inlineImageFile.files[0];
+        if (!file) return;
+        const area = fields.content;
+        // On garde la position du curseur, car l'envoi est asynchrone.
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        setStatus("Optimisation de la photo…");
+        try {
+            const light = await compressImage(file);
+            setStatus("Envoi de la photo…");
+            const formData = new FormData();
+            formData.append("file", light);
+            const result = await requestJson("/api/admin/images", { method: "POST", body: formData });
+            const caption = "Légende de la photo";
+            const line = `[image] ${result.url} | ${caption}`;
+            const before = area.value.slice(0, start).replace(/\s*$/, "");
+            const after = area.value.slice(end).replace(/^\s*/, "");
+            const gap = "\n\n";
+            area.value = `${before}${before ? gap : ""}${line}${after ? gap : ""}${after}`;
+            const lineStart = before.length + (before ? 2 : 0);
+            const captionStart = lineStart + line.indexOf(caption);
+            area.focus();
+            area.setSelectionRange(captionStart, captionStart + caption.length);
+            area.dispatchEvent(new Event("input", { bubbles: true }));
+            editorDirty = true;
+            setStatus("Photo ajoutée dans le texte. Remplace la légende, ou laisse vide pour aucune.");
+        } catch (error) {
+            setStatus(error.message, "error");
+        } finally {
+            inlineImageFile.value = "";
+        }
+    });
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;
