@@ -465,6 +465,39 @@ function articleImageUrl(article, width = 800) {
     return `/api/img/${encodeURIComponent(article.slug)}/${width}/${version.toString(36)}`;
 }
 
+// Cadrage choisi dans l'admin (« #cadrage=50-30 » à la fin de l'adresse), appliqué à toutes les photos.
+function imageFocus(url) {
+    const match = /#cadrage=(\d{1,3})-(\d{1,3})$/.exec(url || "");
+    return match ? `${match[1]}% ${match[2]}%` : "";
+}
+
+function applyImageFocus(image) {
+    if (image.hasAttribute("data-no-focus")) return;
+    const src = image.getAttribute("src") || "";
+    const slug = src.match(/\/api\/img\/([^/]+)\//)?.[1];
+    const focus = imageFocus(src)
+        || (slug ? imageFocus(homeArticles.find((article) => article.slug === decodeURIComponent(slug))?.image) : "");
+    if (focus) {
+        image.style.objectPosition = focus;
+        image.dataset.focused = "1";
+    } else if (image.dataset.focused) {
+        image.style.objectPosition = "";
+        delete image.dataset.focused;
+    }
+}
+
+new MutationObserver((changes) => changes.forEach((change) => {
+    if (change.type === "attributes") {
+        if (change.target.tagName === "IMG") applyImageFocus(change.target);
+        return;
+    }
+    change.addedNodes.forEach((node) => {
+        if (node.tagName === "IMG") applyImageFocus(node);
+        else node.querySelectorAll?.("img").forEach(applyImageFocus);
+    });
+})).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+window.addEventListener("lenvers:data-loaded", () => document.querySelectorAll("img").forEach(applyImageFocus));
+
 // Petite carte d'article (photo, rubrique · date, titre) : « Pour vous », suggestions des pages vides.
 function createMiniCard(article) {
     const link = document.createElement("a");

@@ -183,13 +183,8 @@
                                 </div>
                             </div>
 
-                            <div class="admin-card" id="schedule-card">
-                                <h2 class="admin-card-title">Publication</h2>
-                                <div class="admin-field">
-                                    <label for="article-schedule-input">Programmer la sortie</label>
-                                    <input id="article-schedule-input" name="scheduledAt" type="datetime-local">
-                                    <p class="admin-hint" id="article-schedule-hint">Vide : l’article sort dès l’enregistrement (ou reste en brouillon). Avec une date : il sortira tout seul à cette heure (heure de Paris, à 5 minutes près).</p>
-                                </div>
+                            <div class="admin-card">
+                                <h2 class="admin-card-title">Accueil</h2>
                                 <div class="admin-field admin-field-check">
                                     <label class="admin-check">
                                         <input id="article-headline-input" name="headline" type="checkbox">
@@ -199,11 +194,28 @@
                                 </div>
                             </div>
 
+                            <div class="admin-card" id="schedule-card">
+                                <h2 class="admin-card-title">Publication</h2>
+                                <div class="admin-field">
+                                    <label for="article-schedule-input">Programmer la sortie</label>
+                                    <input id="article-schedule-input" name="scheduledAt" type="datetime-local">
+                                    <p class="admin-hint" id="article-schedule-hint">Vide : l’article sort dès l’enregistrement (ou reste en brouillon). Avec une date : il sortira tout seul à cette heure (heure de Paris, à 5 minutes près).</p>
+                                </div>
+                            </div>
+
                             <div class="admin-card">
                                 <h2 class="admin-card-title">Photo</h2>
                                 <div class="admin-image-preview" id="image-preview">
                                     <img id="image-preview-img" alt="" hidden>
                                     <span class="admin-image-empty" id="image-preview-empty">Aucune photo</span>
+                                </div>
+                                <div class="focus-picker" id="focus-picker" hidden>
+                                    <p class="admin-hint"><strong>Cadrage :</strong> clique sur le visage (ou le détail important) ci-dessous. La photo sera recadrée autour de ce point partout sur le site.</p>
+                                    <div class="focus-stage">
+                                        <img id="focus-img" alt="Photo entière : clique pour choisir le point à garder visible" data-no-focus>
+                                        <span class="focus-dot" id="focus-dot" aria-hidden="true"></span>
+                                    </div>
+                                    <button class="admin-button is-secondary" id="focus-reset" type="button">Recentrer</button>
                                 </div>
                                 <div class="admin-upload">
                                     <label class="admin-button is-secondary admin-file-button" for="article-image-file">Choisir un fichier</label>

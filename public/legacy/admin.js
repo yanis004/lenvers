@@ -162,11 +162,41 @@
     }
 
     // ── Éditeur : aperçu de la photo, compteurs de caractères, état « modifié » ──
+    // Cadrage : le point choisi est noté à la fin de l'adresse (« #cadrage=50-30 »).
+    const focusPicker = document.getElementById("focus-picker");
+    const focusImage = document.getElementById("focus-img");
+    const focusDot = document.getElementById("focus-dot");
+    const FOCUS = /#cadrage=(\d{1,3})-(\d{1,3})$/;
+    function updateFocusPicker(valid) {
+        if (!focusPicker) return;
+        focusPicker.hidden = !valid;
+        if (!valid) return;
+        const value = fields.image.value.trim();
+        const source = value.replace(FOCUS, "");
+        if (focusImage.getAttribute("src") !== source) focusImage.src = source;
+        const [, x = 50, y = 50] = value.match(FOCUS) || [];
+        focusDot.style.left = `${x}%`;
+        focusDot.style.top = `${y}%`;
+    }
+    function setFocus(suffix) {
+        fields.image.value = fields.image.value.trim().replace(FOCUS, "") + suffix;
+        fields.image.dispatchEvent(new Event("input", { bubbles: true }));
+        updateImagePreview();
+        editorDirty = true;
+    }
+    focusImage?.addEventListener("click", (event) => {
+        const box = focusImage.getBoundingClientRect();
+        const percent = (value) => Math.round(Math.min(1, Math.max(0, value)) * 100);
+        setFocus(`#cadrage=${percent((event.clientX - box.left) / box.width)}-${percent((event.clientY - box.top) / box.height)}`);
+    });
+    document.getElementById("focus-reset")?.addEventListener("click", () => setFocus(""));
+
     function updateImagePreview() {
         let valid = false;
         try { valid = new URL(fields.image.value.trim()).protocol === "https:"; } catch { valid = false; }
         imagePreview.hidden = !valid;
         imagePreviewEmpty.hidden = valid;
+        updateFocusPicker(valid);
         if (valid && imagePreview.getAttribute("src") !== fields.image.value.trim()) imagePreview.src = fields.image.value.trim();
         if (!valid) imagePreview.removeAttribute("src");
     }
@@ -512,7 +542,7 @@
         // La programmation concerne les brouillons ; un article déjà en ligne n'est pas reprogrammé ici.
         if (scheduleCard) scheduleCard.hidden = article.isPublished !== false;
         if (fields.schedule) fields.schedule.value = article.scheduledAt ? toLocalInput(article.scheduledAt) : "";
-        if (fields.headline) fields.headline.checked = article.headline === true;
+        if (fields.headline) fields.headline.checked = article.sortOrder < 0;
         fields.content.value = serializeSections(article.sections.filter((section) => !section.encadre));
         article.sections.filter((section) => section.encadre).forEach((box) => addBoxEditor(box));
         const isDraft = article.isPublished === false;

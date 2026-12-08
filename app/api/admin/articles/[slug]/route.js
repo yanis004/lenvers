@@ -82,9 +82,14 @@ export async function PATCH(request, { params }) {
     const edited = "edited_at" in existing && existing.is_published && !publishing && contentChanged
         ? { edited_at: new Date().toISOString() } : {};
 
+    const headline = body.headline === true ? { is_featured: true, sort_order: -1 }
+        : body.headline === false && existing.sort_order < 0 ? { sort_order: 0 }
+        : {};
+
     const { data, error } = await auth.supabase
         .from("articles")
         .update({
+            ...headline,
             category_key: body.categoryKey,
             ...(categoryChanged ? { category: category.title } : {}),
             ...publication,
