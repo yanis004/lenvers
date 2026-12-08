@@ -534,6 +534,83 @@
         }
     });
 
+    // Insère un bloc au curseur (positions « start/end » gardées pour les envois asynchrones).
+    function insertBlock(area, start, end, line, selectText) {
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        const gap = "\n\n";
+        area.value = `${before}${before ? gap : ""}${line}${after ? gap : ""}${after}`;
+        const lineStart = before.length + (before ? 2 : 0);
+        area.focus();
+        if (selectText && line.includes(selectText)) {
+            const s = lineStart + line.indexOf(selectText);
+            area.setSelectionRange(s, s + selectText.length);
+        } else {
+            const p = lineStart + line.length;
+            area.setSelectionRange(p, p);
+        }
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    }
+
+    // Envoi d'un fichier vidéo vers le stockage, avec progression dans la barre d'état de l'éditeur.
+    async function uploadInlineMedia(file, kind) {
+        const { uploadUrl, publicUrl } = await requestJson("/api/admin/media/upload-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind, contentType: file.type, size: file.size })
+        });
+        await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("PUT", uploadUrl);
+            xhr.setRequestHeader("Content-Type", file.type);
+            xhr.upload.addEventListener("progress", (event) => {
+                if (event.lengthComputable) setStatus(`Envoi de la vidéo… ${Math.round((event.loaded / event.total) * 100)} %`);
+            });
+            xhr.addEventListener("load", () => (xhr.status >= 200 && xhr.status < 300
+                ? resolve()
+                : reject(new Error(`Envoi refusé par le stockage (${xhr.status}).`))));
+            xhr.addEventListener("error", () => reject(new Error("Envoi interrompu. Vérifie ta connexion.")));
+            xhr.send(file);
+        });
+        return publicUrl;
+    }
+
+    // Bouton « 🎬 Vidéo » : envoie le fichier vidéo choisi, puis insère « [video] adresse | Légende ».
+    const inlineVideoFile = document.getElementById("inline-video-file");
+    document.getElementById("insert-video")?.addEventListener("click", () => inlineVideoFile?.click());
+    inlineVideoFile?.addEventListener("change", async () => {
+        const file = inlineVideoFile.files[0];
+        if (!file) return;
+        const area = fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        if (file.size > 150 * 1024 * 1024) {
+            setStatus("Vidéo trop lourde pour un bloc (150 Mo max). Garde un extrait court, ou mets-la sur YouTube et colle le lien.", "error");
+            inlineVideoFile.value = "";
+            return;
+        }
+        try {
+            setStatus("Envoi de la vidéo…");
+            const url = await uploadInlineMedia(file, "video");
+            const caption = "Légende de la vidéo";
+            insertBlock(area, start, end, `[video] ${url} | ${caption}`, caption);
+            setStatus("Vidéo ajoutée dans le texte. Remplace la légende, ou laisse vide pour aucune.");
+        } catch (error) {
+            setStatus(error.message, "error");
+        } finally {
+            inlineVideoFile.value = "";
+        }
+    });
+
+    // Bouton « 📺 X » : insère « [x] lien » ; il suffit de coller le lien du post X/Twitter.
+    document.getElementById("insert-x")?.addEventListener("click", () => {
+        const area = fields.content;
+        const placeholder = "https://x.com/.../status/...";
+        insertBlock(area, area.selectionStart, area.selectionEnd, `[x] ${placeholder}`, placeholder);
+        setStatus("Colle le lien du tweet ou de la vidéo X à la place du texte sélectionné.");
+    });
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;

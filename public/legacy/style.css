@@ -21326,6 +21326,32 @@ html.is-live-article .radio-pill { display: none; }
 .article-body .live-update .article-inline-figure {
     margin: 14px 0 4px;
 }
+.article-inline-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    border-radius: 14px;
+    background: #000;
+}
+.article-inline-video .article-video-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 14px;
+    background: #000;
+}
+.article-x-embed {
+    margin: 18px auto;
+    max-width: 550px;
+}
+.article-x-embed .twitter-tweet {
+    margin: 0 auto !important;
+}
+.article-body .live-update .article-x-embed {
+    margin: 14px 0 4px;
+}
 
 .article-tweet {
     display: grid;

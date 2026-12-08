@@ -1,4 +1,26 @@
 (() => {
+    // Script officiel de X (widgets.js) chargé une seule fois, et seulement si un article contient un bloc X.
+    // Il transforme le « blockquote » en vrai tweet (texte, images, vidéo lisible).
+    let xWidgetsAsked = false;
+    function loadXWidgets(target) {
+        const render = () => window.twttr?.widgets?.load?.(target);
+        if (window.twttr?.widgets) { render(); return; }
+        if (!xWidgetsAsked) {
+            xWidgetsAsked = true;
+            const script = document.createElement("script");
+            script.id = "x-widgets-js";
+            script.async = true;
+            script.src = "https://platform.twitter.com/widgets.js";
+            document.head.append(script);
+        }
+        // Le script peut mettre un instant à être prêt : on réessaie quelques secondes puis on abandonne.
+        let tries = 0;
+        const timer = setInterval(() => {
+            if (window.twttr?.widgets) { clearInterval(timer); render(); }
+            else if (++tries > 40) clearInterval(timer);
+        }, 250);
+    }
+
     // Crédit d'une photo libre (« Auteur · Licence · Source ») : l'auteur renvoie vers la photo d'origine,
     // la licence vers son texte officiel, comme le demandent les licences Creative Commons.
     const photoPage = (src) => {
@@ -376,6 +398,60 @@
                     figure.append(figcaption);
                 }
                 sectionElement.append(figure);
+                return;
+            }
+            // Vidéo dans le texte : « [video] https://… | Légende ». Fichier direct (.mp4/.webm) ou lien YouTube/Vimeo.
+            const video = String(text).match(/^\[video\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+            if (video && /^https?:\/\//i.test(video[1])) {
+                const url = video[1];
+                const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+                const vimeo = url.match(/vimeo\.com\/(\d+)/i);
+                const figure = document.createElement("figure");
+                figure.className = "article-inline-figure article-inline-video";
+                if (yt || vimeo) {
+                    const frame = document.createElement("iframe");
+                    frame.src = yt
+                        ? `https://www.youtube-nocookie.com/embed/${yt[1]}`
+                        : `https://player.vimeo.com/video/${vimeo[1]}`;
+                    frame.loading = "lazy";
+                    frame.className = "article-video-frame";
+                    frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen");
+                    frame.setAttribute("allowfullscreen", "");
+                    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                    figure.append(frame);
+                } else {
+                    const player = document.createElement("video");
+                    player.src = url;
+                    player.controls = true;
+                    player.preload = "metadata";
+                    player.playsInline = true;
+                    figure.append(player);
+                }
+                const caption = (video[2] || "").trim();
+                if (caption) {
+                    const figcaption = document.createElement("figcaption");
+                    appendRichText(figcaption, caption);
+                    figure.append(figcaption);
+                }
+                sectionElement.append(figure);
+                return;
+            }
+            // Tweet ou vidéo X affiché depuis son lien : « [x] https://x.com/…/status/… » (ou le lien seul).
+            const xEmbed = String(text).trim().match(/^(?:\[x\]\s*)?(https?:\/\/(?:twitter\.com|x\.com|mobile\.twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+)(?:[/?#]\S*)?$/i);
+            if (xEmbed) {
+                const wrap = document.createElement("div");
+                wrap.className = "article-x-embed";
+                const quote = document.createElement("blockquote");
+                quote.className = "twitter-tweet";
+                quote.setAttribute("data-dnt", "true");
+                quote.setAttribute("data-conversation", "none");
+                if (document.documentElement.dataset.theme === "dark") quote.setAttribute("data-theme", "dark");
+                const link = document.createElement("a");
+                link.href = xEmbed[1].replace(/^http:/i, "https:").replace(/mobile\.twitter\.com/i, "x.com");
+                quote.append(link);
+                wrap.append(quote);
+                sectionElement.append(wrap);
+                loadXWidgets(wrap);
                 return;
             }
             // Tweet intégré : « [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03 »
