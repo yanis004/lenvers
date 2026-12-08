@@ -606,6 +606,53 @@
                 sectionElement.append(card);
                 return;
             }
+            // À lire en plus : « [lire] slug | Titre » — encart cliquable vers un article lié
+            // (ou « [lire] https://… | Titre » pour un lien externe). Le titre est facultatif.
+            const readMore = String(text).match(/^\[lire\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+            if (readMore) {
+                const target = readMore[1];
+                const external = /^https?:\/\//i.test(target);
+                const slug = external ? "" : target.replace(/^.*[?&]slug=/i, "").replace(/^\/+/, "").replace(/[?#].*$/, "");
+                const linked = (!external && typeof homeArticles !== "undefined")
+                    ? homeArticles.find((item) => item.slug === slug) : null;
+                const card = document.createElement("a");
+                card.className = "article-read-more";
+                card.href = external ? target : `article.html?slug=${encodeURIComponent(slug)}`;
+                if (external) {
+                    card.target = "_blank";
+                    card.rel = "noopener noreferrer";
+                }
+                // Vignette de l'article lié (si on le retrouve dans les données du site).
+                const thumbSrc = linked && typeof articleImageUrl === "function" ? articleImageUrl(linked, 400) : "";
+                if (thumbSrc) {
+                    const thumb = document.createElement("img");
+                    thumb.className = "article-read-more-thumb";
+                    thumb.src = thumbSrc;
+                    thumb.alt = "";
+                    thumb.loading = "lazy";
+                    thumb.decoding = "async";
+                    thumb.setAttribute("data-no-focus", "");
+                    thumb.addEventListener("error", () => { thumb.remove(); card.classList.remove("has-thumb"); });
+                    card.classList.add("has-thumb");
+                    card.append(thumb);
+                }
+                const copy = document.createElement("span");
+                copy.className = "article-read-more-body";
+                const tag = document.createElement("span");
+                tag.className = "article-read-more-tag";
+                tag.textContent = "À lire en plus";
+                const title = document.createElement("span");
+                title.className = "article-read-more-title";
+                title.textContent = (readMore[2] || "").trim() || linked?.titre || "Lire l’article";
+                copy.append(tag, title);
+                const arrow = document.createElement("span");
+                arrow.className = "article-read-more-arrow";
+                arrow.setAttribute("aria-hidden", "true");
+                arrow.textContent = "→";
+                card.append(copy, arrow);
+                sectionElement.append(card);
+                return;
+            }
             // Chiffre clé : « [chiffre] 42 % | des Lillois prennent le métro » (séparateur | ou —).
             // Plusieurs chiffres à la suite se rangent côte à côte.
             const stat = String(text).match(/^\[chiffre\]\s*(.+?)\s+[|—–]\s+(.+)$/i);

@@ -632,6 +632,82 @@
         setStatus("Lecteur du direct ajouté en haut. Colle l'adresse du flux (.m3u8) à la place du texte sélectionné.");
     });
 
+    // Bouton « 📎 À lire » : ouvre un sélecteur d'articles publiés ; insère « [lire] slug | Titre »
+    // à l'endroit du curseur (encart « À lire en plus » qui mène vers l'article choisi).
+    const readMorePicker = (() => {
+        let dialog = null;
+        let listEl = null;
+        let searchEl = null;
+        let emptyEl = null;
+        let targetArea = null;
+        let targetStart = 0;
+        let targetEnd = 0;
+
+        function pick(article) {
+            insertBlock(targetArea, targetStart, targetEnd, `[lire] ${article.slug} | ${article.titre}`, null);
+            dialog.close();
+            setStatus("Encart « À lire en plus » inséré dans le texte.");
+        }
+
+        function renderList() {
+            const query = (searchEl.value || "").trim().toLowerCase();
+            const items = homeArticles
+                .filter((article) => article.slug && article.isPublished !== false && article.slug !== editingSlug)
+                .filter((article) => !query
+                    || (article.titre || "").toLowerCase().includes(query)
+                    || (article.categoryTitle || article.categorie || "").toLowerCase().includes(query))
+                .slice(0, 40);
+            listEl.textContent = "";
+            items.forEach((article) => {
+                const option = document.createElement("button");
+                option.type = "button";
+                option.className = "read-more-option";
+                const title = document.createElement("span");
+                title.className = "read-more-option-title";
+                title.textContent = article.titre;
+                const cat = document.createElement("span");
+                cat.className = "read-more-option-cat";
+                cat.textContent = article.categoryTitle || article.categorie || "";
+                option.append(title, cat);
+                option.addEventListener("click", () => pick(article));
+                listEl.append(option);
+            });
+            emptyEl.hidden = items.length > 0;
+        }
+
+        function build() {
+            dialog = document.createElement("dialog");
+            dialog.className = "read-more-dialog";
+            dialog.innerHTML = `
+                <form method="dialog" class="read-more-head">
+                    <strong>À lire en plus</strong>
+                    <input type="search" class="read-more-search" placeholder="Chercher un article du site…" aria-label="Chercher un article">
+                    <button class="admin-button is-secondary" value="cancel" type="submit">Fermer</button>
+                </form>
+                <div class="read-more-list"></div>
+                <p class="read-more-empty admin-hint" hidden>Aucun article publié ne correspond.</p>`;
+            document.body.append(dialog);
+            listEl = dialog.querySelector(".read-more-list");
+            searchEl = dialog.querySelector(".read-more-search");
+            emptyEl = dialog.querySelector(".read-more-empty");
+            searchEl.addEventListener("input", renderList);
+        }
+
+        return {
+            open() {
+                if (!dialog) build();
+                targetArea = fields.content;
+                targetStart = targetArea.selectionStart;
+                targetEnd = targetArea.selectionEnd;
+                searchEl.value = "";
+                renderList();
+                dialog.showModal();
+                searchEl.focus();
+            }
+        };
+    })();
+    document.getElementById("insert-read-more")?.addEventListener("click", () => readMorePicker.open());
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;
