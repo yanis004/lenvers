@@ -456,6 +456,8 @@
         // Partie sans titre et sans texte (ex. intro qui ne contenait que le lecteur du direct) : on n'affiche rien.
         if (!String(section.titre || "").trim() && !section.paragraphes.filter((p) => String(p).trim()).length) return;
         const sectionElement = document.createElement("section");
+        // Encarts « À lire en plus » d'un direct : posés ENTRE deux blocs (après la section), pas dedans.
+        const afterSection = [];
         // Partie sans titre (introduction) ou ancien titre par défaut « À retenir » : pas d'intertitre.
         const titre = String(section.titre || "").trim();
         if (isLive && titre && titre !== "À retenir") {
@@ -650,7 +652,13 @@
                 arrow.setAttribute("aria-hidden", "true");
                 arrow.textContent = "→";
                 card.append(copy, arrow);
-                sectionElement.append(card);
+                // Direct : l'encart se place dans l'espace entre ce bloc et le suivant.
+                if (isLive) {
+                    card.classList.add("is-between");
+                    afterSection.push(card);
+                } else {
+                    sectionElement.append(card);
+                }
                 return;
             }
             // Chiffre clé : « [chiffre] 42 % | des Lillois prennent le métro » (séparateur | ou —).
@@ -696,6 +704,8 @@
             appendParagraph(sectionElement, text);
         });
         body.append(sectionElement);
+        // Encarts « À lire en plus » du direct : insérés après le bloc, dans l'espace vers le bloc suivant.
+        afterSection.forEach((element) => body.append(element));
     });
 
     // Encadrés : en bas de l'article, chacun dans son cadre.

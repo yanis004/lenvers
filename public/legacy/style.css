@@ -21499,6 +21499,10 @@ html.is-live-article .radio-pill { display: none; }
 .article-body .live-update .article-read-more {
     margin: 14px 0 4px;
 }
+/* Direct : encart posé dans l'espace entre deux blocs (hors des cartes). */
+.article-read-more.is-between {
+    margin: -8px 0 12px;
+}
 
 /* Sélecteur d'articles « À lire en plus » (côté admin). */
 .read-more-dialog {
