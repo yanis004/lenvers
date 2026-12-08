@@ -1258,6 +1258,10 @@
         if (document.querySelector('[data-view="editor"]').hidden || !editorDirty) return;
         const snapshot = snapshotEditor();
         if (!snapshot.title.trim() && !snapshot.content.trim() && !snapshot.deck.trim()) return;
+        // Version sur laquelle ce brouillon a été écrit : à sa reprise, l'enregistrement fusionnera
+        // avec ce que d'autres ont publié depuis, au lieu de l'écraser.
+        snapshot.slug = editingSlug || null;
+        snapshot.base = editingBase;
         try {
             localStorage.setItem(draftKey(), JSON.stringify(snapshot));
             if (autosaveNote) autosaveNote.textContent = `Brouillon gardé sur cet appareil · ${clockFormat.format(new Date())}`;
@@ -1292,11 +1296,23 @@
         refreshCounters();
         updateImagePreview();
         updateOutline();
+        // Le brouillon repart de la version sur laquelle il a été écrit : si d'autres ont enregistré
+        // depuis, l'enregistrement fusionnera leurs changements avec les siens (rien n'est écrasé).
+        if (editingSlug && draft.base && draft.slug === editingSlug) editingBase = draft.base;
         editorDirty = true;
         renderChecks();
     }
 
-    // À l'ouverture de l'éditeur : un brouillon plus récent que l'article est proposé.
+    // Blocs d'un brouillon, sous la même forme que ceux de l'éditeur.
+    function draftSections(draft) {
+        let text = [];
+        try { text = parseSections(draft.content || ""); } catch { text = []; }
+        return text.concat((draft.boxes || [])
+            .map((box) => normalizeBox({ titre: box.titre, paragraphes: [box.texte || ""] }))
+            .filter((box) => box.paragraphes.length));
+    }
+
+    // À l'ouverture de l'éditeur : un brouillon contenant des changements non enregistrés est proposé.
     function offerDraft(article) {
         if (!draftBanner) return;
         draftBanner.hidden = true;
@@ -1305,8 +1321,18 @@
         if (!draft) return;
         const current = snapshotEditor();
         const differs = ["title", "deck", "content", "image"].some((key) => (draft[key] || "").trim() !== (current[key] || "").trim());
-        const newer = !article || !article.updatedAt || draft.at > Date.parse(article.updatedAt);
-        if (!differs || !newer) { if (!differs) clearDraft(); return; }
+        if (!differs) { clearDraft(); return; }
+        if (article && draft.base && draft.slug === article.slug) {
+            // Brouillon qui connaît sa version de départ : proposé s'il contient de vrais changements par
+            // rapport à elle (même si quelqu'un a enregistré depuis : la fusion protège son travail).
+            const ownEdits = JSON.stringify(draftSections(draft)) !== JSON.stringify(draft.base.sections)
+                || ["title", "deck"].some((key) => (draft[key] || "").trim() !== (draft.base.fields[key] || "").trim())
+                || normalizeImage(draft.image) !== draft.base.fields.image;
+            if (!ownEdits) { clearDraft(); return; }
+        } else {
+            const newer = !article || !article.updatedAt || draft.at > Date.parse(article.updatedAt);
+            if (!newer) return;
+        }
         const text = document.createElement("span");
         text.textContent = `Un brouillon non enregistré du ${draftDayFormat.format(new Date(draft.at))} est gardé sur cet appareil.`;
         const restore = document.createElement("button");
@@ -1416,8 +1442,11 @@
         return window.confirm(`Avant de publier « ${title} » :\n\n${lines}\n\nPublier quand même ?`);
     }
 
+    let saving = false;
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        // Un seul enregistrement à la fois (ex. Ctrl+S tapé deux fois pendant l'envoi).
+        if (saving) return;
         const categoryKey = categorySelect.value;
         const category = mediaData[categoryKey];
         if (!category) {
@@ -1480,6 +1509,7 @@
         // Nouvel article (mis en ligne dès sa création, sauf s'il est programmé) : rappel des points à revoir.
         if (!existing && !article.scheduledAt && !confirmPublication(publicationChecks(article), article.title)) return;
         saveButton.disabled = true;
+        saving = true;
         try {
             // Article existant : on indique la version de départ. Si quelqu'un a enregistré entre-temps
             // (409), on fusionne ses changements avec les nôtres et on réessaie, sans rien écraser.
@@ -1533,6 +1563,7 @@
             window.alert(`⚠️ L’article n’a PAS été enregistré.\n\n${error.message}\n\nTon texte est toujours dans l’éditeur.`);
         } finally {
             saveButton.disabled = false;
+            saving = false;
         }
     });
 
