@@ -657,6 +657,38 @@
             loadReactions();
         }
         end.append(reactions);
+
+        // ── Écrire à la rédaction : un petit mot envoyé par mail, prérempli ──
+        const message = el("div", { className: "article-message", role: "group", ariaLabel: "Écrire à la rédaction" });
+        message.append(el("p", { className: "article-end-label", text: "Écrire à la rédaction" }));
+        const messageField = el("textarea", {
+            className: "article-message-input",
+            rows: 3,
+            maxLength: 1200,
+            placeholder: "Une remarque, un complément, une question sur cet article…"
+        });
+        messageField.setAttribute("aria-label", "Votre message à la rédaction");
+        const messageFoot = el("div", { className: "article-message-foot" });
+        const messageHint = el("span", { className: "article-message-hint", text: `À ${CONTACT_EMAIL}` });
+        const messageSend = el("a", { className: "article-message-send", href: "#" }, [
+            el("span", { text: "Envoyer" }),
+            icon(ICONS.arrow)
+        ]);
+        const updateMessageLink = () => {
+            const body = `Bonjour,\n\nÀ propos de votre article « ${article.titre} » :\n${url}\n\n${messageField.value.trim() || ""}\n\n—`;
+            messageSend.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Au sujet de « ${article.titre} »`)}&body=${encodeURIComponent(body)}`;
+            messageSend.classList.toggle("is-ready", messageField.value.trim().length > 2);
+        };
+        messageField.addEventListener("input", updateMessageLink);
+        messageSend.addEventListener("click", (event) => {
+            if (!messageField.value.trim()) { event.preventDefault(); messageField.focus(); }
+            else window.lenversToast?.("Votre message s’ouvre dans votre application mail.", "success");
+        });
+        updateMessageLink();
+        messageFoot.append(messageHint, messageSend);
+        message.append(messageField, messageFoot);
+        end.append(message);
+
         end.append(share);
 
         // « Tu as tout lu ✓ » : trois articles à enchaîner, en carrousel glissable (grille sur ordinateur).
