@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { requireAdmin, mapArticleRow, createServiceSupabaseClient } from "../../../../lib/supabase/server";
 import { notifyNewArticle } from "../../../../lib/push";
 import { validateArticle, toDatabaseRow, missingColumnMessage } from "../../../../lib/articles";
+import { purgeSiteCache } from "../../../../lib/purge-cache";
 
 function mapCategoryTitle(rows) {
     const titles = new Map(rows.map((row) => [row.slug, row.title]));
@@ -67,6 +68,8 @@ export async function POST(request) {
             { status: error.code === "23505" ? 409 : 503 }
         );
     }
+    // Cache vidé tout de suite après la réponse : l'article apparaît immédiatement chez les lecteurs.
+    after(() => purgeSiteCache());
     // Article créé directement « en ligne » : alerte aux abonnés de la rubrique, après la réponse.
     if (data.is_published) after(() => notifyNewArticle(createServiceSupabaseClient, data, category.title));
     return Response.json(mapArticleRow({ ...data, category_title: category.title }), { status: 201 });

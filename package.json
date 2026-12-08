@@ -9,6 +9,7 @@
     "supabase:seed:generate": "node supabase/generate-seed.mjs"
   },
   "dependencies": {
+    "@netlify/functions": "^6.2.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "next": "^16.4.6",

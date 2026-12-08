@@ -2,6 +2,7 @@ import { validateArticle, missingColumnMessage, scheduledDate } from "../../../.
 import { after } from "next/server";
 import { requireAdmin, mapArticleRow, createServiceSupabaseClient } from "../../../../../lib/supabase/server";
 import { notifyNewArticle } from "../../../../../lib/push";
+import { purgeSiteCache } from "../../../../../lib/purge-cache";
 
 export async function PATCH(request, { params }) {
     const auth = await requireAdmin();
@@ -115,6 +116,8 @@ export async function PATCH(request, { params }) {
         return Response.json({ error: missingColumnMessage(error) || "Impossible d’enregistrer l’article." }, { status: 503 });
     }
     if (!data) return Response.json({ error: "Article introuvable." }, { status: 404 });
+    // Cache vidé tout de suite après la réponse : la mise à jour apparaît immédiatement (directs compris).
+    after(() => purgeSiteCache());
     // Brouillon qui passe en ligne : alerte aux abonnés de la rubrique, après la réponse (l'enregistrement ne ralentit pas).
     if (publishing && data.is_published) after(() => notifyNewArticle(createServiceSupabaseClient, data, category.title));
     return Response.json(mapArticleRow({ ...data, category_title: category.title }));
@@ -136,5 +139,6 @@ export async function DELETE(_request, { params }) {
         return Response.json({ error: "Impossible de supprimer l’article." }, { status: 503 });
     }
     if (!data) return Response.json({ error: "Article introuvable." }, { status: 404 });
+    after(() => purgeSiteCache());
     return Response.json({ deleted: data.slug });
 }

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServiceSupabaseClient } from "../../../../lib/supabase/server";
 import { notifyNewArticle } from "../../../../lib/push";
+import { purgeSiteCache } from "../../../../lib/purge-cache";
 
 // Publication programmée : appelée toutes les 5 minutes par la tâche planifiée Netlify.
 // Les articles dont l'heure est arrivée passent en ligne, avec cette heure comme date de publication.
@@ -50,6 +51,8 @@ async function handle(request) {
             await notifyNewArticle(createServiceSupabaseClient, { ...article, published_at: article.scheduled_at }, category?.title || "");
         }
     }
+    // Au moins un article programmé publié : on vide le cache pour qu'il apparaisse tout de suite.
+    if (published.length) await purgeSiteCache();
     return Response.json({ published });
 }
 

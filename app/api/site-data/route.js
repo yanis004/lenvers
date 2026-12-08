@@ -7,6 +7,8 @@ export async function GET() {
         return Response.json(await loadSiteData(), {
             headers: {
                 "Cache-Control": "public, max-age=0, must-revalidate",
+                // Étiqueté « site-data » : vidé instantanément à chaque publication (voir lib/purge-cache).
+                "Netlify-Cache-Tag": "site-data",
                 "Netlify-CDN-Cache-Control": "public, durable, max-age=10, stale-while-revalidate=30"
             }
         });
