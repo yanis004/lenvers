@@ -1,4 +1,19 @@
 (() => {
+    // Contenus extérieurs (X, YouTube, Vimeo…) : chargés seulement avec l'accord du lecteur (consent.js).
+    // Sans ce module, rien d'extérieur ne se charge : un simple lien est proposé à la place.
+    function withConsent(mount, provider, load, link) {
+        const consent = window.lenversConsent;
+        if (consent?.gate) { consent.gate(mount, provider, load, link); return; }
+        if (!link) return;
+        const open = document.createElement("a");
+        open.className = "text-link";
+        open.href = link;
+        open.target = "_blank";
+        open.rel = "noopener";
+        open.textContent = "Voir le contenu sur le site d’origine ↗";
+        mount.append(open);
+    }
+
     // Script officiel de X (widgets.js) chargé une seule fois, et seulement si un article contient un bloc X.
     // Il transforme le « blockquote » en vrai tweet (texte, images, vidéo lisible).
     let xWidgetsAsked = false;
@@ -94,7 +109,7 @@
             frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
             frame.setAttribute("allowfullscreen", "");
             frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-            media.append(frame);
+            withConsent(media, yt ? "youtube" : "", () => media.append(frame), url);
         }
         figure.append(media);
 
@@ -523,7 +538,7 @@
                     frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen");
                     frame.setAttribute("allowfullscreen", "");
                     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-                    figure.append(frame);
+                    withConsent(figure, yt ? "youtube" : "vimeo", () => figure.prepend(frame), url);
                 } else {
                     const player = document.createElement("video");
                     player.src = url;
@@ -556,7 +571,7 @@
                 quote.append(link);
                 wrap.append(quote);
                 sectionElement.append(wrap);
-                loadXWidgets(wrap);
+                withConsent(wrap, "x", () => loadXWidgets(wrap), link.href);
                 return;
             }
             // Tweet intégré : « [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03 »

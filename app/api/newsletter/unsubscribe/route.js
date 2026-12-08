@@ -35,7 +35,7 @@ function page(state) {
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${title} — L’envers</title>
 <script src="/legacy/theme.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/legacy/fonts/fonts.css">
 <link rel="stylesheet" href="/legacy/style.css"></head>
 <body><main class="container legal-page" style="padding-block:clamp(60px,12vw,140px)">
 <p class="sur-titre">La lettre du soir</p><h1>${title}</h1><p>${text}</p>

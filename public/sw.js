@@ -4,7 +4,7 @@
 // — Photos d'articles allégées (/api/img, adresses versionnées) : cache d'abord, gardées pour le hors ligne.
 // — Articles enregistrés dans « Mes lectures » : copie complète dans « lenvers-saved » (gardée entre versions).
 // — Autres API, administration, connexion, flux audio : jamais mis en cache.
-const VERSION = "lenvers-v18";
+const VERSION = "lenvers-v19";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = "lenvers-images"; // adresses versionnées : jamais périmées, gardées entre versions
@@ -18,6 +18,10 @@ const PRECACHE = [
     "/legacy/index.html",
     "/legacy/style.css",
     "/legacy/theme.js",
+    "/legacy/consent.js",
+    "/legacy/fonts/fonts.css",
+    "/legacy/fonts/geist-latin.woff2",
+    "/legacy/fonts/quicksand-latin.woff2",
     "/legacy/data.js",
     "/legacy/lectures.js",
     "/legacy/site.js",
@@ -153,9 +157,9 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    // Polices Google et photos d'articles : cache d'abord, pour un affichage rapide et hors ligne.
-    if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com"
-        || (request.destination === "image" && url.protocol === "https:")) {
+    // Photos d'articles : cache d'abord, pour un affichage rapide et hors ligne.
+    // (Les polices sont hébergées sur le site : plus aucune connexion à Google.)
+    if (request.destination === "image" && url.protocol === "https:") {
         event.respondWith(staleWhileRevalidate(request));
     }
 });

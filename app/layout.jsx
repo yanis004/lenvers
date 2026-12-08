@@ -15,9 +15,8 @@ export default function RootLayout({ children }) {
         <html lang="fr" suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap" rel="stylesheet" />
+                {/* Polices hébergées sur le site : aucune connexion à Google (RGPD). */}
+                <link rel="stylesheet" href="/legacy/fonts/fonts.css" precedence="default" />
             </head>
             <body>{children}</body>
         </html>

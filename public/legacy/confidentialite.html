@@ -22,6 +22,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <script src="theme.js"></script>
+    <script src="consent.js"></script>
     <link rel="icon" type="image/png" href="images/favicon.png?v=2">
     <link rel="manifest" href="/manifest.webmanifest">
     <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/legacy/*"},{"not":{"href_matches":"/legacy/*admin*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
@@ -29,9 +30,7 @@
     <meta name="apple-mobile-web-app-title" content="L’envers">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <script>(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap";var s=false;try{s=localStorage.getItem("lenvers.fonts")==="1"}catch(e){}if(s){l.setAttribute("blocking","render")}else{l.media="print";l.onload=function(){l.media="all";try{localStorage.setItem("lenvers.fonts","1")}catch(e){}}}document.head.appendChild(l)})()</script><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500..800&family=Quicksand:wght@400..700&display=swap"></noscript>
+    <script>(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="fonts/fonts.css";var s=false;try{s=localStorage.getItem("lenvers.fonts")==="1"}catch(e){}if(s){l.setAttribute("blocking","render")}else{l.media="print";l.onload=function(){l.media="all";try{localStorage.setItem("lenvers.fonts","1")}catch(e){}}}document.head.appendChild(l)})()</script><noscript><link rel="stylesheet" href="fonts/fonts.css"></noscript>
     <!-- L'affichage attend la fin de l'en-tête (repère « page-ready » juste avant le contenu). -->
     <link rel="expect" href="#page-ready" blocking="render">
 </head>
@@ -99,7 +98,7 @@
         <header class="legal-head">
             <p class="sur-titre">Vos données</p>
             <h1>Politique de confidentialité</h1>
-            <p class="legal-updated">Dernière mise à jour : 16 novembre 2026</p>
+            <p class="legal-updated">Dernière mise à jour : 8 décembre 2026</p>
         </header>
 
         <div class="legal-layout">
@@ -109,7 +108,7 @@
                 <a href="#responsable">Contact</a>
                 <a href="#newsletter">Newsletter</a>
                 <a href="#compte">Compte lecteur</a>
-                <a href="#stockage">Cookies et stockage</a>
+                <a href="#stockage">Cookies et consentement</a>
                 <a href="#tiers">Services tiers</a>
                 <a href="#droits">Vos droits</a>
             </nav>
@@ -119,6 +118,7 @@
                     <h2>L’essentiel</h2>
                     <ul>
                         <li>Aucune publicité, aucun traceur publicitaire, aucune mesure d’audience.</li>
+                        <li>Les contenus extérieurs (publications X, vidéos YouTube ou Vimeo) ne s’affichent qu’avec votre accord, que vous pouvez retirer à tout moment.</li>
                         <li>Nous ne collectons votre adresse e-mail que si vous vous inscrivez à la newsletter ou créez un compte lecteur.</li>
                         <li>Vos données ne sont jamais vendues ni louées.</li>
                         <li>Vous pouvez vous désinscrire ou demander la suppression de vos données à tout moment.</li>
@@ -152,23 +152,31 @@
                 </section>
 
                 <section id="stockage">
-                    <h2>Cookies et stockage sur votre appareil</h2>
-                    <p>L’envers n’utilise aucun cookie publicitaire ni de mesure d’audience : aucun bandeau de consentement n’est donc nécessaire. Seuls des éléments indispensables au fonctionnement du site sont enregistrés dans votre navigateur :</p>
+                    <h2>Cookies et consentement</h2>
+                    <p>L’envers n’utilise aucun cookie publicitaire ni de mesure d’audience. Deux catégories d’éléments peuvent être enregistrées dans votre navigateur.</p>
+                    <h3>Indispensables (toujours actifs, sans consentement)</h3>
+                    <p>Ils servent uniquement au fonctionnement du site et ne vous suivent pas :</p>
                     <ul>
                         <li><strong>Thème clair ou sombre</strong> choisi, et <strong>préférences de la radio</strong> (station, volume).</li>
                         <li><strong>Lectures sauvegardées</strong> (« Lire plus tard ») lorsque vous n’êtes pas connecté.</li>
                         <li><strong>Cookie de session</strong>, uniquement si vous vous connectez à votre compte, pour vous garder connecté.</li>
                         <li><strong>Copie hors connexion</strong> des pages si vous installez le site sur votre téléphone, pour qu’il s’ouvre plus vite et reste lisible sans réseau.</li>
+                        <li><strong>Votre choix de consentement</strong> lui-même, conservé 6 mois.</li>
                     </ul>
-                    <p>Vous pouvez effacer ces éléments à tout moment depuis les réglages de votre navigateur.</p>
+                    <h3>Contenus extérieurs (soumis à votre accord)</h3>
+                    <p>Certains articles intègrent des publications <strong>X (ex-Twitter)</strong> ou des vidéos <strong>YouTube</strong> (mode « confidentialité renforcée ») et <strong>Vimeo</strong>. Une fois affichés, ces services peuvent déposer leurs propres cookies et collecter des données vous concernant (adresse IP, navigation), selon leurs politiques de confidentialité. Ils sont situés aux États-Unis.</p>
+                    <p>À votre première visite, un bandeau vous permet de <strong>tout accepter</strong>, de <strong>tout refuser</strong> ou de <strong>personnaliser</strong> votre choix, aussi simplement dans un sens que dans l’autre. Tant que vous n’avez pas accepté, aucun de ces contenus n’est chargé : un encart « Afficher ce contenu » le remplace et vous permet de l’afficher au cas par cas. Votre choix est conservé 6 mois, puis vous sera redemandé.</p>
+                    <p>Vous pouvez modifier ou retirer votre accord à tout moment : <button class="consent-btn consent-btn-quiet" type="button" data-consent-open>Gérer les cookies</button> (également accessible en bas de chaque page). Vous pouvez aussi effacer ces éléments depuis les réglages de votre navigateur.</p>
                 </section>
 
                 <section id="tiers">
                     <h2>Services tiers</h2>
-                    <p>Pour afficher certains contenus, votre navigateur se connecte directement à des services extérieurs, qui reçoivent alors votre adresse IP :</p>
+                    <p>Pour afficher certains contenus, votre navigateur se connecte directement à des services extérieurs, qui reçoivent alors votre adresse IP. Ceux-ci ne déposent pas de traceur via L’envers :</p>
                     <ul>
-                        <li><strong>Polices de caractères</strong> : Google Fonts.</li>
-                        <li><strong>Images</strong> : Unsplash et les sites des médias cités ; miniatures des vidéos : YouTube ou Vimeo. Le lecteur vidéo, lui, ne se charge que si vous lancez la vidéo (YouTube en mode « confidentialité renforcée »).</li>
+                        <li><strong>Polices de caractères</strong> : hébergées sur nos propres serveurs ; aucune connexion à Google.</li>
+                        <li><strong>Images</strong> : banques de photos libres (Wikimedia Commons, Openverse, Pexels, Unsplash) et sites des médias cités ; miniatures des vidéos : YouTube (i.ytimg.com) ou Vimeo. Le lecteur vidéo, lui, ne se charge qu’avec votre accord (voir ci-dessus).</li>
+                        <li><strong>Carte</strong> (rubrique Région) : fonds de carte OpenStreetMap, outil d’affichage servi par Cloudflare (cdnjs).</li>
+                        <li><strong>Vidéo du direct</strong> : lorsqu’un flux vidéo est diffusé pendant un direct, le lecteur est fourni par jsDelivr.</li>
                         <li><strong>Radio et podcasts</strong> : la connexion au flux de la station ou de l’hébergeur du podcast n’a lieu que lorsque vous appuyez sur lecture.</li>
                         <li><strong>Météo</strong> : si vous l’acceptez quand votre navigateur le demande, votre position approximative est envoyée à Open-Meteo et BigDataCloud pour afficher la météo locale. Elle n’est pas enregistrée par L’envers. Sans votre accord, la météo de Lille est affichée.</li>
                         <li><strong>Hébergement</strong> : Netlify (États-Unis) enregistre des journaux techniques (adresse IP, navigateur) pour la sécurité et le bon fonctionnement du site.</li>

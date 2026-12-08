@@ -224,9 +224,26 @@
                 iframe.title = video.title;
                 iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
                 iframe.allowFullscreen = true;
-                holder.append(iframe);
                 frame.replaceWith(holder);
                 playing = null;
+                // Lecteur YouTube/Vimeo : seulement avec l'accord du lecteur (consent.js) ; sinon encart
+                // « Afficher ce contenu », ou simple lien si le module de consentement manque.
+                const consent = window.lenversConsent;
+                if (consent?.gate) {
+                    holder.classList.add("is-gated");
+                    consent.gate(holder, video.provider, () => {
+                        holder.classList.remove("is-gated");
+                        holder.append(iframe);
+                    }, video.videoUrl);
+                } else if (video.videoUrl) {
+                    const open = document.createElement("a");
+                    open.className = "text-link";
+                    open.href = video.videoUrl;
+                    open.target = "_blank";
+                    open.rel = "noopener";
+                    open.textContent = "Voir la vidéo ↗";
+                    holder.append(open);
+                }
             }, { once: true });
             return card;
         }));
