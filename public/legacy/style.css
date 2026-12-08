@@ -21367,8 +21367,8 @@ html.is-live-article .radio-pill { display: none; }
 }
 /* Lecteur du direct : petit module encadré, fixe (ne suit pas le défilement), sous la signature, à gauche. */
 .live-video {
-    margin: 4px 0 22px;
-    max-width: 420px;
+    margin: 4px auto 22px;
+    max-width: 520px;
     padding: 8px;
     border: 1px solid var(--line-soft, rgba(0, 0, 0, 0.1));
     border-radius: 16px;
