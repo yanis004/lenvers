@@ -21,6 +21,71 @@
         }, 250);
     }
 
+    // Lecture d'un flux vidéo « live » (.m3u8). Safari/iOS le lisent nativement ; ailleurs on charge hls.js.
+    let hlsAsked = false;
+    function playHls(video, src) {
+        if (video.canPlayType("application/vnd.apple.mpegurl")) { video.src = src; return; }
+        const start = () => {
+            if (window.Hls && window.Hls.isSupported()) {
+                const hls = new window.Hls({ liveDurationInfinity: true });
+                hls.loadSource(src);
+                hls.attachMedia(video);
+            } else {
+                video.src = src;
+            }
+        };
+        if (window.Hls) { start(); return; }
+        if (!hlsAsked) {
+            hlsAsked = true;
+            const script = document.createElement("script");
+            script.id = "hls-js";
+            script.async = true;
+            script.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+            document.head.append(script);
+        }
+        let tries = 0;
+        const timer = setInterval(() => {
+            if (window.Hls) { clearInterval(timer); start(); }
+            else if (++tries > 40) clearInterval(timer);
+        }, 250);
+    }
+
+    // Lecteur vidéo du direct (calé sur le côté) : flux .m3u8 dans notre lecteur, ou lien YouTube/autre en iframe.
+    function buildLiveVideo(url, title) {
+        const figure = document.createElement("figure");
+        figure.className = "live-video";
+        const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+        if (/\.m3u8(\?|#|$)/i.test(url)) {
+            const player = document.createElement("video");
+            player.controls = true;
+            player.playsInline = true;
+            player.preload = "metadata";
+            figure.append(player);
+            playHls(player, url);
+        } else {
+            const frame = document.createElement("iframe");
+            frame.src = yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}` : url;
+            frame.className = "live-video-frame";
+            frame.loading = "lazy";
+            frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+            frame.setAttribute("allowfullscreen", "");
+            frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            figure.append(frame);
+        }
+        const caption = document.createElement("figcaption");
+        const tag = document.createElement("span");
+        tag.className = "live-video-tag";
+        tag.textContent = "● En direct";
+        caption.append(tag);
+        if (title && title.trim()) {
+            const label = document.createElement("span");
+            label.textContent = title.trim();
+            caption.append(label);
+        }
+        figure.append(caption);
+        return figure;
+    }
+
     // Crédit d'une photo libre (« Auteur · Licence · Source ») : l'auteur renvoie vers la photo d'origine,
     // la licence vers son texte officiel, comme le demandent les licences Creative Commons.
     const photoPage = (src) => {
@@ -349,6 +414,17 @@
         refreshStamp();
         liveHead.append(pulse, label, stamp);
         body.append(liveHead);
+
+        // Lecteur du direct : « [direct-video] https://….m3u8 | Titre », placé une fois, calé en haut/sur le côté.
+        let liveVideo = null;
+        liveSections.forEach((section) => {
+            section.paragraphes = section.paragraphes.filter((paragraph) => {
+                const match = !liveVideo && String(paragraph).match(/^\[direct-video\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+                if (match && /^https?:\/\//i.test(match[1])) { liveVideo = buildLiveVideo(match[1], match[2] || ""); return false; }
+                return true;
+            });
+        });
+        if (liveVideo) body.append(liveVideo);
     }
 
     liveSections.forEach((section, order) => {

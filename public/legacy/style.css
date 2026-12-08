@@ -21365,6 +21365,46 @@ html.is-live-article .radio-pill { display: none; }
     border-radius: 14px;
     background: #000;
 }
+/* Lecteur du direct, calé sur le côté droit et épinglé pendant le défilement (ordinateur). */
+.is-live-article #article-content { display: flow-root; }
+.live-video {
+    margin: 0 0 18px;
+}
+.live-video video,
+.live-video .live-video-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 14px;
+    background: #000;
+}
+.live-video figcaption {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    color: var(--ink-soft, #6b6b6b);
+}
+.live-video-tag {
+    font-weight: 800;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #c0392b;
+}
+@media (min-width: 900px) {
+    .live-video {
+        float: right;
+        position: sticky;
+        top: 88px;
+        width: min(42%, 420px);
+        margin: 2px 0 18px 28px;
+    }
+}
+
 .article-x-embed {
     margin: 18px auto;
     max-width: 550px;
