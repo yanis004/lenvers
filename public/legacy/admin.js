@@ -404,6 +404,62 @@
         editorDirty = true;
     });
 
+    // ── Mise à jour de direct : nouveau bloc horodaté à l'heure actuelle (Paris) ──
+    document.getElementById("insert-update")?.addEventListener("click", () => {
+        const area = fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        // Heure de Paris, format « HH h MM ».
+        const now = new Date();
+        const parisHour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
+            .format(now).replace(":", " h ");
+        const placeholder = "Ce qu'il vient de se passer, en une phrase ou deux.";
+        const block = `## ${parisHour}\n${placeholder}`;
+        const gap = "\n\n";
+        area.value = `${before}${before ? gap : ""}${block}${after ? gap : ""}${after}`;
+        const blockStart = before.length + (before ? 2 : 0);
+        // Sélectionne le texte-amorce pour qu'il soit remplacé en tapant directement.
+        const textStart = blockStart + `## ${parisHour}\n`.length;
+        area.focus();
+        area.setSelectionRange(textStart, textStart + placeholder.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    });
+
+    // ── Tweet intégré : [tweet] texte | Nom (@handle) | date ──
+    document.getElementById("insert-tweet")?.addEventListener("click", () => {
+        const area = fields.content;
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+        const selected = area.value.slice(start, end).trim().replace(/\s+/g, " ");
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        // Date-heure du moment (Paris) comme amorce.
+        const now = new Date();
+        const dateLabel = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" }).format(now);
+        const hourLabel = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(now).replace(":", " h ");
+        const tweetText = selected || "Texte du tweet";
+        const authorHint = "Prénom Nom (@handle)";
+        const line = `[tweet] ${tweetText} | ${authorHint} | ${dateLabel}, ${hourLabel}`;
+        const gap = "\n\n";
+        area.value = `${before}${before ? gap : ""}${line}${after ? gap : ""}${after}`;
+        const lineStart = before.length + (before ? 2 : 0);
+        area.focus();
+        // Si la sélection était vide, on sélectionne « Texte du tweet » pour être remplacé.
+        // Sinon on sélectionne « Prénom Nom (@handle) ».
+        if (selected) {
+            const authorStart = lineStart + line.indexOf(authorHint);
+            area.setSelectionRange(authorStart, authorStart + authorHint.length);
+        } else {
+            const textStart = lineStart + "[tweet] ".length;
+            area.setSelectionRange(textStart, textStart + tweetText.length);
+        }
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    });
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;
