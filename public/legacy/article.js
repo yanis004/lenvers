@@ -51,16 +51,40 @@
     }
 
     // Lecteur vidéo du direct (calé sur le côté) : flux .m3u8 dans notre lecteur, ou lien YouTube/autre en iframe.
+    // Petit module encadré, avec un bouton « Masquer » pour ne jamais gêner la lecture.
     function buildLiveVideo(url, title) {
         const figure = document.createElement("figure");
         figure.className = "live-video";
         const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+
+        // En-tête : badge « EN DIRECT » + bouton masquer/afficher (toujours visible, même replié).
+        const head = document.createElement("div");
+        head.className = "live-video-head";
+        const tag = document.createElement("span");
+        tag.className = "live-video-tag";
+        tag.textContent = "En direct";
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "live-video-toggle";
+        toggle.textContent = "Masquer";
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.addEventListener("click", () => {
+            const collapsed = figure.classList.toggle("is-collapsed");
+            toggle.textContent = collapsed ? "Afficher" : "Masquer";
+            toggle.setAttribute("aria-expanded", String(!collapsed));
+        });
+        head.append(tag, toggle);
+        figure.append(head);
+
+        // Zone vidéo (c'est elle qu'on replie).
+        const media = document.createElement("div");
+        media.className = "live-video-media";
         if (/\.m3u8(\?|#|$)/i.test(url)) {
             const player = document.createElement("video");
             player.controls = true;
             player.playsInline = true;
             player.preload = "metadata";
-            figure.append(player);
+            media.append(player);
             playHls(player, url);
         } else {
             const frame = document.createElement("iframe");
@@ -70,19 +94,15 @@
             frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
             frame.setAttribute("allowfullscreen", "");
             frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-            figure.append(frame);
+            media.append(frame);
         }
-        const caption = document.createElement("figcaption");
-        const tag = document.createElement("span");
-        tag.className = "live-video-tag";
-        tag.textContent = "● En direct";
-        caption.append(tag);
+        figure.append(media);
+
         if (title && title.trim()) {
-            const label = document.createElement("span");
-            label.textContent = title.trim();
-            caption.append(label);
+            const caption = document.createElement("figcaption");
+            caption.textContent = title.trim();
+            figure.append(caption);
         }
-        figure.append(caption);
         return figure;
     }
 
