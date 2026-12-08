@@ -44,6 +44,19 @@ export async function PATCH(request, { params }) {
     }
     if (!existing) return Response.json({ error: "Article introuvable." }, { status: 404 });
 
+    // Travail à plusieurs : l'éditeur envoie la date de la version qu'il a ouverte (« baseUpdatedAt »).
+    // Si quelqu'un a enregistré entre-temps, on refuse plutôt que d'écraser son travail, et on renvoie
+    // la dernière version pour que l'éditeur fusionne les deux.
+    const baseTime = typeof body.baseUpdatedAt === "string" ? Date.parse(body.baseUpdatedAt) : NaN;
+    const currentTime = existing.updated_at ? Date.parse(existing.updated_at) : NaN;
+    const guarded = !Number.isNaN(baseTime) && !Number.isNaN(currentTime);
+    const conflict = (latest) => Response.json({
+        error: "Cet article a été modifié par quelqu’un d’autre pendant que tu l’éditais.",
+        conflict: true,
+        latest: mapArticleRow(latest)
+    }, { status: 409 });
+    if (guarded && baseTime !== currentTime) return conflict(existing);
+
     // Le libellé affiché (ex. « Institutions ») n'est remplacé par le titre de
     // la rubrique que si l'article change réellement de rubrique.
     const categoryChanged = existing.category_key !== body.categoryKey;
@@ -87,7 +100,7 @@ export async function PATCH(request, { params }) {
         : body.headline === false && existing.sort_order < 0 ? { sort_order: 0 }
         : {};
 
-    const { data, error } = await auth.supabase
+    let update = auth.supabase
         .from("articles")
         .update({
             ...headline,
@@ -108,14 +121,22 @@ export async function PATCH(request, { params }) {
             sections: body.sections,
             updated_at: new Date().toISOString()
         })
-        .eq("slug", slug)
-        .select("*")
-        .maybeSingle();
+        .eq("slug", slug);
+    // Verrou : l'écriture ne passe que si personne n'a enregistré depuis la lecture ci-dessus.
+    if (guarded) update = update.eq("updated_at", existing.updated_at);
+    const { data, error } = await update.select("*").maybeSingle();
     if (error) {
         console.error("Impossible de modifier l’article Supabase.", error);
         return Response.json({ error: missingColumnMessage(error) || "Impossible d’enregistrer l’article." }, { status: 503 });
     }
-    if (!data) return Response.json({ error: "Article introuvable." }, { status: 404 });
+    if (!data) {
+        if (guarded) {
+            // Enregistrement concurrent pendant cette requête : on renvoie la version qui a gagné.
+            const { data: latest } = await auth.supabase.from("articles").select("*").eq("slug", slug).maybeSingle();
+            if (latest) return conflict(latest);
+        }
+        return Response.json({ error: "Article introuvable." }, { status: 404 });
+    }
     // Cache vidé tout de suite après la réponse : la mise à jour apparaît immédiatement (directs compris).
     after(() => purgeSiteCache());
     // Brouillon qui passe en ligne : alerte aux abonnés de la rubrique, après la réponse (l'enregistrement ne ralentit pas).

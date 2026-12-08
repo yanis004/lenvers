@@ -42,6 +42,9 @@
     const imagePreviewEmpty = document.getElementById("image-preview-empty");
     const imageFileName = document.getElementById("image-file-name");
     let editingSlug = null;
+    // Version de l'article telle qu'ouverte dans l'éditeur (date + contenu) : sert à ne jamais écraser
+    // le travail d'une autre personne qui aurait enregistré entre-temps.
+    let editingBase = null;
     let listFilter = "all";
     let editorDirty = false;
 
@@ -90,7 +93,13 @@
     async function requestJson(url, options = {}) {
         const response = await fetch(url, options);
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `La requête a échoué (${response.status}).`);
+        if (!response.ok) {
+            const error = new Error(result.error || `La requête a échoué (${response.status}).`);
+            // Gardés pour les cas particuliers (ex. 409 : article modifié par quelqu'un d'autre).
+            error.status = response.status;
+            error.body = result;
+            throw error;
+        }
         return result;
     }
 
@@ -321,6 +330,127 @@
                     : paragraph.replace(/\s*\n\s*/g, " ").trim())).filter(Boolean);
             return { titre, paragraphes, encadre: true };
         }).filter((box) => box.paragraphes.length);
+    }
+
+    // ── Travail à plusieurs sur un même article (ex. un direct) ──
+    // Blocs mis dans la même forme que ceux que produit l'éditeur, pour pouvoir les comparer.
+    function normalizeBox(box) {
+        const paragraphes = (box.paragraphes || []).join("\n\n").replace(/\r\n?/g, "\n").trim()
+            .split(/\n\s*\n/).map((paragraph) => (/^\s*[*\-•]\s+\S/m.test(paragraph)
+                ? paragraph.split("\n").map((line) => line.trim()).filter(Boolean).join("\n")
+                : paragraph.replace(/\s*\n\s*/g, " ").trim())).filter(Boolean);
+        return { titre: String(box.titre || "").trim(), paragraphes, encadre: true };
+    }
+    function normalizeSections(sections) {
+        const text = (sections || []).filter((section) => !section.encadre);
+        let parsed;
+        try {
+            parsed = text.length ? parseSections(serializeSections(text)) : [];
+        } catch {
+            parsed = text.map((section) => ({ titre: String(section.titre || ""), paragraphes: section.paragraphes || [] }));
+        }
+        return parsed.concat((sections || []).filter((section) => section.encadre).map(normalizeBox)
+            .filter((box) => box.paragraphes.length));
+    }
+    const normalizeImage = (value) => {
+        try { return new URL(String(value || "").trim()).href; } catch { return String(value || "").trim(); }
+    };
+    // Champs comparables d'un article enregistré (mêmes noms que ceux envoyés au serveur).
+    function savedFields(article) {
+        return {
+            title: article.titre || "", deck: article.desc || "", image: normalizeImage(article.image),
+            alt: article.alt || "", credit: article.imageCredit || "", author: article.author || "",
+            categoryKey: article.categoryKey || "", type: article.type || "", headline: article.sortOrder < 0
+        };
+    }
+    function baseSnapshot(article) {
+        return { updatedAt: article.updatedAt || null, fields: savedFields(article), sections: normalizeSections(article.sections) };
+    }
+
+    // Fusion à trois des blocs : base (version ouverte), mine (éditeur), theirs (dernière version enregistrée).
+    // Les ajouts des deux côtés sont gardés ; un bloc modifié d'un seul côté prend la modification.
+    // Renvoie null si les deux ont modifié (ou l'un supprimé, l'autre modifié) le même bloc.
+    function mergeSections(base, mine, theirs) {
+        const idsOf = (list) => {
+            const seen = new Map();
+            return list.map((section) => {
+                const key = `${section.encadre ? "encadre:" : ""}${String(section.titre || "").trim()}`;
+                const count = seen.get(key) || 0;
+                seen.set(key, count + 1);
+                return `${key}#${count}`;
+            });
+        };
+        const indexOf = (list) => {
+            const ids = idsOf(list);
+            return new Map(ids.map((id, i) => [id, { section: list[i], json: JSON.stringify(list[i]) }]));
+        };
+        const b = indexOf(base);
+        const m = indexOf(mine);
+        const t = indexOf(theirs);
+        const result = [];
+        for (const [id, their] of t) {
+            const old = b.get(id);
+            const own = m.get(id);
+            if (!own) {
+                if (!old) result.push({ id, section: their.section, theirsOnly: true }); // ajouté par l'autre
+                else if (their.json !== old.json) return null; // supprimé ici, modifié par l'autre
+                continue; // supprimé ici, intact chez l'autre : on le retire
+            }
+            if (!old) {
+                // Même titre ajouté des deux côtés (ex. deux « 15 h 02 ») : on garde le sien ici,
+                // le nôtre est ajouté plus bas s'il est différent.
+                result.push({ id, section: their.section, theirsOnly: own.json !== their.json });
+                continue;
+            }
+            if (own.json === old.json || own.json === their.json) result.push({ id, section: their.section });
+            else if (their.json === old.json) result.push({ id, section: own.section });
+            else return null; // modifié des deux côtés
+        }
+        const mineIds = idsOf(mine);
+        for (let i = 0; i < mineIds.length; i += 1) {
+            const id = mineIds[i];
+            const own = m.get(id);
+            const old = b.get(id);
+            const their = t.get(id);
+            if (old) {
+                if (!their && own.json !== old.json) return null; // supprimé par l'autre, modifié ici
+                continue; // déjà traité (ou suppression de l'autre respectée)
+            }
+            if (their && their.json === own.json) continue; // même ajout des deux côtés
+            // Notre ajout : juste après le bloc qui le précède dans notre texte (et après les ajouts
+            // de l'autre qui le suivent), sinon au début.
+            let position = 0;
+            for (let j = i - 1; j >= 0; j -= 1) {
+                let at = -1;
+                result.forEach((entry, k) => { if (entry.id === mineIds[j] || entry.id === `${mineIds[j]}+ici`) at = k; });
+                if (at !== -1) { position = at + 1; break; }
+            }
+            while (result[position]?.theirsOnly) position += 1;
+            result.splice(position, 0, { id: their ? `${id}+ici` : id, section: own.section });
+        }
+        return result.map((entry) => entry.section);
+    }
+
+    // Article prêt à renvoyer : nos changements + ceux enregistrés entre-temps par quelqu'un d'autre.
+    // Null si les mêmes champs ou les mêmes blocs ont été modifiés des deux côtés.
+    function mergeWithLatest(base, mine, latest) {
+        const theirs = savedFields(latest);
+        const ours = {
+            title: mine.title, deck: mine.deck, image: normalizeImage(mine.image), alt: mine.alt,
+            credit: mine.credit || "", author: mine.author || "", categoryKey: mine.categoryKey,
+            type: mine.type, headline: mine.headline === true
+        };
+        const same = (x, y) => (typeof x === "string" ? x.trim() : x) === (typeof y === "string" ? y.trim() : y);
+        const fields = {};
+        for (const key of Object.keys(ours)) {
+            const old = base.fields[key];
+            if (same(ours[key], old) || same(ours[key], theirs[key])) fields[key] = theirs[key];
+            else if (same(theirs[key], old)) fields[key] = ours[key];
+            else return null;
+        }
+        if (mine.author === undefined) delete fields.author; // pas de champ « Signé par » : on n'y touche pas
+        const sections = mergeSections(base.sections, mine.sections, normalizeSections(latest.sections));
+        return sections ? { ...mine, ...fields, sections } : null;
     }
 
     addBoxButton.addEventListener("click", () => {
@@ -733,6 +863,7 @@
     function resetEditor() {
         form.reset();
         editingSlug = null;
+        editingBase = null;
         editorDirty = false;
         editorHeading.textContent = "Nouvel article";
         saveButton.textContent = "Créer l’article";
@@ -763,11 +894,25 @@
         if (fields.headline) fields.headline.checked = article.sortOrder < 0;
         fields.content.value = serializeSections(article.sections.filter((section) => !section.encadre));
         article.sections.filter((section) => section.encadre).forEach((box) => addBoxEditor(box));
+        editingBase = baseSnapshot(article);
         const isDraft = article.isPublished === false;
         editorHeading.textContent = isDraft ? "Relire le brouillon" : "Modifier l’article";
         saveButton.textContent = "Enregistrer";
         openEditor(article);
         fields.title.focus({ preventScroll: true });
+    }
+
+    // Ouvre toujours la dernière version enregistrée : une collègue a pu modifier l'article
+    // depuis le chargement de la liste (sinon on repartirait d'une vieille copie).
+    async function openArticle(article) {
+        if (!leaveEditorAllowed()) return;
+        editorDirty = false; // déjà confirmé : fillEditor ne redemande pas
+        let fresh = article;
+        try {
+            const articles = await reloadAdminArticles();
+            fresh = articles.find((item) => item.slug === article.slug) || article;
+        } catch { /* hors ligne : on ouvre la copie déjà chargée */ }
+        fillEditor(fresh);
     }
 
     newArticleButton.addEventListener("click", () => {
@@ -863,7 +1008,7 @@
             titleButton.type = "button";
             titleButton.className = "admin-article-open";
             titleButton.textContent = article.titre;
-            titleButton.addEventListener("click", () => fillEditor(article));
+            titleButton.addEventListener("click", () => openArticle(article));
             title.append(titleButton);
             copy.append(category, title);
             const meta = document.createElement("p");
@@ -892,7 +1037,7 @@
             const editButton = document.createElement("button");
             editButton.type = "button";
             editButton.textContent = isDraft ? "Relire" : "Modifier";
-            editButton.addEventListener("click", () => fillEditor(article));
+            editButton.addEventListener("click", () => openArticle(article));
             const publishButton = document.createElement("button");
             publishButton.type = "button";
             publishButton.className = isDraft ? "publish-article" : "unpublish-article";
@@ -996,11 +1141,23 @@
         }), article.titre)) return;
         button.disabled = true;
         try {
-            const saved = await requestJson(`/api/admin/articles/${encodeURIComponent(article.slug)}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(toRequestBody(article, { isPublished: publish }))
-            });
+            // Publier/retirer ne change que l'état en ligne : si quelqu'un a modifié l'article depuis le
+            // chargement de la liste, on repart de SA dernière version au lieu d'écraser son travail.
+            let target = article;
+            let saved;
+            for (let attempt = 0; ; attempt += 1) {
+                try {
+                    saved = await requestJson(`/api/admin/articles/${encodeURIComponent(article.slug)}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(toRequestBody(target, { isPublished: publish, baseUpdatedAt: target.updatedAt || undefined }))
+                    });
+                    break;
+                } catch (error) {
+                    if (error.status !== 409 || !error.body?.latest || attempt >= 2) throw error;
+                    target = error.body.latest;
+                }
+            }
             replaceArticle(saved);
             setStatus(publish ? `« ${saved.titre} » est publié sur le site.` : `« ${saved.titre} » est repassé en brouillon.`);
             renderArticles();
@@ -1324,16 +1481,38 @@
         if (!existing && !article.scheduledAt && !confirmPublication(publicationChecks(article), article.title)) return;
         saveButton.disabled = true;
         try {
-            const saved = await requestJson(
-                existing
-                    ? `/api/admin/articles/${encodeURIComponent(existing.slug)}`
-                    : "/api/admin/articles",
-                {
-                    method: existing ? "PATCH" : "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(article)
+            // Article existant : on indique la version de départ. Si quelqu'un a enregistré entre-temps
+            // (409), on fusionne ses changements avec les nôtres et on réessaie, sans rien écraser.
+            let payload = existing ? { ...article, baseUpdatedAt: editingBase?.updatedAt || undefined } : article;
+            let mergedWithOthers = false;
+            let saved;
+            for (let attempt = 0; ; attempt += 1) {
+                try {
+                    saved = await requestJson(
+                        existing
+                            ? `/api/admin/articles/${encodeURIComponent(existing.slug)}`
+                            : "/api/admin/articles",
+                        {
+                            method: existing ? "PATCH" : "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload)
+                        }
+                    );
+                    break;
+                } catch (error) {
+                    const latest = error.body?.latest;
+                    if (error.status !== 409 || !latest || !editingBase || attempt >= 3) throw error;
+                    const merged = mergeWithLatest(editingBase, payload, latest);
+                    if (!merged) {
+                        throw new Error("Quelqu’un a modifié les mêmes passages que toi pendant que tu éditais. "
+                            + "Pour ne rien écraser, rien n’a été enregistré : copie tes changements, "
+                            + "rouvre l’article (dernière version), puis recolle-les.");
+                    }
+                    editingBase = baseSnapshot(latest);
+                    payload = { ...merged, baseUpdatedAt: latest.updatedAt || undefined };
+                    mergedWithOthers = true;
                 }
-            );
+            }
             if (existing) {
                 replaceArticle(saved);
             } else {
@@ -1342,6 +1521,7 @@
             setStatus(saved.scheduledAt ? `Article programmé : il sortira ${scheduleLabel.format(new Date(saved.scheduledAt))}.`
                 : !existing ? "Article créé et publié."
                 : saved.isPublished === false ? "Brouillon enregistré. Clique sur « Publier » pour le mettre en ligne."
+                : mergedWithOthers ? "Article modifié. Les changements faits entre-temps par un autre admin ont été conservés."
                 : "Article modifié.");
             clearDraft(existing ? existing.slug : null);
             resetEditor();
@@ -1349,6 +1529,8 @@
             renderArticles();
         } catch (error) {
             setStatus(error.message, "error");
+            // Un échec d'enregistrement ne doit jamais passer inaperçu (la bulle disparaît toute seule).
+            window.alert(`⚠️ L’article n’a PAS été enregistré.\n\n${error.message}\n\nTon texte est toujours dans l’éditeur.`);
         } finally {
             saveButton.disabled = false;
         }
