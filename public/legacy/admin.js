@@ -1530,6 +1530,15 @@
                     );
                     break;
                 } catch (error) {
+                    // Nouvel article : quelqu'un vient de créer un article au même identifiant (même titre).
+                    // On recharge la liste et on prend un identifiant libre, sans rien perdre.
+                    if (!existing && error.status === 409 && attempt < 3) {
+                        try { await reloadAdminArticles(); } catch { /* on essaie avec la liste connue */ }
+                        let slug = createUniqueSlug(payload.title, homeArticles);
+                        if (slug === payload.slug) slug = `${payload.slug}-${Math.random().toString(36).slice(2, 6)}`;
+                        payload = { ...payload, slug };
+                        continue;
+                    }
                     const latest = error.body?.latest;
                     if (error.status !== 409 || !latest || !editingBase || attempt >= 3) throw error;
                     const merged = mergeWithLatest(editingBase, payload, latest);

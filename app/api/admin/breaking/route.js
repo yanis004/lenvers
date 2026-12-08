@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import { purgeSiteCache } from "../../../../lib/purge-cache";
 import { requireAdmin, createServiceSupabaseClient } from "../../../../lib/supabase/server";
 import { activeBreaking, safeInternalUrl, tableMissing } from "../../../../lib/antenne";
 import { sendPushToAll, pushTableMissing } from "../../../../lib/push";
@@ -60,6 +62,8 @@ export async function PUT(request) {
             if (!push.error.startsWith("Notifications non configurées")) console.error("Alerte info : notification impossible.", pushError);
         }
     }
+    // Le bandeau fait partie des données du site : cache vidé pour qu'il s'affiche tout de suite.
+    after(() => purgeSiteCache());
     return Response.json({ breaking: value, push });
 }
 
@@ -73,5 +77,6 @@ export async function DELETE() {
         console.error("Alerte info : retrait impossible.", error);
         return Response.json({ error: "Retrait de l’alerte impossible." }, { status: 500 });
     }
+    after(() => purgeSiteCache());
     return Response.json({ breaking: null });
 }

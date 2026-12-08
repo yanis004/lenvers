@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { requireAdmin, createServiceSupabaseClient } from "../../../../lib/supabase/server";
+import { purgeSiteCache } from "../../../../lib/purge-cache";
 import { sendPushToAll, pushTableMissing } from "../../../../lib/push";
 import { slugify } from "../../../../lib/articles";
 import { mapLiveEvent, mapLivePost, tableMissing, ANTENNE_MIGRATION_MESSAGE } from "../../../../lib/antenne";
@@ -69,6 +71,8 @@ export async function POST(request) {
                 if (!push.error.startsWith("Notifications non configurées")) console.error("Direct : notification impossible.", pushError);
             }
         }
+        // Le direct en cours fait partie des données du site (bandeau « En direct ») : cache vidé.
+        after(() => purgeSiteCache());
         return Response.json({ event: mapLiveEvent(data), push }, { status: 201 });
     }
 
@@ -100,6 +104,7 @@ export async function POST(request) {
             .eq("id", body.eventId).select("*").maybeSingle();
         if (error) return failure(error, "Directs : changement d’état impossible.");
         if (!data) return Response.json({ error: "Direct introuvable." }, { status: 404 });
+        after(() => purgeSiteCache());
         return Response.json({ event: mapLiveEvent(data) });
     }
 
@@ -107,6 +112,7 @@ export async function POST(request) {
         const { data, error } = await db.from("live_events").delete().eq("id", body.eventId).select("id").maybeSingle();
         if (error) return failure(error, "Directs : suppression impossible.");
         if (!data) return Response.json({ error: "Direct introuvable." }, { status: 404 });
+        after(() => purgeSiteCache());
         return Response.json({ deleted: data.id });
     }
 

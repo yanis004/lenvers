@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { requireAdmin } from "../../../../lib/supabase/server";
+import { purgeSiteCache } from "../../../../lib/purge-cache";
 import { searchFreePhotos, isFreeImageUrl } from "../../../../lib/free-photos";
 import { freePhotoFor } from "../../../../lib/news/generate";
 
@@ -82,6 +84,8 @@ export async function POST(request) {
         });
     }
     const handled = done.filter((item) => !item.error).length;
+    // Photos d'articles remplacées : cache vidé pour que les nouvelles s'affichent tout de suite.
+    if (!dryRun && handled) after(() => purgeSiteCache());
     return Response.json({
         dryRun,
         done,
