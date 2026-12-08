@@ -288,11 +288,68 @@
 
     body.replaceChildren();
     const boxes = article.sections.filter((section) => section.encadre);
-    article.sections.filter((section) => !section.encadre).forEach((section) => {
+
+    // Article en direct : le type vaut « Direct » (ou « En direct », « Live »).
+    // Les sections deviennent des mises à jour horodatées, affichées de la plus récente
+    // à la plus ancienne. Le titre de la section sert d'heure (« 15h42 », « 16 h 03 »…).
+    const isLive = /^\s*(en\s+)?direct\b|^\s*live\b/i.test(article.type || "");
+    document.documentElement.classList.toggle("is-live-article", isLive);
+    let liveSections = article.sections.filter((section) => !section.encadre);
+    if (isLive) {
+        // La « conduite » (section sans titre ou « À retenir ») reste en tête, inchangée.
+        // Les autres sections sont retournées : la dernière ajoutée s'affiche en haut.
+        const intros = [];
+        const updates = [];
+        liveSections.forEach((section) => {
+            const titre = String(section.titre || "").trim();
+            if (!titre || titre === "À retenir") intros.push(section);
+            else updates.push(section);
+        });
+        liveSections = [...intros, ...updates.reverse()];
+
+        // Bandeau haut : « EN DIRECT · Dernière mise à jour à HH h MM ».
+        const liveHead = document.createElement("div");
+        liveHead.className = "live-head";
+        const pulse = document.createElement("span");
+        pulse.className = "live-pulse";
+        pulse.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.className = "live-head-label";
+        label.textContent = "En direct";
+        const stamp = document.createElement("span");
+        stamp.className = "live-head-stamp";
+        const refreshStamp = () => {
+            const editedTime = Date.parse(article.editedAt || article.dateISO || article.date || "");
+            if (!Number.isFinite(editedTime)) { stamp.textContent = "Actualisé en continu"; return; }
+            const h = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(editedTime)).replace(":", " h ");
+            stamp.textContent = `Dernière mise à jour à ${h}`;
+        };
+        refreshStamp();
+        liveHead.append(pulse, label, stamp);
+        body.append(liveHead);
+    }
+
+    liveSections.forEach((section, order) => {
         const sectionElement = document.createElement("section");
         // Partie sans titre (introduction) ou ancien titre par défaut « À retenir » : pas d'intertitre.
         const titre = String(section.titre || "").trim();
-        if (titre && titre !== "À retenir") {
+        if (isLive && titre && titre !== "À retenir") {
+            // Mise à jour horodatée : badge « heure » + le titre devient le cœur du bloc.
+            sectionElement.classList.add("live-update");
+            if (order === (liveSections.findIndex((s) => String(s.titre || "").trim() && String(s.titre || "").trim() !== "À retenir"))) {
+                sectionElement.classList.add("is-latest");
+            }
+            const stamp = document.createElement("div");
+            stamp.className = "live-stamp";
+            const dot = document.createElement("span");
+            dot.className = "live-stamp-dot";
+            dot.setAttribute("aria-hidden", "true");
+            const timeLabel = document.createElement("time");
+            timeLabel.className = "live-stamp-time";
+            timeLabel.textContent = titre;
+            stamp.append(dot, timeLabel);
+            sectionElement.append(stamp);
+        } else if (titre && titre !== "À retenir") {
             const heading = document.createElement("h2");
             heading.textContent = titre;
             sectionElement.append(heading);
@@ -300,6 +357,55 @@
             sectionElement.classList.add("is-intro");
         }
         section.paragraphes.forEach((text) => {
+            // Tweet intégré : « [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03 »
+            // Les séparateurs sont des « | ». Le lien « Voir sur X » apparaît si un @handle est présent.
+            const tweet = String(text).match(/^\[tweet\]\s*([\s\S]+?)\s*\|\s*([^|]{1,120}?)\s*\|\s*([^|]{1,80})\s*$/i);
+            if (tweet) {
+                const card = document.createElement("figure");
+                card.className = "article-tweet";
+                const head = document.createElement("header");
+                head.className = "article-tweet-head";
+                const logo = document.createElement("span");
+                logo.className = "article-tweet-logo";
+                logo.setAttribute("aria-hidden", "true");
+                logo.textContent = "𝕏";
+                const who = document.createElement("div");
+                who.className = "article-tweet-who";
+                const authorText = tweet[2].trim();
+                const handleMatch = authorText.match(/@([A-Za-z0-9_]{1,20})/);
+                const authorName = authorText.replace(/\s*\(?@([A-Za-z0-9_]{1,20})\)?\s*/, "").trim() || "—";
+                const name = document.createElement("p");
+                name.className = "article-tweet-name";
+                name.textContent = authorName;
+                who.append(name);
+                if (handleMatch) {
+                    const handle = document.createElement("p");
+                    handle.className = "article-tweet-handle";
+                    handle.textContent = `@${handleMatch[1]}`;
+                    who.append(handle);
+                }
+                head.append(logo, who);
+                const body = document.createElement("blockquote");
+                body.className = "article-tweet-body";
+                appendRichText(body, tweet[1].trim());
+                const foot = document.createElement("footer");
+                foot.className = "article-tweet-foot";
+                const time = document.createElement("time");
+                time.textContent = tweet[3].trim();
+                foot.append(time);
+                if (handleMatch) {
+                    const link = document.createElement("a");
+                    link.className = "article-tweet-link";
+                    link.href = `https://x.com/${handleMatch[1]}`;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Voir sur X ↗";
+                    foot.append(link);
+                }
+                card.append(head, body, foot);
+                sectionElement.append(card);
+                return;
+            }
             // Chiffre clé : « [chiffre] 42 % | des Lillois prennent le métro » (séparateur | ou —).
             // Plusieurs chiffres à la suite se rangent côte à côte.
             const stat = String(text).match(/^\[chiffre\]\s*(.+?)\s+[|—–]\s+(.+)$/i);

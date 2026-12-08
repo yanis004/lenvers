@@ -20959,3 +20959,406 @@ html.is-scrolling .tab-bar {
 .radio-live {
     will-change: transform, opacity;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ÉCRIRE À LA RÉDACTION — champ libre sous les réactions, envoi par mail.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.article-message {
+    display: grid;
+    gap: 10px;
+    margin-top: 6px;
+    padding: 18px 20px 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+.article-message .article-end-label {
+    margin: 0;
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+    font: 700 0.74rem/1 var(--font-body);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.article-message-input {
+    width: 100%;
+    min-height: 90px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 0.95rem/1.5 var(--font-body);
+    resize: vertical;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.article-message-input::placeholder {
+    color: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.article-message-input:focus {
+    outline: none;
+    border-color: #73272d;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #73272d 18%, transparent);
+}
+
+:root[data-theme="dark"] .article-message-input:focus {
+    border-color: #e4a3a6;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #e4a3a6 20%, transparent);
+}
+
+.article-message-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.article-message-hint {
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+    font: 600 0.78rem/1 var(--font-body);
+    letter-spacing: 0.02em;
+}
+
+.article-message-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #73272d 14%, transparent);
+    color: #73272d;
+    font: 700 0.86rem/1 var(--font-body);
+    text-decoration: none;
+    transition: background 160ms ease, transform 160ms ease;
+}
+
+.article-message-send svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 220ms var(--ease-out, ease);
+}
+
+.article-message-send:hover svg {
+    transform: translateX(3px);
+}
+
+.article-message-send.is-ready {
+    background: #73272d;
+    color: #fff;
+}
+
+:root[data-theme="dark"] .article-message-send {
+    background: color-mix(in srgb, #e4a3a6 18%, transparent);
+    color: #e4a3a6;
+}
+
+:root[data-theme="dark"] .article-message-send.is-ready {
+    background: #e4a3a6;
+    color: #2b1518;
+}
+
+@media (max-width: 720px) {
+    .article-message {
+        padding: 14px 16px 14px;
+    }
+    .article-message-foot {
+        gap: 8px;
+    }
+    .article-message-hint {
+        order: 2;
+        flex-basis: 100%;
+        font-size: 0.72rem;
+    }
+    .article-message-send {
+        order: 1;
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ARTICLES EN DIRECT — bandeau pulsant, chronologie inversée, horodatage
+   en badge, point rouge sur la mise à jour la plus récente.
+   Activé quand le « type » d'article est « Direct », « En direct » ou « Live ».
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Bandeau en haut du corps : « EN DIRECT · Dernière mise à jour à … ». */
+.live-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 22px;
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, #c03030 50%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, #c03030 10%, transparent);
+    color: #8a1a1a;
+    font: 700 0.78rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.live-head-label {
+    color: #c03030;
+}
+
+.live-head-stamp {
+    margin-left: auto;
+    color: color-mix(in srgb, var(--ink) 65%, transparent);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-weight: 600;
+}
+
+.live-pulse {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #d62828;
+    box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.5);
+    animation: live-pulse 1.6s ease-out infinite;
+}
+
+@keyframes live-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.55); }
+    80%  { box-shadow: 0 0 0 10px rgba(214, 40, 40, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0); }
+}
+
+:root[data-theme="dark"] .live-head {
+    color: #f3b0b0;
+    border-color: color-mix(in srgb, #ff6b6b 55%, transparent);
+    background: color-mix(in srgb, #ff6b6b 14%, transparent);
+}
+
+:root[data-theme="dark"] .live-head-label {
+    color: #ff8686;
+}
+
+/* Chaque mise à jour : bloc avec une ligne verticale à gauche + badge « heure ». */
+.article-body .live-update {
+    position: relative;
+    margin: 0 0 24px;
+    padding: 0 0 4px 28px;
+    border-left: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.article-body .live-update:first-of-type,
+.article-body .live-update.is-latest {
+    border-left-color: #d62828;
+}
+
+.article-body .live-update .live-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    margin: 0 0 8px -36px;
+    padding: 0;
+}
+
+.live-stamp-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #fff;
+    border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    flex-shrink: 0;
+}
+
+.article-body .live-update.is-latest .live-stamp-dot {
+    background: #d62828;
+    border-color: #d62828;
+    box-shadow: 0 0 0 4px color-mix(in srgb, #d62828 20%, transparent);
+}
+
+.live-stamp-time {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: var(--ink);
+    font: 700 0.84rem/1 var(--font-body);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.article-body .live-update.is-latest .live-stamp-time {
+    background: #d62828;
+    color: #fff;
+}
+
+/* Les paragraphes de l'update collent au badge, sans grosse marge entre eux. */
+.article-body .live-update > p {
+    margin: 0 0 10px;
+    font-size: 1.02rem;
+    line-height: 1.6;
+}
+
+.article-body .live-update > p:first-of-type:not(.article-source) {
+    font-weight: 500;
+}
+
+:root[data-theme="dark"] .article-body .live-update {
+    border-left-color: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+:root[data-theme="dark"] .article-body .live-update.is-latest {
+    border-left-color: #ff6b6b;
+}
+
+:root[data-theme="dark"] .article-body .live-update.is-latest .live-stamp-dot {
+    background: #ff6b6b;
+    border-color: #ff6b6b;
+    box-shadow: 0 0 0 4px color-mix(in srgb, #ff6b6b 25%, transparent);
+}
+
+:root[data-theme="dark"] .article-body .live-update.is-latest .live-stamp-time {
+    background: #ff6b6b;
+    color: #2b1515;
+}
+
+/* Signale la nature « vivante » de la page : la pastille radio se masque pour
+   ne pas être confondue avec le bandeau direct. */
+html.is-live-article .radio-pill { display: none; }
+
+@media (max-width: 720px) {
+    .live-head {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 8px 12px;
+        font-size: 0.72rem;
+    }
+    .live-head-stamp {
+        flex-basis: 100%;
+        margin-left: 22px;
+        font-size: 0.7rem;
+    }
+    .article-body .live-update {
+        padding-left: 22px;
+    }
+    .article-body .live-update .live-stamp {
+        margin-left: -30px;
+    }
+    .live-stamp-time {
+        font-size: 0.78rem;
+        padding: 3px 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-pulse { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TWEET INTÉGRÉ — carte sobre à la charte L'envers (pas de script tiers chargé).
+   Syntaxe dans l'éditeur :
+     [tweet] Texte du tweet | Prénom Nom (@handle) | 8 déc. 2026, 14 h 03
+   ═══════════════════════════════════════════════════════════════════════════ */
+.article-tweet {
+    display: grid;
+    gap: 12px;
+    max-width: 540px;
+    margin: 18px auto;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.article-tweet-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.article-tweet-logo {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: #17191c;
+    color: #fff;
+    font: 700 1.1rem/1 var(--font-display);
+    flex-shrink: 0;
+}
+
+.article-tweet-who {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.article-tweet-name {
+    margin: 0;
+    font: 700 0.98rem/1.1 var(--font-body);
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.article-tweet-handle {
+    margin: 0;
+    font: 500 0.82rem/1 var(--font-body);
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.article-tweet-body {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: 500 1.05rem/1.55 var(--font-body);
+    color: var(--ink);
+    white-space: pre-wrap;
+}
+
+.article-tweet-body a {
+    color: #1d9bf0;
+    text-decoration: none;
+}
+.article-tweet-body a:hover { text-decoration: underline; }
+
+.article-tweet-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+    font: 500 0.82rem/1 var(--font-body);
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.article-tweet-link {
+    color: #1d9bf0;
+    font-weight: 600;
+    text-decoration: none;
+}
+.article-tweet-link:hover { text-decoration: underline; }
+
+:root[data-theme="dark"] .article-tweet {
+    background: color-mix(in srgb, #171d25 92%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+:root[data-theme="dark"] .article-tweet-logo {
+    background: #fff;
+    color: #17191c;
+}
+
+@media (max-width: 720px) {
+    .article-tweet {
+        padding: 14px 14px 12px;
+    }
+    .article-tweet-body {
+        font-size: 1rem;
+    }
+}
