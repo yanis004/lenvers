@@ -428,6 +428,8 @@
     }
 
     liveSections.forEach((section, order) => {
+        // Partie sans titre et sans texte (ex. intro qui ne contenait que le lecteur du direct) : on n'affiche rien.
+        if (!String(section.titre || "").trim() && !section.paragraphes.filter((p) => String(p).trim()).length) return;
         const sectionElement = document.createElement("section");
         // Partie sans titre (introduction) ou ancien titre par défaut « À retenir » : pas d'intertitre.
         const titre = String(section.titre || "").trim();

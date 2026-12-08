@@ -611,6 +611,27 @@
         setStatus("Colle le lien du tweet ou de la vidéo X à la place du texte sélectionné.");
     });
 
+    // Bouton « 🔴 Live » : ajoute le lecteur du direct TOUT EN HAUT (un seul par article), puis sélectionne l'adresse à coller.
+    document.getElementById("insert-live-video")?.addEventListener("click", () => {
+        const area = fields.content;
+        if (/\[direct-video\]/i.test(area.value)) {
+            setStatus("Il y a déjà un lecteur de direct dans cet article (un seul est utilisé).", "error");
+            const pos = area.value.search(/\[direct-video\]/i);
+            area.focus();
+            area.setSelectionRange(pos, area.value.indexOf("\n", pos) === -1 ? area.value.length : area.value.indexOf("\n", pos));
+            return;
+        }
+        const placeholder = "COLLE-ICI-L-ADRESSE-DU-FLUX.m3u8";
+        const line = `[direct-video] ${placeholder} | Vidéo du direct`;
+        area.value = `${line}\n\n${area.value.replace(/^\s+/, "")}`;
+        const start = line.indexOf(placeholder);
+        area.focus();
+        area.setSelectionRange(start, start + placeholder.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+        setStatus("Lecteur du direct ajouté en haut. Colle l'adresse du flux (.m3u8) à la place du texte sélectionné.");
+    });
+
     // ── Citation mise en valeur : « > « texte » — Auteur », seule dans son paragraphe ──
     document.getElementById("insert-quote")?.addEventListener("click", () => {
         const area = fields.content;
