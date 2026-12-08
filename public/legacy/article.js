@@ -444,7 +444,12 @@
                 return true;
             });
         });
-        if (liveVideo) body.append(liveVideo);
+        if (liveVideo) {
+            // Sous la signature « La rédaction de L'envers », en bloc fixe (ne suit pas le défilement).
+            const byline = document.querySelector(".article-byline");
+            if (byline && byline.parentNode) byline.after(liveVideo);
+            else body.insertBefore(liveVideo, body.firstChild);
+        }
     }
 
     liveSections.forEach((section, order) => {

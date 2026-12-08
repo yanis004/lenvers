@@ -21365,10 +21365,10 @@ html.is-live-article .radio-pill { display: none; }
     border-radius: 14px;
     background: #000;
 }
-/* Lecteur du direct : petit module encadré, calé à droite et épinglé pendant le défilement (ordinateur). */
-.is-live-article #article-content { display: flow-root; }
+/* Lecteur du direct : petit module encadré, fixe (ne suit pas le défilement), sous la signature, à gauche. */
 .live-video {
-    margin: 0 0 18px;
+    margin: 4px 0 22px;
+    max-width: 420px;
     padding: 8px;
     border: 1px solid var(--line-soft, rgba(0, 0, 0, 0.1));
     border-radius: 16px;
@@ -21438,17 +21438,8 @@ html.is-live-article .radio-pill { display: none; }
 .live-video.is-collapsed figcaption {
     display: none;
 }
-@media (min-width: 900px) {
-    .live-video {
-        float: right;
-        position: sticky;
-        top: 88px;
-        width: min(34%, 340px);
-        margin: 2px 0 20px 30px;
-    }
-    .live-video.is-collapsed {
-        width: 220px;
-    }
+.live-video.is-collapsed {
+    max-width: 260px;
 }
 
 .article-x-embed {
