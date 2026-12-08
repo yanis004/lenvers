@@ -8636,7 +8636,30 @@ html {
 /* ═══ Admin : outils du texte et encadrés de l'éditeur ═══ */
 .admin-content-tools {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Champ « Contenu » : label au-dessus, barre d'outils en pleine largeur en dessous (sinon elle déborde). */
+.admin-field-content .admin-content-head {
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
+}
+.admin-field-content .admin-content-tools {
+    padding: 6px;
+    border-radius: 12px;
+    background: rgba(127, 127, 127, 0.08);
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.admin-tools-sep {
+    width: 1px;
+    align-self: stretch;
+    min-height: 20px;
+    margin-inline: 3px;
+    background: rgba(127, 127, 127, 0.28);
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 .admin-box-list {
