@@ -1,13 +1,13 @@
 import { loadSiteData } from "../../../lib/site-data";
 
-// Données du site pour les pages. Mises en cache 30 s sur le réseau Netlify (puis rafraîchies
-// en arrière-plan) : une publication apparaît chez les lecteurs en moins d'une minute.
+// Données du site pour les pages. Cache court (10 s) sur le réseau Netlify, puis rafraîchi en
+// arrière-plan pendant 30 s : pensé pour les directs, une publication apparaît en ~10-15 s.
 export async function GET() {
     try {
         return Response.json(await loadSiteData(), {
             headers: {
                 "Cache-Control": "public, max-age=0, must-revalidate",
-                "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=604800"
+                "Netlify-CDN-Cache-Control": "public, durable, max-age=10, stale-while-revalidate=30"
             }
         });
     } catch (error) {
