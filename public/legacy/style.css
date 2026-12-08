@@ -21415,8 +21415,8 @@ html.is-live-article .radio-pill { display: none; }
 /* Cadrage de la photo (admin) : on clique sur la photo entière. */
 .focus-picker { display: grid; gap: 8px; margin: 10px 0; justify-items: start; }
 .focus-picker[hidden] { display: none; }
-.focus-stage { position: relative; justify-self: center; max-width: 100%; }
-.focus-stage img { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; cursor: crosshair; }
+.focus-stage { position: relative; justify-self: center; max-width: 100%; min-height: 120px; background: rgba(0, 0, 0, 0.04); border-radius: 10px; }
+.focus-stage img { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 .focus-dot {
     position: absolute;
     width: 26px;

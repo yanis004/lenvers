@@ -184,10 +184,17 @@
         updateImagePreview();
         editorDirty = true;
     }
-    focusImage?.addEventListener("click", (event) => {
+    function pickFocusAt(clientX, clientY) {
         const box = focusImage.getBoundingClientRect();
+        // Photo pas encore chargée (taille nulle) : on ignore le clic plutôt que d'écrire un cadrage faux.
+        if (!box.width || !box.height) return;
         const percent = (value) => Math.round(Math.min(1, Math.max(0, value)) * 100);
-        setFocus(`#cadrage=${percent((event.clientX - box.left) / box.width)}-${percent((event.clientY - box.top) / box.height)}`);
+        setFocus(`#cadrage=${percent((clientX - box.left) / box.width)}-${percent((clientY - box.top) / box.height)}`);
+    }
+    // « pointerdown » couvre souris et tactile (sur mobile le simple clic est parfois avalé).
+    focusImage?.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        pickFocusAt(event.clientX, event.clientY);
     });
     document.getElementById("focus-reset")?.addEventListener("click", () => setFocus(""));
 
