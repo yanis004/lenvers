@@ -412,6 +412,45 @@
     }
 
 
+    // Vidéo « [video] https://… | Légende » : figure prête à insérer, ou null.
+    function videoFigure(text) {
+        const video = String(text).match(/^\[video\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+        if (video && /^https?:\/\//i.test(video[1])) {
+            const url = video[1];
+            const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+            const vimeo = url.match(/vimeo\.com\/(\d+)/i);
+            const figure = document.createElement("figure");
+            figure.className = "article-inline-figure article-inline-video";
+            if (yt || vimeo) {
+                const frame = document.createElement("iframe");
+                frame.src = yt
+                    ? `https://www.youtube-nocookie.com/embed/${yt[1]}`
+                    : `https://player.vimeo.com/video/${vimeo[1]}`;
+                frame.loading = "lazy";
+                frame.className = "article-video-frame";
+                frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen");
+                frame.setAttribute("allowfullscreen", "");
+                frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                withConsent(figure, yt ? "youtube" : "vimeo", () => figure.prepend(frame), url);
+            } else {
+                const player = document.createElement("video");
+                player.src = url;
+                player.controls = true;
+                player.preload = "metadata";
+                player.playsInline = true;
+                figure.append(player);
+            }
+            const caption = (video[2] || "").trim();
+            if (caption) {
+                const figcaption = document.createElement("figcaption");
+                appendRichText(figcaption, caption);
+                figure.append(figcaption);
+            }
+            return figure;
+        }
+        return null;
+    }
+
     body.replaceChildren();
     const boxes = article.sections.filter((section) => section.encadre);
 
@@ -529,39 +568,9 @@
                 return;
             }
             // Vidéo dans le texte : « [video] https://… | Légende ». Fichier direct (.mp4/.webm) ou lien YouTube/Vimeo.
-            const video = String(text).match(/^\[video\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
-            if (video && /^https?:\/\//i.test(video[1])) {
-                const url = video[1];
-                const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
-                const vimeo = url.match(/vimeo\.com\/(\d+)/i);
-                const figure = document.createElement("figure");
-                figure.className = "article-inline-figure article-inline-video";
-                if (yt || vimeo) {
-                    const frame = document.createElement("iframe");
-                    frame.src = yt
-                        ? `https://www.youtube-nocookie.com/embed/${yt[1]}`
-                        : `https://player.vimeo.com/video/${vimeo[1]}`;
-                    frame.loading = "lazy";
-                    frame.className = "article-video-frame";
-                    frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen");
-                    frame.setAttribute("allowfullscreen", "");
-                    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-                    withConsent(figure, yt ? "youtube" : "vimeo", () => figure.prepend(frame), url);
-                } else {
-                    const player = document.createElement("video");
-                    player.src = url;
-                    player.controls = true;
-                    player.preload = "metadata";
-                    player.playsInline = true;
-                    figure.append(player);
-                }
-                const caption = (video[2] || "").trim();
-                if (caption) {
-                    const figcaption = document.createElement("figcaption");
-                    appendRichText(figcaption, caption);
-                    figure.append(figcaption);
-                }
-                sectionElement.append(figure);
+            const videoBlock = videoFigure(text);
+            if (videoBlock) {
+                sectionElement.append(videoBlock);
                 return;
             }
             // Tweet ou vidéo X affiché depuis son lien : « [x] https://x.com/…/status/… » (ou le lien seul).
@@ -772,6 +781,11 @@
                 return;
             }
             team = null;
+            const videoBlock = videoFigure(text);
+            if (videoBlock) {
+                aside.append(videoBlock);
+                return;
+            }
             const image = String(text).match(/^\[image\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
             if (image && /^https?:\/\//i.test(image[1])) {
                 const figure = document.createElement("figure");

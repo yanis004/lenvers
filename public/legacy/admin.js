@@ -329,12 +329,16 @@
             button.title = hint;
             button.addEventListener("click", () => {
                 pickerMode = mode;
+                picker.accept = mode === "video"
+                    ? "video/mp4,video/webm,video/quicktime"
+                    : "image/jpeg,image/png,image/webp,image/avif";
                 picker.click();
             });
             return button;
         };
         tools.append(
             makeTool("🖼 Photo", "Ajoute une photo dans l’encadré, à l’endroit du curseur.", "image"),
+            makeTool("🎬 Vidéo", "Ajoute une vidéo dans l’encadré (fichier de 150 Mo max). Pour YouTube ou Vimeo, écris plutôt : [video] lien | Légende", "video"),
             makeTool("👤 Qui a fait quoi", "Ajoute une personne de l’équipe : sa photo, son nom et ce qu’elle a fait. Ajoutes-en plusieurs à la suite, elles s’affichent côte à côte.", "membre"),
             picker
         );
@@ -344,6 +348,16 @@
             const start = text.selectionStart;
             const end = text.selectionEnd;
             try {
+                if (pickerMode === "video") {
+                    if (file.size > 150 * 1024 * 1024) {
+                        throw new Error("Vidéo trop lourde (150 Mo max). Garde un extrait court, ou mets-la sur YouTube et écris : [video] lien | Légende");
+                    }
+                    setStatus("Envoi de la vidéo…");
+                    const videoUrl = await uploadInlineMedia(file, "video");
+                    insertBlockLine(text, start, end, `[video] ${videoUrl} | Légende de la vidéo`, "Légende de la vidéo");
+                    setStatus("Vidéo ajoutée dans l’encadré. Remplace la légende, ou laisse vide pour aucune.");
+                    return;
+                }
                 const url = await uploadInlineImage(file);
                 const line = pickerMode === "membre"
                     ? `[membre] ${url} | Prénom Nom | Ce qu’il ou elle a fait`
