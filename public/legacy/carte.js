@@ -35,7 +35,6 @@
     section.innerHTML = `
         <div class="region-map-head">
             <div>
-                <p class="sur-titre">Nos articles sur le terrain</p>
                 <h2 id="region-map-title">La carte de la région</h2>
                 <p class="region-map-intro" id="region-map-intro"></p>
             </div>

@@ -2239,6 +2239,65 @@ footer#newsletter {
     opacity: 1;
 }
 
+/* Carrousel déplié : grille verticale, les flèches disparaissent. */
+.rub-carousel.is-expanded {
+    display: block;
+}
+
+.rub-carousel.is-expanded .rub-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: clamp(14px, 1.8vw, 24px);
+    overflow-x: visible;
+    padding: 6px 0 18px;
+    scroll-snap-type: none;
+}
+
+.rub-carousel.is-expanded .rub-card {
+    width: 100%;
+}
+
+.rub-carousel.is-expanded .rub-nav {
+    display: none;
+}
+
+.rub-more-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 18px;
+}
+
+.rub-more-row[hidden] {
+    display: none;
+}
+
+.rub-see-more {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 22px;
+    border: 1px solid var(--btn-border);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--wine);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--fast) ease, color var(--fast) ease, border-color var(--fast) ease;
+}
+
+.rub-see-more:hover {
+    background: var(--wine);
+    color: var(--white);
+    border-color: var(--wine);
+}
+
+.rub-see-more-arrow {
+    transition: transform var(--fast) ease;
+}
+
+
 @media (max-width: 900px) {
     .rub-featured-card {
         grid-template-columns: 1fr;
