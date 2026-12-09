@@ -310,11 +310,56 @@
         head.append(title, remove);
         const text = Object.assign(document.createElement("textarea"), {
             rows: 4, className: "admin-box-text",
-            placeholder: "Texte de l’encadré. Une ligne vide entre deux paragraphes. Les liens fonctionnent aussi.",
+            placeholder: "Texte de l’encadré. Une ligne vide entre deux paragraphes. Gras, italique, liens, listes (« - » ou « 1. ») fonctionnent aussi.",
             value: (box.paragraphes || []).join("\n\n")
         });
         text.setAttribute("aria-label", "Texte de l’encadré");
-        editor.append(legend, head, text);
+        // Outils propres à l'encadré : photo, et membre de l'équipe (« qui a fait quoi »).
+        const tools = document.createElement("div");
+        tools.className = "admin-box-tools";
+        const picker = Object.assign(document.createElement("input"), {
+            type: "file", accept: "image/jpeg,image/png,image/webp,image/avif", className: "visually-hidden"
+        });
+        let pickerMode = "image";
+        const makeTool = (label, hint, mode) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "admin-button is-secondary admin-insert-heading";
+            button.textContent = label;
+            button.title = hint;
+            button.addEventListener("click", () => {
+                pickerMode = mode;
+                picker.click();
+            });
+            return button;
+        };
+        tools.append(
+            makeTool("🖼 Photo", "Ajoute une photo dans l’encadré, à l’endroit du curseur.", "image"),
+            makeTool("👤 Qui a fait quoi", "Ajoute une personne de l’équipe : sa photo, son nom et ce qu’elle a fait. Ajoutes-en plusieurs à la suite, elles s’affichent côte à côte.", "membre"),
+            picker
+        );
+        picker.addEventListener("change", async () => {
+            const file = picker.files[0];
+            if (!file) return;
+            const start = text.selectionStart;
+            const end = text.selectionEnd;
+            try {
+                const url = await uploadInlineImage(file);
+                const line = pickerMode === "membre"
+                    ? `[membre] ${url} | Prénom Nom | Ce qu’il ou elle a fait`
+                    : `[image] ${url} | Légende de la photo`;
+                const select = pickerMode === "membre" ? "Prénom Nom" : "Légende de la photo";
+                insertBlockLine(text, start, end, line, select);
+                setStatus(pickerMode === "membre"
+                    ? "Personne ajoutée. Remplace le nom et le rôle."
+                    : "Photo ajoutée dans l’encadré. Remplace la légende, ou laisse vide pour aucune.");
+            } catch (error) {
+                setStatus(error.message, "error");
+            } finally {
+                picker.value = "";
+            }
+        });
+        editor.append(legend, head, tools, text);
         boxList.append(editor);
         if (focus) title.focus();
         return editor;
@@ -324,7 +369,7 @@
         return [...boxList.querySelectorAll(".admin-box-editor")].map((editor) => {
             const titre = editor.querySelector(".admin-box-title").value.trim();
             const paragraphes = editor.querySelector(".admin-box-text").value.replace(/\r\n?/g, "\n").trim()
-                .split(/\n\s*\n/).map((paragraph) => (/^\s*[*\-•]\s+\S/m.test(paragraph)
+                .split(/\n\s*\n/).map((paragraph) => (/^\s*(?:[*\-•]|\d{1,3}[.)])\s+\S/m.test(paragraph)
                     // Liste à puces : une ligne par élément ; sinon les lignes sont recollées.
                     ? paragraph.split("\n").map((line) => line.trim()).filter(Boolean).join("\n")
                     : paragraph.replace(/\s*\n\s*/g, " ").trim())).filter(Boolean);
@@ -336,7 +381,7 @@
     // Blocs mis dans la même forme que ceux que produit l'éditeur, pour pouvoir les comparer.
     function normalizeBox(box) {
         const paragraphes = (box.paragraphes || []).join("\n\n").replace(/\r\n?/g, "\n").trim()
-            .split(/\n\s*\n/).map((paragraph) => (/^\s*[*\-•]\s+\S/m.test(paragraph)
+            .split(/\n\s*\n/).map((paragraph) => (/^\s*(?:[*\-•]|\d{1,3}[.)])\s+\S/m.test(paragraph)
                 ? paragraph.split("\n").map((line) => line.trim()).filter(Boolean).join("\n")
                 : paragraph.replace(/\s*\n\s*/g, " ").trim())).filter(Boolean);
         return { titre: String(box.titre || "").trim(), paragraphes, encadre: true };
@@ -627,6 +672,31 @@
         editorDirty = true;
     });
 
+    // Optimise puis envoie une photo ; renvoie son adresse publique.
+    async function uploadInlineImage(file) {
+        setStatus("Optimisation de la photo…");
+        const light = await compressImage(file);
+        setStatus("Envoi de la photo…");
+        const formData = new FormData();
+        formData.append("file", light);
+        const result = await requestJson("/api/admin/images", { method: "POST", body: formData });
+        return result.url;
+    }
+
+    // Insère une ligne dans son propre paragraphe à la position donnée, puis sélectionne « select ».
+    function insertBlockLine(area, start, end, line, select) {
+        const before = area.value.slice(0, start).replace(/\s*$/, "");
+        const after = area.value.slice(end).replace(/^\s*/, "");
+        const gap = "\n\n";
+        area.value = `${before}${before ? gap : ""}${line}${after ? gap : ""}${after}`;
+        const lineStart = before.length + (before ? 2 : 0);
+        const selectStart = lineStart + line.indexOf(select);
+        area.focus();
+        area.setSelectionRange(selectStart, selectStart + select.length);
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        editorDirty = true;
+    }
+
     // Bouton « 🖼 Photo » : envoie le fichier choisi, puis insère « [image] adresse | Légende » à l'endroit du curseur.
     const inlineImageFile = document.getElementById("inline-image-file");
     document.getElementById("insert-photo")?.addEventListener("click", () => inlineImageFile?.click());
@@ -637,25 +707,9 @@
         // On garde la position du curseur, car l'envoi est asynchrone.
         const start = area.selectionStart;
         const end = area.selectionEnd;
-        setStatus("Optimisation de la photo…");
         try {
-            const light = await compressImage(file);
-            setStatus("Envoi de la photo…");
-            const formData = new FormData();
-            formData.append("file", light);
-            const result = await requestJson("/api/admin/images", { method: "POST", body: formData });
-            const caption = "Légende de la photo";
-            const line = `[image] ${result.url} | ${caption}`;
-            const before = area.value.slice(0, start).replace(/\s*$/, "");
-            const after = area.value.slice(end).replace(/^\s*/, "");
-            const gap = "\n\n";
-            area.value = `${before}${before ? gap : ""}${line}${after ? gap : ""}${after}`;
-            const lineStart = before.length + (before ? 2 : 0);
-            const captionStart = lineStart + line.indexOf(caption);
-            area.focus();
-            area.setSelectionRange(captionStart, captionStart + caption.length);
-            area.dispatchEvent(new Event("input", { bubbles: true }));
-            editorDirty = true;
+            const url = await uploadInlineImage(file);
+            insertBlockLine(area, start, end, `[image] ${url} | Légende de la photo`, "Légende de la photo");
             setStatus("Photo ajoutée dans le texte. Remplace la légende, ou laisse vide pour aucune.");
         } catch (error) {
             setStatus(error.message, "error");

@@ -380,7 +380,8 @@
     // Paragraphe ; ses lignes « * », « - » ou « • » deviennent une vraie liste à puces.
     function appendParagraph(parent, text) {
         const lines = String(text).split("\n").map((line) => line.trim()).filter(Boolean);
-        const isItem = (line) => /^[*\-•]\s+\S/.test(line);
+        const isNumbered = (line) => /^\d{1,3}[.)]\s+\S/.test(line);
+        const isItem = (line) => /^[*\-•]\s+\S/.test(line) || isNumbered(line);
         if (!lines.some(isItem)) {
             const paragraph = document.createElement("p");
             appendRichText(paragraph, lines.join(" "));
@@ -390,13 +391,16 @@
         let list = null;
         lines.forEach((line) => {
             if (isItem(line)) {
-                if (!list) {
-                    list = document.createElement("ul");
+                // Liste numérotée (« 1. », « 2) ») ou à puces ; on change de liste si le type change.
+                const tag = isNumbered(line) ? "OL" : "UL";
+                if (!list || list.tagName !== tag) {
+                    list = document.createElement(tag.toLowerCase());
                     list.className = "article-list";
+                    if (tag === "OL") list.style.setProperty("--start", parseInt(line, 10) || 1);
                     parent.append(list);
                 }
                 const item = document.createElement("li");
-                appendRichText(item, line.replace(/^[*\-•]\s+/, ""));
+                appendRichText(item, line.replace(/^(?:[*\-•]|\d{1,3}[.)])\s+/, ""));
                 list.append(item);
             } else {
                 list = null;
@@ -738,7 +742,57 @@
             heading.textContent = titre;
             aside.append(heading);
         }
-        box.paragraphes.forEach((text) => appendParagraph(aside, text));
+        let team = null;
+        box.paragraphes.forEach((text) => {
+            // « Qui a fait quoi » : « [membre] photo | Nom | Rôle ». Les membres qui se suivent sont regroupés.
+            const member = String(text).match(/^\[membre\]\s*(\S+)\s*\|\s*([^|]+?)\s*(?:\|\s*([\s\S]*))?$/i);
+            if (member && /^https?:\/\//i.test(member[1])) {
+                if (!team) {
+                    team = document.createElement("ul");
+                    team.className = "article-box-team";
+                    aside.append(team);
+                }
+                const item = document.createElement("li");
+                item.className = "article-box-member";
+                const photo = document.createElement("img");
+                photo.src = member[1];
+                photo.alt = "";
+                photo.loading = "lazy";
+                photo.decoding = "async";
+                photo.setAttribute("data-no-focus", "");
+                const name = document.createElement("strong");
+                name.textContent = member[2].trim();
+                item.append(photo, name);
+                if ((member[3] || "").trim()) {
+                    const role = document.createElement("span");
+                    appendRichText(role, member[3].trim());
+                    item.append(role);
+                }
+                team.append(item);
+                return;
+            }
+            team = null;
+            const image = String(text).match(/^\[image\]\s*(\S+)\s*(?:\|\s*([\s\S]*))?$/i);
+            if (image && /^https?:\/\//i.test(image[1])) {
+                const figure = document.createElement("figure");
+                figure.className = "article-inline-figure";
+                const photo = document.createElement("img");
+                photo.src = image[1];
+                photo.loading = "lazy";
+                photo.decoding = "async";
+                photo.alt = (image[2] || "").trim();
+                photo.setAttribute("data-no-focus", "");
+                figure.append(photo);
+                if ((image[2] || "").trim()) {
+                    const figcaption = document.createElement("figcaption");
+                    appendRichText(figcaption, image[2].trim());
+                    figure.append(figcaption);
+                }
+                aside.append(figure);
+                return;
+            }
+            appendParagraph(aside, text);
+        });
         body.append(aside);
     });
 
