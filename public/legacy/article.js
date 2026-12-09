@@ -415,6 +415,9 @@
     // Les sections deviennent des mises à jour horodatées, affichées de la plus récente
     // à la plus ancienne. Le titre de la section sert d'heure (« 15h42 », « 16 h 03 »…).
     const isLive = /^\s*(en\s+)?direct\b|^\s*live\b/i.test(article.type || "");
+    // « Direct terminé » : même mise en page que le direct (dernier bloc en haut, horodatage par bloc),
+    // mais pastille calme plutôt que « EN DIRECT » pulsant, puisqu'il n'y a plus de mises à jour.
+    const isLiveEnded = isLive && /termin/i.test(article.type || "");
     document.documentElement.classList.toggle("is-live-article", isLive);
     let liveSections = article.sections.filter((section) => !section.encadre);
     if (isLive) {
@@ -430,19 +433,20 @@
         liveSections = [...intros, ...updates.reverse()];
 
         // Bandeau haut : « EN DIRECT · Dernière mise à jour à HH h MM ».
+        // Direct terminé : « Le direct est terminé · Dernière mise à jour à HH h MM », sans pulsation.
         const liveHead = document.createElement("div");
-        liveHead.className = "live-head";
+        liveHead.className = isLiveEnded ? "live-head is-ended" : "live-head";
         const pulse = document.createElement("span");
         pulse.className = "live-pulse";
         pulse.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         label.className = "live-head-label";
-        label.textContent = "En direct";
+        label.textContent = isLiveEnded ? "Le direct est terminé" : "En direct";
         const stamp = document.createElement("span");
         stamp.className = "live-head-stamp";
         const refreshStamp = () => {
             const editedTime = Date.parse(article.editedAt || article.dateISO || article.date || "");
-            if (!Number.isFinite(editedTime)) { stamp.textContent = "Actualisé en continu"; return; }
+            if (!Number.isFinite(editedTime)) { stamp.textContent = isLiveEnded ? "Dernière mise à jour inconnue" : "Actualisé en continu"; return; }
             const h = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(editedTime)).replace(":", " h ");
             stamp.textContent = `Dernière mise à jour à ${h}`;
         };

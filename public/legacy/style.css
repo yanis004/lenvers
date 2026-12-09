@@ -21183,6 +21183,31 @@ html.is-scrolling .tab-bar {
     animation: live-pulse 1.6s ease-out infinite;
 }
 
+/* Direct terminé : bandeau et bloc « le plus récent » en gris calme, sans pulsation. */
+.live-head.is-ended {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--muted);
+}
+.live-head.is-ended .live-head-label { color: var(--ink); }
+.live-head.is-ended .live-pulse {
+    background: color-mix(in srgb, var(--ink) 40%, transparent);
+    box-shadow: none;
+    animation: none;
+}
+html.is-live-article:has(.live-head.is-ended) .article-body .live-update.is-latest {
+    border-color: var(--line-soft);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+}
+html.is-live-article:has(.live-head.is-ended) .article-body .live-update.is-latest .live-stamp-dot {
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    box-shadow: none;
+    animation: none;
+}
+html.is-live-article:has(.live-head.is-ended) .article-body .live-update.is-latest .live-stamp-time {
+    color: var(--ink);
+}
+
 @keyframes live-pulse {
     0%   { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.55); }
     80%  { box-shadow: 0 0 0 10px rgba(214, 40, 40, 0); }
