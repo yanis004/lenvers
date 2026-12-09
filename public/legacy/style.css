@@ -17432,7 +17432,9 @@ html.has-ptr {
 .map-popup-list {
     display: grid;
     gap: 6px;
+    width: min(260px, 66vw);
     max-height: 235px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
