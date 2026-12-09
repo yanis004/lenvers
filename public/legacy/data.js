@@ -695,22 +695,15 @@ function setupRubriqueCarousel(track) {
 }
 
 // Bouton « Voir tous les articles » : passe le carrousel horizontal en grille verticale.
-// Visible seulement quand des articles sont réellement masqués (le carrousel déborde
-// horizontalement). Sur mobile, le CSS masque le bouton (la grille montre déjà tout).
+// Visible dès qu'il y a plus de 3 articles (sur mobile, le CSS masque le bouton : la grille
+// verticale montre déjà tout).
 function setupSeeMore(track, total) {
     const carousel = track.closest(".rub-carousel");
     const row = carousel?.parentElement?.querySelector(".rub-more-row");
     const button = document.getElementById("rub-see-more");
     if (!carousel || !row || !button) return;
 
-    const update = () => {
-        if (carousel.classList.contains("is-expanded")) {
-            row.hidden = false;
-            return;
-        }
-        const overflows = track.scrollWidth - track.clientWidth > 4;
-        row.hidden = !(overflows && total > 3);
-    };
+    row.hidden = total <= 3;
 
     button.addEventListener("click", () => {
         const expanded = carousel.classList.toggle("is-expanded");
@@ -718,14 +711,7 @@ function setupSeeMore(track, total) {
         button.querySelector(".rub-see-more-label").textContent =
             expanded ? "Réduire la liste" : "Voir tous les articles";
         button.querySelector(".rub-see-more-arrow").textContent = expanded ? "↑" : "↓";
-        update();
     });
-
-    // Mesure fiable : après deux rAF (fin de la mise en page), puis au chargement
-    // des images (leur taille peut réduire le débordement), puis au redimensionnement.
-    requestAnimationFrame(() => requestAnimationFrame(update));
-    window.addEventListener("load", update);
-    window.addEventListener("resize", update);
 }
 
 function revealCards(track) {
