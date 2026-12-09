@@ -28,7 +28,14 @@ export async function GET() {
             .limit(20);
         if (ongoingError) throw ongoingError;
         return Response.json({ events: [...ongoing, ...data] }, {
-            headers: { "Cache-Control": "public, max-age=0, must-revalidate", "Netlify-CDN-Cache-Control": "public, max-age=60, stale-while-revalidate=600" }
+            // Tag « agenda » : purgé par l'administration dès qu'une sortie est ajoutée ou
+            // supprimée, pour que la liste visible soit à jour tout de suite (sinon décalage
+            // jusqu'à 10 min avec stale-while-revalidate).
+            headers: {
+                "Cache-Control": "public, max-age=0, must-revalidate",
+                "Netlify-CDN-Cache-Control": "public, max-age=60, stale-while-revalidate=600",
+                "Netlify-Cache-Tag": "agenda"
+            }
         });
     } catch (error) {
         if (tableMissing(error)) return Response.json({ events: [], setup: "missing" });

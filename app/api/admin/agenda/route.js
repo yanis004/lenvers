@@ -1,5 +1,6 @@
 import { requireAdmin } from "../../../../lib/supabase/server";
 import { AGENDA_FIELDS, AGENDA_MIGRATION_MESSAGE, cleanAgendaInput, tableMissing } from "../../../../lib/agenda";
+import { purgeAgendaCache } from "../../../../lib/purge-cache";
 
 // Administration de « Sortir à Lille » : liste (GET), ajout (POST), suppression (DELETE).
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export async function POST(request) {
         .select(AGENDA_FIELDS)
         .single();
     if (error) return failure(error, "Agenda : ajout impossible.");
+    await purgeAgendaCache();
     return Response.json({ event: data }, { status: 201 });
 }
 
@@ -48,5 +50,6 @@ export async function DELETE(request) {
         .maybeSingle();
     if (error) return failure(error, "Agenda : suppression impossible.");
     if (!data) return Response.json({ error: "Sortie introuvable." }, { status: 404 });
+    await purgeAgendaCache();
     return Response.json({ deleted: data.id });
 }
