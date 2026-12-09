@@ -2272,11 +2272,9 @@ footer#newsletter {
     display: none;
 }
 
-/* Sur mobile, la grille montre déjà tout : le bouton n'a rien à ouvrir. */
-@media (max-width: 760px) {
-    .rub-more-row {
-        display: none;
-    }
+/* Replié : seuls les 3 premiers articles sont visibles. */
+.rub-carousel.is-collapsed .rub-card:nth-child(n + 4) {
+    display: none;
 }
 
 .rub-see-more {

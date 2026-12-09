@@ -704,13 +704,19 @@ function setupSeeMore(track, total) {
     if (!carousel || !row || !button) return;
 
     row.hidden = total <= 3;
+    if (total <= 3) return;
+    carousel.classList.add("is-collapsed");
+    button.querySelector(".rub-see-more-label").textContent = "Afficher les autres articles";
 
     button.addEventListener("click", () => {
-        const expanded = carousel.classList.toggle("is-expanded");
+        const expanded = !carousel.classList.contains("is-expanded");
+        carousel.classList.toggle("is-expanded", expanded);
+        carousel.classList.toggle("is-collapsed", !expanded);
         button.setAttribute("aria-expanded", expanded ? "true" : "false");
         button.querySelector(".rub-see-more-label").textContent =
-            expanded ? "Réduire la liste" : "Voir tous les articles";
+            expanded ? "Réduire la liste" : "Afficher les autres articles";
         button.querySelector(".rub-see-more-arrow").textContent = expanded ? "↑" : "↓";
+        track.querySelectorAll(".rub-card").forEach((card) => card.classList.add("is-in"));
     });
 }
 
@@ -867,8 +873,8 @@ async function renderCategoryPage() {
     }));
 
     if (count) count.textContent = `${rest.length} article${rest.length > 1 ? "s" : ""}`;
-    setupRubriqueCarousel(track);
     setupSeeMore(track, rest.length);
+    setupRubriqueCarousel(track);
     revealCards(track);
     if (typeof window.decorateSavedArticleCards === "function") window.decorateSavedArticleCards();
 
