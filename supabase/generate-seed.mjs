@@ -1,7 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const source = await readFile(new URL("../public/legacy/data.js", import.meta.url), "utf8");
+const fullSource = await readFile(new URL("../public/legacy/data.js", import.meta.url), "utf8");
+// Only the static data (mediaData, defaultHomeArticles) is needed. Everything after
+// `installSiteData` is browser-only code (DOM, storage, fetch) that cannot run in Node.
+const cutAt = fullSource.indexOf("function installSiteData");
+if (cutAt === -1) throw new Error("public/legacy/data.js changed: could not find the end of the static data block.");
+const source = fullSource.slice(0, cutAt);
 const context = {
     window: { localStorage: { getItem: () => null, setItem: () => {} } },
     document: { addEventListener: () => {} },

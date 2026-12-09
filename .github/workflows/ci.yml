@@ -22,5 +22,9 @@ jobs:
           cache: npm
       - name: Installer les dépendances
         run: npm ci
+      - name: Check syntax of browser scripts and functions
+        run: npm run check
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Vérifier le build
         run: npm run build

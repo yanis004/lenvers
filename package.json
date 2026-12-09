@@ -1,11 +1,21 @@
 {
   "name": "lenvers-media",
   "version": "1.0.0",
+  "description": "L'envers: an independent French news site built with Next.js and Supabase, with an admin newsroom, scheduled publishing, live blogs and a newsletter.",
   "private": true,
+  "homepage": "https://lenvers.netlify.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yanis004/lenvers.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yanis004/lenvers/issues"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "check": "node scripts/check-syntax.mjs",
     "supabase:seed:generate": "node supabase/generate-seed.mjs"
   },
   "dependencies": {
