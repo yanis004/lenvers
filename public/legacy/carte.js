@@ -96,12 +96,15 @@
         const title = document.createElement("strong");
         title.textContent = place.name;
         box.append(title);
-        place.articles.slice(0, 5).forEach((article) => {
+        const list = document.createElement("div");
+        list.className = "map-popup-list";
+        place.articles.forEach((article) => {
             const link = document.createElement("a");
             link.href = `article.html?slug=${encodeURIComponent(article.slug)}`;
             link.textContent = article.titre;
-            box.append(link);
+            list.append(link);
         });
+        box.append(list);
         return box;
     };
 

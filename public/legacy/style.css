@@ -17429,6 +17429,16 @@ html.has-ptr {
     font: 800 1rem/1.2 var(--font-display);
 }
 
+.map-popup-list {
+    display: grid;
+    gap: 6px;
+    max-height: 235px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
+}
+
 .map-popup a {
     color: #73272d;
     font-weight: 700;
