@@ -339,6 +339,7 @@
         tools.append(
             makeTool("🖼 Photo", "Ajoute une photo dans l’encadré, à l’endroit du curseur.", "image"),
             makeTool("🎬 Vidéo", "Ajoute une vidéo dans l’encadré (fichier de 150 Mo max). Pour YouTube ou Vimeo, écris plutôt : [video] lien | Légende", "video"),
+            makeTool("🎞 Miniature", "Ajoute une image de couverture à la vidéo de l’encadré (celle où se trouve le curseur, sinon la dernière).", "miniature"),
             makeTool("👤 Qui a fait quoi", "Ajoute une personne de l’équipe : sa photo, son nom et ce qu’elle a fait. Ajoutes-en plusieurs à la suite, elles s’affichent côte à côte.", "membre"),
             picker
         );
@@ -359,6 +360,24 @@
                     return;
                 }
                 const url = await uploadInlineImage(file);
+                if (pickerMode === "miniature") {
+                    // Vidéo visée : la ligne [video] sous le curseur, sinon la dernière de l'encadré.
+                    const lines = text.value.split("\n");
+                    const isVideo = (line) => /^\s*\[video\]/i.test(line);
+                    const cursorLine = text.value.slice(0, start).split("\n").length - 1;
+                    const target = isVideo(lines[cursorLine] || "") ? cursorLine : lines.map(isVideo).lastIndexOf(true);
+                    if (target === -1) throw new Error("Ajoute d’abord une vidéo dans l’encadré, puis sa miniature.");
+                    const parts = lines[target].split("|").map((part) => part.trim());
+                    if (parts.length > 2 && /^https?:\/\//i.test(parts[parts.length - 1])) parts.pop();
+                    if (parts.length < 2) parts.push("");
+                    parts.push(url);
+                    lines[target] = parts.join(" | ");
+                    text.value = lines.join("\n");
+                    text.dispatchEvent(new Event("input", { bubbles: true }));
+                    editorDirty = true;
+                    setStatus("Miniature ajoutée à la vidéo.");
+                    return;
+                }
                 const line = pickerMode === "membre"
                     ? `[membre] ${url} | Prénom Nom | Ce qu’il ou elle a fait`
                     : `[image] ${url} | Légende de la photo`;

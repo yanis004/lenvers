@@ -440,7 +440,17 @@
                 player.playsInline = true;
                 figure.append(player);
             }
-            const caption = (video[2] || "").trim();
+            // Miniature facultative en fin de ligne : « [video] lien | Légende | https://…image ».
+            let caption = (video[2] || "").trim();
+            const poster = caption.match(/(?:^|\|)\s*(https?:\/\/\S+\.(?:jpe?g|png|webp|avif)(?:\?\S*)?)\s*$/i);
+            if (poster) {
+                caption = caption.slice(0, poster.index).trim();
+                const player = figure.querySelector("video");
+                if (player) {
+                    player.poster = poster[1];
+                    player.preload = "none";
+                }
+            }
             if (caption) {
                 const figcaption = document.createElement("figcaption");
                 appendRichText(figcaption, caption);
