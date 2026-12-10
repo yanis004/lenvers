@@ -22225,3 +22225,11 @@ label.consent-category-head {
     position: relative;
     object-fit: contain;
 }
+
+/* Vidéo verticale dans un article ou un encadré : lecteur à sa taille, centré. */
+.article-inline-video.is-portrait > video {
+    width: auto;
+    max-width: 100%;
+    max-height: min(70vh, 640px);
+    margin-inline: auto;
+}

@@ -438,6 +438,10 @@
                 player.controls = true;
                 player.preload = "metadata";
                 player.playsInline = true;
+                // Vidéo verticale (filmée au téléphone) : lecteur étroit et centré, sans bandes noires.
+                player.addEventListener("loadedmetadata", () => {
+                    if (player.videoHeight > player.videoWidth) figure.classList.add("is-portrait");
+                }, { once: true });
                 figure.append(player);
             }
             // Miniature facultative en fin de ligne : « [video] lien | Légende | https://…image#format=9-16&cadrage=50-30 ».
