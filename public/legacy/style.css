@@ -22199,3 +22199,17 @@ label.consent-category-head {
 .article-video-poster:hover .article-video-play {
     transform: translate(-50%, -50%) scale(1.08);
 }
+
+/* Section vidéos : miniature hors format 9:16 affichée en entier, sur un fond flou d'elle-même. */
+.short-frame.is-fitted img:not(.short-fill) {
+    object-fit: contain;
+}
+
+.short-frame.is-fitted .short-fill {
+    filter: blur(22px) brightness(0.7) saturate(1.2);
+    transform: scale(1.25);
+}
+
+.short-frame.is-fitted:hover .short-fill {
+    transform: scale(1.25);
+}

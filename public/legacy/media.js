@@ -131,6 +131,19 @@
                 img.alt = "";
                 img.loading = "lazy";
                 img.decoding = "async";
+                // Miniature qui n'est pas au format vertical 9:16 : affichée en entier sur un fond flou
+                // tiré d'elle-même, plutôt que recadrée (texte incrusté coupé sur les bords).
+                img.addEventListener("load", () => {
+                    const ratio = img.naturalWidth / img.naturalHeight;
+                    if (!ratio || Math.abs(ratio - 9 / 16) < 0.05) return;
+                    const fill = document.createElement("img");
+                    fill.className = "short-fill";
+                    fill.src = img.currentSrc || img.src;
+                    fill.alt = "";
+                    fill.setAttribute("aria-hidden", "true");
+                    frame.classList.add("is-fitted");
+                    frame.insertBefore(fill, img);
+                }, { once: true });
                 frame.append(img);
             } else if (video.fileUrl) {
                 const still = document.createElement("video");
