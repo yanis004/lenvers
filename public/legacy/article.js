@@ -440,16 +440,43 @@
                 player.playsInline = true;
                 figure.append(player);
             }
-            // Miniature facultative en fin de ligne : « [video] lien | Légende | https://…image ».
+            // Miniature facultative en fin de ligne : « [video] lien | Légende | https://…image#format=9-16&cadrage=50-30 ».
+            // format : proportions de la vidéo ; cadrage : point de l'image gardé visible (en %).
             let caption = (video[2] || "").trim();
-            const poster = caption.match(/(?:^|\|)\s*(https?:\/\/\S+\.(?:jpe?g|png|webp|avif)(?:\?\S*)?)\s*$/i);
-            if (poster) {
-                caption = caption.slice(0, poster.index).trim();
-                const player = figure.querySelector("video");
-                if (player) {
-                    player.poster = poster[1];
-                    player.preload = "none";
-                }
+            const poster = caption.match(/(?:^|\|)\s*(https?:\/\/\S+\.(?:jpe?g|png|webp|avif)(?:[?#]\S*)?)\s*$/i);
+            const player = figure.querySelector("video");
+            if (poster) caption = caption.slice(0, poster.index).trim();
+            if (poster && player) {
+                const [src, hash = ""] = poster[1].split("#");
+                const options = new URLSearchParams(hash);
+                const format = (options.get("format") || "16-9").match(/^(\d{1,2})-(\d{1,2})$/);
+                const focus = (options.get("cadrage") || "50-50").match(/^(\d{1,3})-(\d{1,3})$/);
+                const frame = document.createElement("div");
+                frame.className = "article-video-poster-frame";
+                frame.style.aspectRatio = format ? `${format[1]} / ${format[2]}` : "16 / 9";
+                if (format && Number(format[1]) < Number(format[2])) frame.classList.add("is-portrait");
+                player.preload = "none";
+                const cover = document.createElement("button");
+                cover.type = "button";
+                cover.className = "article-video-poster";
+                cover.setAttribute("aria-label", "Lire la vidéo");
+                const image = document.createElement("img");
+                image.src = src;
+                image.alt = "";
+                image.loading = "lazy";
+                image.decoding = "async";
+                image.setAttribute("data-no-focus", "");
+                if (focus) image.style.objectPosition = `${focus[1]}% ${focus[2]}%`;
+                const play = document.createElement("span");
+                play.className = "article-video-play";
+                play.setAttribute("aria-hidden", "true");
+                cover.append(image, play);
+                cover.addEventListener("click", () => {
+                    cover.remove();
+                    player.play().catch(() => {});
+                });
+                player.replaceWith(frame);
+                frame.append(player, cover);
             }
             if (caption) {
                 const figcaption = document.createElement("figcaption");

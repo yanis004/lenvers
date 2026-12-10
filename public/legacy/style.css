@@ -22132,3 +22132,70 @@ label.consent-category-head {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+/* Vidéo d'encadré avec miniature : cadre aux proportions choisies, miniature recadrée par-dessus. */
+.article-video-poster-frame {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #000;
+}
+
+.article-video-poster-frame.is-portrait {
+    max-width: min(100%, 380px);
+    margin-inline: auto;
+}
+
+.article-video-poster-frame video {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+}
+
+.article-video-poster {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: #000;
+    cursor: pointer;
+}
+
+.article-video-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.article-video-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.82);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    transform: translate(-50%, -50%);
+    transition: transform 360ms var(--ease-out);
+}
+
+.article-video-play::after {
+    position: absolute;
+    top: 50%;
+    left: 54%;
+    border-width: 12px 0 12px 20px;
+    border-style: solid;
+    border-color: transparent transparent transparent var(--wine);
+    content: "";
+    transform: translate(-50%, -50%);
+}
+
+.article-video-poster:hover .article-video-play {
+    transform: translate(-50%, -50%) scale(1.08);
+}

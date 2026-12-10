@@ -340,6 +340,49 @@
             makeTool("🖼 Photo", "Ajoute une photo dans l’encadré, à l’endroit du curseur.", "image"),
             makeTool("🎬 Vidéo", "Ajoute une vidéo dans l’encadré (fichier de 150 Mo max). Pour YouTube ou Vimeo, écris plutôt : [video] lien | Légende", "video"),
             makeTool("🎞 Miniature", "Ajoute une image de couverture à la vidéo de l’encadré (celle où se trouve le curseur, sinon la dernière).", "miniature"),
+            (() => {
+                // Réglage de la miniature : format de la vidéo et partie de l'image gardée visible.
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "admin-button is-secondary admin-insert-heading";
+                button.textContent = "📐 Format";
+                button.title = "Règle le format de la vidéo (paysage, vertical, carré) et le cadrage de sa miniature.";
+                button.addEventListener("click", () => {
+                    const lines = text.value.split("\n");
+                    const isVideo = (line) => /^\s*\[video\]/i.test(line);
+                    const cursorLine = text.value.slice(0, text.selectionStart).split("\n").length - 1;
+                    const target = isVideo(lines[cursorLine] || "") ? cursorLine : lines.map(isVideo).lastIndexOf(true);
+                    const parts = target === -1 ? [] : lines[target].split("|").map((part) => part.trim());
+                    const last = parts.length > 2 ? parts[parts.length - 1] : "";
+                    if (!/^https?:\/\//i.test(last)) {
+                        setStatus("Ajoute d’abord une miniature à la vidéo (bouton 🎞 Miniature), puis règle son format.", "error");
+                        return;
+                    }
+                    const formats = { 1: "16-9", 2: "9-16", 3: "1-1", 4: "4-3" };
+                    const formatAnswer = window.prompt("Format de la vidéo :\n1 = paysage (16:9)\n2 = vertical, type téléphone (9:16)\n3 = carré (1:1)\n4 = 4:3", "1");
+                    if (formatAnswer === null) return;
+                    const format = formats[formatAnswer.trim()];
+                    if (!format) {
+                        setStatus("Format inconnu : tape 1, 2, 3 ou 4.", "error");
+                        return;
+                    }
+                    const focuses = { 1: "50-15", 2: "50-50", 3: "50-85", 4: "15-50", 5: "85-50" };
+                    const focusAnswer = window.prompt("Partie de la miniature à garder visible :\n1 = haut\n2 = centre\n3 = bas\n4 = gauche\n5 = droite", "2");
+                    if (focusAnswer === null) return;
+                    const focus = focuses[focusAnswer.trim()];
+                    if (!focus) {
+                        setStatus("Cadrage inconnu : tape un chiffre de 1 à 5.", "error");
+                        return;
+                    }
+                    parts[parts.length - 1] = `${last.split("#")[0]}#format=${format}&cadrage=${focus}`;
+                    lines[target] = parts.join(" | ");
+                    text.value = lines.join("\n");
+                    text.dispatchEvent(new Event("input", { bubbles: true }));
+                    editorDirty = true;
+                    setStatus("Format et cadrage de la vidéo enregistrés. Enregistre l’article pour les voir sur le site.");
+                });
+                return button;
+            })(),
             makeTool("👤 Qui a fait quoi", "Ajoute une personne de l’équipe : sa photo, son nom et ce qu’elle a fait. Ajoutes-en plusieurs à la suite, elles s’affichent côte à côte.", "membre"),
             picker
         );
