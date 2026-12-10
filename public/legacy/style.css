@@ -22213,3 +22213,15 @@ label.consent-category-head {
 .short-frame.is-fitted:hover .short-fill {
     transform: scale(1.25);
 }
+
+.article-video-poster img.article-video-poster-fill {
+    position: absolute;
+    inset: 0;
+    filter: blur(22px) brightness(0.7) saturate(1.2);
+    transform: scale(1.25);
+}
+
+.article-video-poster.is-fitted img:not(.article-video-poster-fill) {
+    position: relative;
+    object-fit: contain;
+}

@@ -467,6 +467,20 @@
                 image.decoding = "async";
                 image.setAttribute("data-no-focus", "");
                 if (focus) image.style.objectPosition = `${focus[1]}% ${focus[2]}%`;
+                // Miniature d'un autre format que la vidéo, sans cadrage choisi : affichée en entier
+                // sur un fond flou d'elle-même, plutôt que coupée sur les bords.
+                const frameRatio = format ? Number(format[1]) / Number(format[2]) : 16 / 9;
+                image.addEventListener("load", () => {
+                    const ratio = image.naturalWidth / image.naturalHeight;
+                    if (options.get("cadrage") || !ratio || Math.abs(ratio - frameRatio) / frameRatio < 0.06) return;
+                    const fill = document.createElement("img");
+                    fill.className = "article-video-poster-fill";
+                    fill.src = image.currentSrc || image.src;
+                    fill.alt = "";
+                    fill.setAttribute("aria-hidden", "true");
+                    cover.classList.add("is-fitted");
+                    cover.insertBefore(fill, image);
+                }, { once: true });
                 const play = document.createElement("span");
                 play.className = "article-video-play";
                 play.setAttribute("aria-hidden", "true");
